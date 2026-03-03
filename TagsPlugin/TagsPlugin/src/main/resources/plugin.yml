@@ -1,0 +1,22 @@
+name: TagsPlugin
+version: 2.0.0
+main: de.tags.plugin.TagsPlugin
+api-version: "1.21"
+commands:
+  tags:
+    description: Tags Menu
+    usage: /tags
+    permission: tags.use
+permissions:
+  tags.use:
+    default: true
+  tags.admin:
+    default: op
+  tags.vip:
+    default: false
+  tags.mvp:
+    default: false
+  tags.youtuber:
+    default: false
+  tags.builder:
+    default: false
