@@ -11,6 +11,7 @@ export type Need = {
 	Icon: string,
 	Color: Color3,
 	Hint: string,
+	PlayerHint: string?, -- instead of Hint when the player has the need
 	For: { string }, -- "Pet", "Player"
 	Zones: { string },
 	Station: boolean,
@@ -21,8 +22,8 @@ export type Need = {
 }
 
 local Needs: { [string]: Need } = {
-	hungry = { Name = "Hunger", Icon = "🍎", Color = Color3.fromRGB(255, 120, 90), Hint = "Füttere dein Tier oder nutze einen Napf.", For = { "Pet", "Player" }, Zones = {}, Station = true, Item = true, Duration = 6, Cash = 18, PetXp = 20 },
-	thirsty = { Name = "Durst", Icon = "💧", Color = Color3.fromRGB(80, 180, 255), Hint = "Gib ihm Wasser oder nutze einen Wassernapf.", For = { "Pet", "Player" }, Zones = {}, Station = true, Item = true, Duration = 6, Cash = 18, PetXp = 20 },
+	hungry = { Name = "Hunger", Icon = "🍎", Color = Color3.fromRGB(255, 120, 90), Hint = "Füttere dein Tier oder nutze einen Napf.", PlayerHint = "Iss etwas aus deinem Rucksack oder bediene dich am Kühlschrank.", For = { "Pet", "Player" }, Zones = {}, Station = true, Item = true, Duration = 6, Cash = 18, PetXp = 20 },
+	thirsty = { Name = "Durst", Icon = "💧", Color = Color3.fromRGB(80, 180, 255), Hint = "Gib ihm Wasser oder nutze einen Wassernapf.", PlayerHint = "Trink etwas aus deinem Rucksack oder geh zu einem Wasserspender.", For = { "Pet", "Player" }, Zones = {}, Station = true, Item = true, Duration = 6, Cash = 18, PetXp = 20 },
 	sleep = { Name = "Müde", Icon = "😴", Color = Color3.fromRGB(130, 120, 230), Hint = "Ab ins Bett - zu Hause oder auf dem Campingplatz.", For = { "Pet", "Player" }, Zones = {}, Station = true, Item = false, Duration = 15, Cash = 28, PetXp = 32 },
 	shower = { Name = "Schmutzig", Icon = "🚿", Color = Color3.fromRGB(90, 210, 220), Hint = "Benutze eine Dusche oder Badewanne.", For = { "Pet", "Player" }, Zones = {}, Station = true, Item = false, Duration = 12, Cash = 26, PetXp = 30 },
 	play = { Name = "Gelangweilt", Icon = "🎾", Color = Color3.fromRGB(255, 200, 70), Hint = "Gib deinem Tier ein Spielzeug.", For = { "Pet" }, Zones = {}, Station = true, Item = true, Duration = 8, Cash = 22, PetXp = 26 },

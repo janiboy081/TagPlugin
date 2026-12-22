@@ -54,7 +54,7 @@ local Daily: { [string]: Template } = {
 	level_up = { Text = "Lass deine Tiere %s Level aufsteigen", Icon = "📈", Group = "pets", Event = "PetLevelUp", Requires = "Pet", Goal = 3, Reward = { Cash = 180 } },
 	new_pet = { Text = "Bekomme %s neues Tier", Icon = "🐾", Group = "pets", Event = "PetObtained", Goal = 1, Area = "eggshop", Reward = { Cash = 180, Items = { food_pizza = 1 } } },
 	trade = { Text = "Schließe %s Handel ab", Icon = "🤝", Group = "social", Event = "TradeCompleted", Distinct = "PartnerId", Goal = 1, Reward = { Cash = 150, Gems = 1 } },
-	visit = { Text = "Besuche %s verschiedene Häuser", Icon = "🚪", Group = "social", Event = "HouseVisited", Distinct = "OwnerId", Area = "residential", Goal = 2, Reward = { Cash = 150 } },
+	visit = { Text = "Besuche %s Haus von jemand anderem", Icon = "🚪", Group = "social", Event = "HouseVisited", Distinct = "OwnerId", Area = "residential", Goal = 1, Reward = { Cash = 150 } },
 	place = { Text = "Stelle %s Möbelstücke auf", Icon = "🛋️", Group = "home", Event = "FurniturePlaced", Goal = 3, Reward = { Cash = 140 } },
 	buy_furniture = { Text = "Kaufe %s neues Möbelstück", Icon = "🪑", Group = "home", Event = "Purchased", Match = { Category = "Furniture" }, Sum = "Count", Area = "furnitureshop", Goal = 1, Reward = { Cash = 120 } },
 	drive = { Text = "Fahre %s-mal mit einem Fahrzeug los", Icon = "🚗", Group = "world", Event = "VehicleSpawned", Requires = "Vehicle", Goal = 1, Reward = { Cash = 100 } },
@@ -81,14 +81,14 @@ local Weekly: { [string]: Template } = {
 
 local Guide: { Step } = {
 	{ Title = "Kümmere dich um dich", Text = "Oben siehst du, was du brauchst. Tippe das Symbol an und erfülle dein erstes Bedürfnis.", Icon = "💖", Metric = "NeedsCompleted", Goal = 1, Reward = { Cash = 50 } },
-	{ Title = "Dein erstes Ei", Text = "Dein Starter-Ei gehört in den Inkubator. Weitere Eier kannst du später im Inventar hineinlegen.", Icon = "🥚", Metric = "Incubated", Goal = 1, Menu = "Inventory", Reward = { Cash = 50 } },
+	{ Title = "Dein erstes Ei", Text = "Dein Starter-Ei wird im Inkubator ausgebrütet. Weitere Eier legst du im Inventar hinein.", Icon = "🥚", Metric = "Incubated", Goal = 1, Menu = "Inventory", Reward = { Cash = 50 } },
 	{ Title = "Halte das Ei warm", Text = "Jedes erfüllte Bedürfnis hilft deinem Ei beim Schlüpfen. Mach weiter!", Icon = "🔥", Metric = "NeedsCompleted", Goal = 4, Reward = { Cash = 75, Items = { food_apple = 2, food_water = 2 } } },
 	{ Title = "Lerne deinen ersten Freund kennen", Text = "Lass dein Ei schlüpfen, sobald es bereit ist.", Icon = "🐣", Metric = "HasPet", Goal = 1, Menu = "Inventory", Reward = { Cash = 75 } },
 	{ Title = "Nimm dein Tier mit", Text = "Wähle dein Tier im Inventar aus, damit es dir folgt.", Icon = "🐾", Metric = "Equipped", Goal = 1, Menu = "Inventory", Reward = { Items = { food_carrot = 2, food_bone = 2 } } },
 	{ Title = "Umsorge dein Tier", Text = "Auch Tiere haben Bedürfnisse. Erfülle zwei davon: So wächst es und du verdienst 💵.", Icon = "🧡", Metric = "PetNeedsCompleted", Goal = 2, Reward = { Cash = 100 } },
 	{ Title = "Kaufe im Supermarkt ein", Text = "Hol dir frisches Futter, damit niemand hungern muss.", Icon = "🛒", Metric = "FoodBought", Goal = 1, Area = "market", Reward = { Cash = 75, Items = { toy_ball = 1 } } },
-	{ Title = "Such dir ein Möbelstück aus", Text = "Im Möbelhaus findest du alles für dein Zuhause, zum Beispiel einen Futternapf.", Icon = "🪑", Metric = "OwnsFurniture", Goal = 1, Area = "furnitureshop", Reward = { Cash = 100 } },
-	{ Title = "Richte dein Zuhause ein", Text = "Geh in dein Haus im Wohngebiet und stelle dein erstes Möbelstück auf.", Icon = "🏠", Metric = "Decorated", Goal = 1, Area = "residential", Reward = { Cash = 300, Gems = 5, Items = { egg_basic = 1 } } },
+	{ Title = "Such dir ein Möbelstück aus", Text = "Im Möbelhaus findest du alles für dein Zuhause, zum Beispiel eine Dusche.", Icon = "🪑", Metric = "OwnsFurniture", Goal = 1, Area = "furnitureshop", Reward = { Cash = 100 } },
+	{ Title = "Richte dein Zuhause ein", Text = "Geh in dein Haus im Wohngebiet und stelle dein erstes eigenes Möbelstück auf.", Icon = "🏠", Metric = "Decorated", Goal = 1, Area = "residential", Reward = { Cash = 300, Gems = 5, Items = { egg_basic = 1 } } },
 }
 
 return {
@@ -97,7 +97,9 @@ return {
 	Guide = Guide,
 	DailyCount = 5,
 	WeeklyCount = 3,
-	-- extra reward for claiming all daily quests of a day
+	-- extra reward for claiming this many daily quests of a day; one may stay open, because trading and visiting need
+	-- other players (both are in the group "social", so there is never more than one of them)
+	DailyBonusGoal = 4,
 	DailyBonus = { Cash = 250, Gems = 2 } :: Achievements.Reward,
 
 	-- UTC day number / week number (weeks start on Monday; 1970-01-01 was a Thursday)

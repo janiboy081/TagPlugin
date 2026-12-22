@@ -75,10 +75,10 @@ end
 local function dailyRows(data: any): { RowSpec }
 	local rows = questRows("Daily", Quests.Daily)(data)
 	if #rows > 0 then
-		local total = #rows
+		local total = math.min(#rows, Quests.DailyBonusGoal)
 		table.insert(rows, {
 			Icon = "🎁",
-			Text = "Extra-Belohnung für alle täglichen Aufgaben",
+			Text = `Extra-Belohnung für {total} tägliche Aufgaben`,
 			Remote = { "Quest_Claim", "Bonus", "1" },
 			Get = function(): State
 				local quests = ClientData.Get().Quests
@@ -89,7 +89,7 @@ local function dailyRows(data: any): { RowSpec }
 				return {
 					Title = "Tagesbonus",
 					Reward = Quests.DailyBonus,
-					Value = claimed,
+					Value = math.min(claimed, total),
 					Goal = total,
 					Status = if quests.BonusDay == quests.Day then "done" elseif claimed >= total then "ready" else "open",
 				}

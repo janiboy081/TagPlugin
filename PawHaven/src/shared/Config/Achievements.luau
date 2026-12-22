@@ -37,8 +37,13 @@ local function journalWhere(data: any, test: (petId: string, kinds: any) -> bool
 	return n
 end
 
+-- Pieces that came with the house (HousingService) do not count as decorated.
 local function placedIn(house: any): number
-	return count(house.Placed)
+	local n = 0
+	for id in house.Placed do
+		n += if string.sub(id, 1, 8) == "starter_" then 0 else 1
+	end
+	return n
 end
 
 local metrics: { [string]: (data: any) -> number } = {

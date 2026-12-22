@@ -226,7 +226,7 @@ local function actors()
 	for _, p in { player, friend } do
 		table.insert(characters, cframe(p.Character.HumanoidRootPart.CFrame))
 	end
-	return { pets = exportParts(sim.workspace:FindFirstChild("LocalPets")), vehicles = exportParts(sim.workspace:FindFirstChild("Vehicles")), houses = exportParts(sim.workspace:FindFirstChild("Houses")), characters = characters }
+	return { pets = exportParts(sim.workspace:FindFirstChild("LocalPets")), vehicles = exportParts(sim.workspace:FindFirstChild("Vehicles")), houses = exportParts(sim.workspace:FindFirstChild("Houses")), show = exportParts(sim.workspace:FindFirstChild("ShowHouses")), rooms = exportParts(sim.workspace:FindFirstChild("Interiors")), characters = characters }
 end
 local function place(who, position, look)
 	who.Character:PivotTo(CF.lookAt(position, look))
@@ -237,6 +237,9 @@ place(friend, V3.new(12, 4, 40), V3.new(8, 4, 0))
 sim:Advance(4)
 save("plaza", { actors = actors(), gui = exportScreens(player) })
 
+sim:Call(player, "Housing_Visit", player.UserId)
+sim:Advance(3)
+save("room", { lot = cframe(sim:Require("Shared.Config.WorldLayout").InteriorOrigin(player:GetAttribute("HomeLot"))), actors = actors(), gui = exportScreens(player) })
 local lot = player:GetAttribute("HomeLot")
 local lotCf = sim:Require("Shared.Config.WorldLayout").Lots[lot]
 sim:Await(function()

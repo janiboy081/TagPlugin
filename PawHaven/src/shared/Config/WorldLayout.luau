@@ -35,7 +35,7 @@ WorldLayout.Areas = {
 -- to the street. Two rows on both sides of the residential street at Z = 250.
 WorldLayout.LotSize = Vector2.new(64, 64)
 WorldLayout.Lots = {} :: { CFrame }
-for i = 0, 7 do
+for _, i in { 3, 4, 2, 5, 1, 6, 0, 7 } do -- the first lots lie in the middle, so few players still are neighbours
 	local x = -308 + i * 88
 	table.insert(WorldLayout.Lots, CFrame.lookAt(Vector3.new(x, 0, 198), Vector3.new(x, 0, 250)))
 	table.insert(WorldLayout.Lots, CFrame.lookAt(Vector3.new(x, 0, 302), Vector3.new(x, 0, 250)))

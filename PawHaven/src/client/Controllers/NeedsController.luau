@@ -176,7 +176,7 @@ local function openPopup(ownerKey: string, needId: string)
 		Parent = card,
 	})
 	UIKit.Text({
-		Text = need.Hint,
+		Text = (if ownerKey == "player" then need.PlayerHint else nil) or need.Hint,
 		TextSize = 16,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Position = UDim2.fromOffset(16, 38),

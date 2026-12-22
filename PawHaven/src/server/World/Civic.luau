@@ -83,7 +83,7 @@ local function school(map: Kit.Kit)
 	b:Cyl(0, 28, -4.1, 2.6, 0.4, C.White, nil, { Rot = FLAT, Ghost = true })
 	b:Box(0, 30.4, -4.4, 0.3, 2.2, 0.2, C.Dark, nil, { Ghost = true })
 	b:Box(0.8, 30.3, -4.4, 1.6, 0.3, 0.2, C.Dark, nil, { Ghost = true })
-	b:Sign("📚 Schule", 0, 10.6, -21.6, 20, 2.6, 0, C.Red)
+	b:Sign("📚 Schule", 0, 11.2, -23.7, 20, 2.6, 0, C.Red)
 
 	-- yard: fence with gate, basketball, hopscotch, flag
 	b:Fence(-54, -52, -9, -52, C.White, 3)

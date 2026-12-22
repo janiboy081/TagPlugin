@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HouseModelBuilder = require(ReplicatedStorage.Shared.Builders.HouseModelBuilder)
 local Kit = require(ReplicatedStorage.Shared.Builders.Furniture.Kit)
+local Houses = require(ReplicatedStorage.Shared.Config.Houses)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 
 local SIGN_OFFSET = CFrame.new(13, 0, -26)
@@ -77,6 +78,15 @@ function ExteriorBuilder.Build(lot: number, houseId: string, ownerName: string):
 	door:AddTag("Interact")
 	buildSign(cf * SIGN_OFFSET, "Haus von " .. ownerName).Parent = model
 	buildMailbox(cf * MAILBOX_OFFSET, lot, ownerName).Parent = model
+	return model
+end
+
+-- Show house for a lot without owner: only to look at, no entrance and no mailbox.
+function ExteriorBuilder.BuildShow(lot: number, houseId: string): Model
+	local cf = WorldLayout.Lots[lot]
+	local model = HouseModelBuilder.BuildAt(houseId, cf)
+	model.Name = "Show_" .. lot
+	buildSign(cf * SIGN_OFFSET, "Noch frei: " .. Houses[houseId].Name).Parent = model
 	return model
 end
 

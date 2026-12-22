@@ -175,10 +175,12 @@ local function take(player: Player, data: any, scope: string, slot: string): (an
 		if quests.BonusDay == quests.Day then
 			return nil, "Den Tagesbonus hast du schon abgeholt."
 		end
+		local claimed = 0
 		for _, entry in quests.Daily do
-			if not entry.Claimed then
-				return nil, "Schließe zuerst alle täglichen Aufgaben ab."
-			end
+			claimed += if entry.Claimed then 1 else 0
+		end
+		if claimed < Quests.DailyBonusGoal then
+			return nil, `Schließe zuerst {Quests.DailyBonusGoal} tägliche Aufgaben ab.`
 		end
 		quests.BonusDay = quests.Day
 		DataService.MarkDirty(player, "Quests", "BonusDay")

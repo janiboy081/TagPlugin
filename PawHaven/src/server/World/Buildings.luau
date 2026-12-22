@@ -115,7 +115,8 @@ function Buildings.Shell(b: Kit.Kit, s: Shell)
 		end
 	end
 	if s.Sign then
-		b:Sign(s.Sign, 0, top - 2.6, -d / 2 - 0.4, math.min(w - 6, 26), 4, 0, s.SignColor or s.Trim)
+		-- in front of the eaves, otherwise the roof covers the text
+		b:Sign(s.Sign, 0, top - 2.6, -d / 2 - (if s.Roof == "Gable" then 2.7 else 1.3), math.min(w - 6, 26), 4, 0, s.SignColor or s.Trim)
 	end
 	for _, at in s.Lamps or { Vector3.new(-w / 4, 0, 0), Vector3.new(w / 4, 0, 0) } do
 		Buildings.Lamp(b, at.X, top - 0.45, at.Z)

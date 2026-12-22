@@ -357,7 +357,13 @@ return {
 		assert(not s.sim:Call(s.player, "Quest_Claim", "Daily", "1"), "claimed twice")
 		for i = 2, 5 do
 			s.sim:Advance(1)
-			assert(s.sim:Call(s.player, "Quest_Claim", "Daily", tostring(i)))
+			if i == 4 then
+				assert(not s.sim:Call(s.player, "Quest_Claim", "Bonus", "1"), "bonus too early")
+				s.sim:Advance(1)
+			end
+			if i < 5 then -- one quest may stay open
+				assert(s.sim:Call(s.player, "Quest_Claim", "Daily", tostring(i)))
+			end
 		end
 		s.sim:Advance(1)
 		local gems = s.Economy.Balance(s.player, "Gems")

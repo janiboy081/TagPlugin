@@ -14,6 +14,13 @@ local function setup(Sim, names)
 	for i, name in names do
 		players[i] = sim:AddPlayer(name, 100 + i)
 	end
+	-- most tests need an empty room; the first furniture has its own test
+	for _, player in players do
+		local data = sim:Require("Services.DataService").Get(player)
+		if data then
+			data.Houses.house_starter.Placed = {}
+		end
+	end
 	return sim, sim:Require("Services.HousingService"), sim:Require("Services.InventoryService"), sim:Require("Services.DataService"), table.unpack(players)
 end
 
@@ -57,6 +64,39 @@ local Random = {
 }
 
 return {
+	["first home: simple furniture once, empty lots show houses for sale"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local Layout, Rules = sim:Require("Shared.Config.WorldLayout"), sim:Require("Shared.PlacementRules")
+		local Value = sim:Require("Shared.Config.Achievements").Value
+		local show = sim.workspace.ShowHouses
+		assert(#show:GetChildren() == #Layout.Lots)
+		for _, model in show:GetDescendants() do
+			assert(not model:HasTag("Interact"), "show houses cannot be entered")
+		end
+		local anna = sim:AddPlayer("Anna", 101)
+		assert(not show:FindFirstChild("Show_1") and #show:GetChildren() == #Layout.Lots - 1)
+		assert(math.abs(Layout.Lots[1].Position.X) < 60, "first lot is in the middle")
+		local data = sim:Require("Services.DataService").Get(anna)
+		local placed = data.Houses.house_starter.Placed
+		assert(count(placed) == 9)
+		for id, piece in placed do
+			local ok, reason = Rules.Check("house_starter", placed, piece, id)
+			assert(ok, piece.Id .. ": " .. tostring(reason))
+		end
+		assert(Value(data, "Decorated") == 0 and Value(data, "BestHouse") == 0, "starter furniture is not an achievement")
+		goHome(sim, anna)
+		assert(#sim.workspace.Interiors:GetChildren()[1].Furniture:GetChildren() == 9)
+		sim:Advance(1)
+		assert(sim:Call(anna, "Housing_PickupAll", "house_starter"))
+		sim:RemovePlayer(anna)
+		sim:Advance(3)
+		assert(show:FindFirstChild("Show_1"), "lot is free again")
+		anna = sim:AddPlayer("Anna", 101)
+		data = sim:Require("Services.DataService").Get(anna)
+		assert(count(data.Houses.house_starter.Placed) == 0 and data.Inventory.furn_bed_basic == 1, "furnished twice")
+	end,
+
 	["furniture models: every piece has a recipe, fits its box and stays small"] = function(Sim)
 		local sim = Sim.new()
 		local Builder = sim:Require("Shared.Builders.FurnitureModelBuilder")

@@ -39,6 +39,19 @@ type House = {
 }
 
 local STARTER = "house_starter"
+-- What stands in the first house. The ids start with "starter_", see Achievements.placedIn.
+local STARTER_FURNITURE: { { any } } = {
+	-- id, x, y, z, rotation
+	{ "furn_bed_basic", -16.5, 0, -11, 0 },
+	{ "furn_nightstand", -12, 0, -14, 0 },
+	{ "furn_rug_round", -6, 0, -8, 0 },
+	{ "furn_pet_basket", 0, 0, -12, 0 },
+	{ "furn_lamp_floor", 18, 0, -14, 0 },
+	{ "furn_bowl_food", 14, 0, -14, 0 },
+	{ "furn_bowl_water", 11, 0, -14, 0 },
+	{ "furn_plant_monstera", 17, 0, 13, 0 },
+	{ "furn_wall_painting", 0, 6, 0, 180 },
+}
 local MAX_STACK = 9999 -- limit of InventoryService.Add
 local MAX_EDITORS = 20
 local KICK_TIME = 300
@@ -55,6 +68,7 @@ local strikes: { [Player]: number } = {} -- watchdog: consecutive checks outside
 local busy: { [Player]: boolean } = {} -- teleport in progress
 local friendCache: { [string]: { Value: boolean, Until: number } } = {}
 local houseFolder: Folder
+local showFolder: Folder
 local interiorFolder: Folder
 
 -- Helpers -----------------------------------------------------------------------------------------
@@ -177,6 +191,45 @@ local function buildExterior(house: House)
 	house.Exterior = exterior
 end
 
+-- Lots without an owner show the houses one can buy, so the street never looks deserted.
+local function showHouse(lot: number)
+	local order: { string } = {}
+	for id in Houses do
+		if id ~= STARTER then
+			table.insert(order, id)
+		end
+	end
+	table.sort(order, function(a, b)
+		return Houses[a].Order < Houses[b].Order
+	end)
+	-- steps of 3: neighbours differ on both sides of the street
+	ExteriorBuilder.BuildShow(lot, order[(lot * 3) % #order + 1]).Parent = showFolder
+end
+
+local function hideShowHouse(lot: number)
+	local model = showFolder:FindFirstChild("Show_" .. lot)
+	if model then
+		model:Destroy()
+	end
+end
+
+-- Once per player: a few simple pieces, so that the first home is not empty.
+local function furnishStarter(player: Player, data: any)
+	if data.Flags.StarterFurniture then
+		return
+	end
+	data.Flags.StarterFurniture = true
+	DataService.MarkDirty(player, "Flags", "StarterFurniture")
+	local saved = data.Houses[STARTER]
+	if not saved or next(saved.Placed) ~= nil or (data.Stats.FurniturePlaced or 0) > 0 then
+		return
+	end
+	for i, piece in STARTER_FURNITURE do
+		saved.Placed["starter_" .. i] = PlacementRules.Normalize(STARTER, piece[1], piece[2], piece[3], piece[4], piece[5])
+	end
+	DataService.MarkDirty(player, "Houses", STARTER)
+end
+
 -- Lots --------------------------------------------------------------------------------------------
 
 local function assignLot(player: Player)
@@ -184,6 +237,7 @@ local function assignLot(player: Player)
 	if not data or not player.Parent or houseOf(player) then
 		return
 	end
+	furnishStarter(player, data)
 	for lot = 1, #WorldLayout.Lots do
 		if not houses[lot] then
 			local house: House = {
@@ -195,6 +249,7 @@ local function assignLot(player: Player)
 				Kicked = {},
 			}
 			houses[lot] = house
+			hideShowHouse(lot)
 			buildExterior(house)
 			player:SetAttribute("HomeLot", lot)
 			return
@@ -219,6 +274,9 @@ local function onPlayerRemoving(player: Player)
 			assignLot(waiting)
 			break
 		end
+	end
+	if not houses[house.Lot] then
+		showHouse(house.Lot)
 	end
 end
 
@@ -756,6 +814,12 @@ function HousingService.Init()
 	houseFolder = Instance.new("Folder")
 	houseFolder.Name = "Houses"
 	houseFolder.Parent = workspace
+	showFolder = Instance.new("Folder")
+	showFolder.Name = "ShowHouses"
+	showFolder.Parent = workspace
+	for lot = 1, #WorldLayout.Lots do
+		showHouse(lot)
+	end
 	interiorFolder = Instance.new("Folder")
 	interiorFolder.Name = "Interiors"
 	interiorFolder.Parent = workspace

@@ -32,7 +32,7 @@ function Badges.Tasks(data: any): number
 				end
 			end
 		end
-		if daily > 0 and claimed == daily and data.Quests.BonusDay ~= data.Quests.Day then
+		if daily > 0 and claimed >= config("Quests").DailyBonusGoal and data.Quests.BonusDay ~= data.Quests.Day then
 			n += 1
 		end
 		return n
