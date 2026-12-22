@@ -35,3 +35,4 @@
 - [ ] Haus betreten und verlassen: der Bildschirm ist schwarz, bevor die Figur versetzt wird (auch mit schlechter Verbindung)
 - [ ] Start: Splash (`src/first`) erscheint sofort und geht ohne Sprung in den Titelbildschirm über; das laufende Tier ruckelt nicht
 - [ ] Fliegende Tiere: Höhe, Flügelschlag und Landung mit echter Laufgeschwindigkeit ansehen; unter Brücken und in Läden prüfen
+- [ ] Block-Gelände: Bildrate auf einem Handy in Park und Wald messen (rund 18.000 Teile auf der Karte, dazu bis zu 1.500 Noppen je Spieler); wenn es ruckelt, `TREES` in `World/Nature.luau`, `MAX_KNOBS` in `KnobController.luau` oder `StreamingTargetRadius` senken

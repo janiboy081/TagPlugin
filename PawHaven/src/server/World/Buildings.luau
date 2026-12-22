@@ -156,8 +156,8 @@ end
 function Buildings.PlantPot(b: Kit.Kit, x: number, z: number, y: number?, color: Color3?)
 	local base = y or FLOOR
 	b:Cyl(x, base, z, 1.1, 1.8, color or C.Coral)
-	b:Ball(x, base + 1.4, z, 3.2, C.Leaf, Mat.Grass, { Ghost = true })
-	b:Ball(x + 0.4, base + 3.1, z, 2, C.LeafLight, Mat.Grass, { Ghost = true })
+	b:Box(x, base + 1.4, z, 2.6, 2.2, 2.6, C.Leaf, nil, { Ghost = true, Tag = "Knobs" })
+	b:Box(x, base + 3.6, z, 1.7, 1.2, 1.7, C.LeafLight, nil, { Ghost = true, Tag = "Knobs" })
 end
 
 function Buildings.Table(b: Kit.Kit, x: number, z: number, w: number, d: number, h: number, color: Color3, y: number?)

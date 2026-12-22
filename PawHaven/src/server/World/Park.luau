@@ -22,14 +22,14 @@ local function bridge(p: Kit.Kit)
 		b:Beam(a - v3(0, 0.3, 0), c - v3(0, 0.3, 0), 8, 0.6, if i % 2 == 0 then C.Wood else C.LightWood, Mat.WoodPlanks)
 		for _, side in { -3.8, 3.8 } do
 			local up = v3(0, 3, side)
-			b:Beam(a + up, c + up, 0.4, 0.4, C.Red, nil, { Shadow = false })
-			b:Beam(a + v3(0, 0, side), a + up, 0.5, 0.5, C.Red, nil, { Shadow = false })
+			b:Beam(a + up, c + up, 0.5, 0.6, C.DarkWood, Mat.Wood, { Shadow = false })
+			b:Beam(a + v3(0, 0, side), a + up, 0.6, 0.6, C.DarkWood, Mat.Wood, { Shadow = false })
 		end
 	end
 	for _, side in { -1, 1 } do
 		for _, z in { -3.8, 3.8 } do
-			b:Box(side * half, 0, z, 1, 4.4, 1, C.Red)
-			b:Ball(side * half, 4.2, z, 1.4, C.Yellow, nil, { Ghost = true })
+			b:Box(side * half, 0, z, 1.4, 4, 1.4, C.Rock)
+			b:Box(side * half, 4, z, 1.9, 0.6, 1.9, C.Stone, nil, { Ghost = true })
 		end
 	end
 end
@@ -104,22 +104,23 @@ function Park.Build(map: Kit.Kit)
 	pavilion(p)
 	grotto(p)
 
-	local sand = C.Sand:Lerp(C.White, 0.2)
+	local stone = C.Stone:Lerp(C.Rock, 0.25)
 	p:Path({
 		v2(0, 72), v2(0, 42), v2(-24, 32), v2(-62, 32), v2(-92, 4), v2(-74, -38), v2(-22, -48), v2(30, -50), v2(80, -40), v2(94, 0),
 		v2(72, 34), v2(24, 34), v2(0, 42), v2(-8, 14), v2(-10, -8),
-	}, 7, sand, Mat.Sand, 0.18)
-	p:Path({ v2(-33, -8), v2(6, -8) }, 7, sand, Mat.Sand, 0.2)
-	p:Path({ v2(70, -8), v2(94, 0) }, 7, sand, Mat.Sand, 0.2)
-	p:Path({ v2(-74, -38), v2(-84, -48) }, 6, sand, Mat.Sand, 0.2)
+	}, 7, stone, Mat.Cobblestone, 0.18)
+	p:Path({ v2(-33, -8), v2(6, -8) }, 7, stone, Mat.Cobblestone, 0.2)
+	p:Path({ v2(70, -8), v2(94, 0) }, 7, stone, Mat.Cobblestone, 0.2)
+	p:Path({ v2(-74, -38), v2(-84, -48) }, 6, stone, Mat.Cobblestone, 0.2)
 
 	-- entrance arch covered in roses
 	for _, x in { -7, 7 } do
-		p:Box(x, 0, 67, 1.4, 11, 1.4, C.White)
-		p:Ball(x, 9, 67, 3.4, C.Pink, Mat.Grass, { Ghost = true })
-		p:Ball(x * 0.7, 11, 67, 3, C.LeafDark, Mat.Grass, { Ghost = true })
+		p:Box(x, 0, 67, 1.6, 11, 1.6, C.Stone)
+		p:Box(x, 0, 67, 2.6, 1.6, 2.6, C.Rock)
+		p:Bush(x, 67, 3.2, nil, 9, C.Pink)
+		p:Bush(x * 0.6, 67, 2.8, nil, 12, C.Purple)
 	end
-	p:Box(0, 11, 67, 15.4, 1.2, 1.4, C.White)
+	p:Box(0, 11, 67, 16, 1.2, 1.8, C.Rock)
 	p:Sign("🌳 Stadtpark", 0, 12.2, 67, 12, 2.4, 180, C.LeafDark, C.White, true)
 	for _, side in { -1, 1 } do
 		p:Hedge(side * 56, 66, 94, 3)
@@ -141,7 +142,7 @@ function Park.Build(map: Kit.Kit)
 		{ 74, -56 }, { 52, -60 }, { 24, -62 }, { 0, -60 }, { -24, -62 }, { -48, -62 }, { -100, 24 }, { -100, -30 }, { -68, 14 }, { -66, -20 },
 		{ -20, -34 }, { 6, 20 }, { 74, -26 }, { 68, 14 },
 	} do
-		p:Tree(at[1], at[2], rng:NextNumber(0.95, 1.45), rng, if rng:NextInteger(1, 4) == 1 then C.Pink elseif rng:NextInteger(1, 6) == 1 then C.Orange else nil)
+		p:Tree(at[1], at[2], rng:NextNumber(0.95, 1.45), rng, if rng:NextInteger(1, 4) == 1 then Kit.Tints.Cherry elseif rng:NextInteger(1, 6) == 1 then Kit.Tints.Autumn else nil)
 	end
 	-- water lilies and reeds
 	for i = 1, 9 do

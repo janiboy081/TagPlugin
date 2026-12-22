@@ -8,6 +8,8 @@
 		shop:Box(0, 0, 0, 10, 1, 8, Kit.C.Wood)
 	Pieces are anchored; small ones neither cast shadows nor take part in touch events.
 ]]
+local Blocky = require(script.Parent.Blocky)
+
 local C = {
 	White = Color3.fromRGB(250, 247, 240),
 	Cream = Color3.fromRGB(255, 240, 214),
@@ -63,6 +65,8 @@ export type Fill = { Kind: string, CFrame: CFrame, Size: Vector3, Material: Enum
 local Kit = {}
 Kit.__index = Kit
 Kit.C = C
+-- crowns of cherry, autumn and jacaranda trees
+Kit.Tints = { Cherry = Color3.fromRGB(240, 134, 192), Autumn = Color3.fromRGB(226, 122, 38), Lilac = Color3.fromRGB(148, 102, 226) }
 Kit.Rainbow = { C.Coral, C.Yellow, C.Mint, C.Sky, C.Lilac, C.Pink }
 -- Every terrain operation is recorded here in order (used by the tests and the map preview).
 Kit.Fills = {} :: { Fill }
@@ -314,50 +318,79 @@ end
 
 -- PLANTS AND STREET FURNITURE ---------------------------------------------------------------------
 
-local CROWNS = { C.Leaf, C.LeafDark, C.LeafLight }
+-- All models are in Blocky; these methods choose size and variant. Every call takes a fixed number of random values.
 
--- Round broadleaf tree, 4 parts. tint overrides the crown colour (cherry, autumn ...).
 function Kit.Tree(self: Kit, x: number, z: number, scale: number, rng: Random, tint: Color3?, y: number?)
 	local s = scale * rng:NextNumber(0.9, 1.15)
-	local base = y or 0
-	local color = tint or CROWNS[rng:NextInteger(1, #CROWNS)]
-	local yaw = rng:NextNumber(0, math.pi * 2)
-	local dx, dz = math.cos(yaw) * 2.2 * s, math.sin(yaw) * 2.2 * s
-	self:Cyl(x, base - 1, z, 0.7 * s, 8 * s + 1, C.DarkWood, Mat.Wood)
-	self:Ball(x, base + 5.5 * s, z, 8 * s, color, Mat.Grass, { Ghost = true, Shadow = true })
-	self:Ball(x + dx, base + 5 * s, z + dz, 5.5 * s, color:Lerp(C.White, 0.12), Mat.Grass, { Ghost = true })
-	self:Ball(x - dx, base + 6.2 * s, z - dz, 5.8 * s, color:Lerp(C.Dark, 0.1), Mat.Grass, { Ghost = true })
+	Blocky.Tree(self:At(x, y or 0, z, rng:NextNumber(0, 360)), s, rng:NextInteger(1, 600), tint)
 end
 
--- Layered conifer, 4 parts.
 function Kit.Pine(self: Kit, x: number, z: number, scale: number, rng: Random, y: number?)
 	local s = scale * rng:NextNumber(0.85, 1.2)
-	local base = y or 0
-	local color = C.Pine:Lerp(C.LeafDark, rng:NextNumber(0, 0.7))
-	self:Cyl(x, base - 1, z, 0.7 * s, 5 * s + 1, C.DarkWood, Mat.Wood)
-	for i, radius in { 4.6, 3.1, 1.5 } do
-		self:Cyl(x, base + (3 + (i - 1) * 3.2) * s, z, radius * s, 3.4 * s, color:Lerp(C.LeafLight, (i - 1) * 0.12), Mat.Grass, {
-			Ghost = true,
-			Shadow = i == 1,
-			Rot = CFrame.Angles(math.rad(rng:NextNumber(-5, 5)), 0, math.rad(rng:NextNumber(-5, 5))),
-		})
-	end
+	Blocky.Pine(self:At(x, y or 0, z, rng:NextNumber(0, 360)), s, rng:NextNumber(0, 0.12))
 end
 
-function Kit.Bush(self: Kit, x: number, z: number, size: number, color: Color3?, y: number?)
-	self:Ball(x, (y or 0) - size * 0.25, z, size, color or C.Hedge, Mat.Grass, { Ghost = true })
+-- petals = colour of the blossoms
+function Kit.Bush(self: Kit, x: number, z: number, size: number, color: Color3?, y: number?, petals: Color3?)
+	Blocky.Bush(self:At(x, y or 0, z, x * 37 + z * 53), size, color or Blocky.Palette.Leaf[1], petals)
 end
 
 function Kit.Hedge(self: Kit, x: number, z: number, w: number, d: number, h: number?)
-	self:Box(x, 0, z, w, h or 3.5, d, C.Hedge, Mat.Grass, { Name = "Hedge", Shadow = false })
+	self:Box(x, 0, z, w, h or 3.5, d, Blocky.Palette.Leaf[3], nil, { Name = "Hedge", Shadow = false, Tag = "Knobs" })
+end
+
+-- Flower with leaves; kind chooses the colour (5 = tulip)
+function Kit.Flower(self: Kit, x: number, z: number, height: number, kind: number, y: number?)
+	local f = self:At(x, y or 0, z, x * 71 + z * 29)
+	local petals = Blocky.Palette.Petals
+	local index = (kind - 1) % #petals + 1
+	Blocky.Flower(f, height, petals[index], index == 5)
+	Blocky.Leaves(f, height * 0.6)
+end
+
+function Kit.Grass(self: Kit, x: number, z: number, size: number, y: number?)
+	Blocky.Grass(self:At(x, y or 0, z, x * 41 + z * 67), size)
+end
+
+function Kit.Mushroom(self: Kit, x: number, z: number, size: number, color: Color3, glow: boolean?, y: number?): BasePart
+	return Blocky.Mushroom(self:At(x, y or 0, z, x * 31 + z * 17), size, color, glow)
+end
+
+function Kit.Rock(self: Kit, x: number, z: number, size: number, moss: boolean?, y: number?)
+	Blocky.Rock(self:At(x, y or 0, z, x * 13 + z * 7), size, moss)
+end
+
+function Kit.Ruin(self: Kit, x: number, z: number, length: number, yaw: number, y: number?)
+	Blocky.Ruin(self:At(x, y or 0, z, yaw), length)
+end
+
+function Kit.Stump(self: Kit, x: number, z: number, size: number, y: number?)
+	Blocky.Stump(self:At(x, y or 0, z, x * 13 + z * 7), size)
+end
+
+function Kit.Log(self: Kit, x: number, z: number, length: number, yaw: number, y: number?)
+	Blocky.Log(self:At(x, y or 0, z, yaw), length)
+end
+
+function Kit.Barrel(self: Kit, x: number, z: number, size: number?, y: number?)
+	Blocky.Barrel(self:At(x, y or 0, z), size or 2.8)
+end
+
+function Kit.Crate(self: Kit, x: number, z: number, size: number?, yaw: number?, y: number?)
+	Blocky.Crate(self:At(x, y or 0, z, yaw), size or 2.8)
+end
+
+-- Wooden post with a hanging lantern
+function Kit.LanternPost(self: Kit, x: number, z: number, yaw: number?, y: number?)
+	Kit.MakeLamp(Blocky.LanternPost(self:At(x, y or 0, z, yaw)), 26, 1.2)
 end
 
 -- Raised bed with a row of flowers. count flowers in the given colours.
 function Kit.FlowerBed(self: Kit, x: number, z: number, w: number, d: number, rng: Random, colors: { Color3 }?, y: number?)
 	local base = y or 0
 	local palette = colors or Kit.Rainbow
-	self:Box(x, base, z, w, 0.9, d, C.LightWood, Mat.Wood, { Shadow = false })
-	self:Box(x, base + 0.1, z, w - 0.6, 1, d - 0.6, C.LeafDark, Mat.Grass, { Shadow = false })
+	self:Box(x, base, z, w, 0.9, d, Blocky.Palette.Wood, Mat.WoodPlanks, { Shadow = false })
+	self:Box(x, base + 0.1, z, w - 0.6, 1, d - 0.6, Blocky.Palette.Leaf[3], nil, { Shadow = false })
 	local long = math.max(w, d)
 	local count = math.clamp(math.floor(long / 1.6), 3, 9)
 	for i = 1, count do
@@ -365,17 +398,16 @@ function Kit.FlowerBed(self: Kit, x: number, z: number, w: number, d: number, rn
 		local side = rng:NextNumber(-0.25, 0.25)
 		local px = if w >= d then x + t * (w - 1) else x + side * w
 		local pz = if w >= d then z + side * d else z + t * (d - 1)
-		self:Ball(px, base + 0.9 + rng:NextNumber(0, 0.4), pz, rng:NextNumber(0.9, 1.4), palette[(i - 1) % #palette + 1], nil, { Ghost = true })
+		local height = 1.5 + rng:NextNumber(0, 0.5)
+		rng:NextNumber()
+		Blocky.Flower(self:At(px, base + 0.9, pz, i * 67), height, palette[(i - 1) % #palette + 1], i % 4 == 0)
 	end
 end
 
 -- Bench, sitting direction local -Z before yaw. Two seats.
 function Kit.Bench(self: Kit, x: number, z: number, yaw: number, y: number?)
 	local b = self:At(x, y or 0, z, yaw)
-	b:Box(0, 1.5, 0, 6, 0.4, 2, C.Wood, Mat.Wood)
-	b:Box(0, 2.2, 1, 6, 1.6, 0.3, C.Wood, Mat.Wood, { Rot = CFrame.Angles(math.rad(8), 0, 0) })
-	b:Box(-2.4, 0, 0, 0.5, 1.5, 1.8, C.Metal)
-	b:Box(2.4, 0, 0, 0.5, 1.5, 1.8, C.Metal)
+	Blocky.Bench(b)
 	for _, sx in { -1.5, 1.5 } do
 		b:Seat(sx, 1.85, -0.1, 2, 1.8)
 	end
@@ -390,25 +422,22 @@ function Kit.Seat(self: Kit, x: number, y: number, z: number, w: number, d: numb
 end
 
 function Kit.StreetLamp(self: Kit, x: number, z: number, y: number?)
-	local base = y or 0
-	self:Cyl(x, base, z, 0.3, 11, C.Metal, Mat.Metal, { Shadow = false })
-	self:Cyl(x, base, z, 0.7, 0.8, C.Metal, Mat.Metal)
-	local bulb = self:Ball(x, base + 10.6, z, 2.2, C.Glow, Mat.SmoothPlastic, { Name = "Bulb", Ghost = true })
-	self:Cyl(x, base + 12.4, z, 1.1, 0.5, C.Metal, Mat.Metal, { Ghost = true })
+	local bulb = Blocky.StreetLamp(self:At(x, y or 0, z))
 	Kit.MakeLamp(bulb, 34, 1.3)
 end
 
 -- Post with direction boards. entries = { { text, worldTarget } }, boards point towards the target.
 function Kit.Signpost(self: Kit, x: number, z: number, entries: { { Text: string, To: Vector3 } }, y: number?)
 	local base = y or 0
-	self:Cyl(x, base, z, 0.3, 6.6 + #entries * 1.3, C.DarkWood, Mat.Wood)
+	self:Box(x, base, z, 0.7, 6.8 + #entries * 1.3, 0.7, Blocky.Palette.DarkWood, Mat.Wood)
+	self:Box(x, base, z, 1.3, 0.8, 1.3, Blocky.Palette.DarkWood, Mat.Wood)
 	local origin = self.Origin * Vector3.new(x, 0, z)
 	for i, entry in entries do
 		local dir = entry.To - origin
 		-- local X of the board points to the target; a rotated square forms the arrow tip
 		local yaw = math.deg(math.atan2(-dir.Z, dir.X))
 		local board = self:At(x, base + 6 + (#entries - i) * 1.3, z, yaw)
-		local color = Kit.Rainbow[(i - 1) % #Kit.Rainbow + 1]:Lerp(C.Dark, 0.3)
+		local color = Blocky.Palette.Wood:Lerp(C.Dark, 0.12 + i % 2 * 0.12)
 		board:Sign(entry.Text, 3, 0, 0, 6, 1.15, 0, color, C.White, true)
 		board:Box(6, 0.17, 0, 0.8, 0.8, 0.36, color, nil, { Rot = CFrame.Angles(0, 0, math.rad(45)), Ghost = true })
 	end
@@ -433,11 +462,11 @@ function Kit.Fence(self: Kit, x1: number, z1: number, x2: number, z2: number, co
 	local count = math.max(1, math.round((b - a).Magnitude / 6))
 	for i = 0, count do
 		local p = a:Lerp(b, i / count)
-		self:Box(p.X, base, p.Z, 0.6, h + 0.4, 0.6, color, Mat.Wood)
+		self:Box(p.X, base, p.Z, 0.9, h + 0.5, 0.9, color, Mat.Wood)
 	end
 	for _, level in { 0.45, 0.9 } do
 		local up = Vector3.new(0, h * level, 0)
-		self:Beam(a + up, b + up, 0.3, 0.5, color, Mat.Wood, { Shadow = false })
+		self:Beam(a + up, b + up, 0.45, 0.6, color, Mat.Wood, { Shadow = false })
 	end
 end
 

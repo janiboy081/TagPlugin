@@ -10,15 +10,22 @@ local Plaza = {}
 
 local function fountain(map: Kit.Kit)
 	local f = map:Sub("Fountain", CFrame.new(0, FLOOR, 0))
+	-- eight-sided basin of grey stone blocks, two layers and a rim
+	local stone = C.Rock
 	for i = 1, 16 do
 		local a = i / 16 * math.pi * 2
-		f:Box(math.cos(a) * 14, 0, math.sin(a) * 14, 1.6, 2.4, 5.8, C.White, Mat.Marble, { Rot = CFrame.Angles(0, -a, 0) })
+		local rot = CFrame.Angles(0, -a, 0)
+		f:Box(math.cos(a) * 14, 0, math.sin(a) * 14, 2, 1.8, 5.9, stone:Lerp(C.Stone, i % 2 * 0.4), nil, { Rot = rot })
+		f:Box(math.cos(a) * 14, 1.8, math.sin(a) * 14, 2.6, 0.7, 6, C.Stone, nil, { Rot = rot })
 	end
 	f:Cyl(0, 0, 0, 13.4, 1.7, C.Water, Mat.Glass, { T = 0.15, Shadow = false })
-	f:Cyl(0, 0, 0, 2.2, 7, C.White, Mat.Marble)
-	f:Cyl(0, 6.4, 0, 6, 1, C.White, Mat.Marble)
-	f:Cyl(0, 7.1, 0, 5.4, 0.5, C.Water, Mat.Glass, { Ghost = true, T = 0.15 })
-	f:Cyl(0, 7, 0, 1, 3.4, C.White, Mat.Marble)
+	f:Box(0, 0, 0, 5, 2.4, 5, stone)
+	f:Box(0, 2.4, 0, 3.2, 4, 3.2, C.Stone, nil, { Tag = "Knobs" })
+	for turn = 0, 1 do
+		f:Box(0, 6.4, 0, 10, 1.1, 10, stone:Lerp(C.Stone, turn * 0.3), nil, { Rot = CFrame.Angles(0, turn * math.pi / 4, 0) })
+	end
+	f:Cyl(0, 7.1, 0, 4.8, 0.5, C.Water, Mat.Glass, { Ghost = true, T = 0.15 })
+	f:Box(0, 7, 0, 2, 3.4, 2, C.Stone)
 	-- golden paw on top
 	local gold = C.Yellow
 	f:Ball(0, 10, 0, 3.4, gold, Mat.Metal, { Ghost = true })
@@ -239,7 +246,7 @@ function Plaza.Build(map: Kit.Kit)
 	for _, at in { { -84, 14 }, { -84, -14 }, { 84, 14 }, { 84, -14 }, { -84, 84 }, { 84, 84 }, { -84, -84 }, { 84, -84 }, { -38, 78 }, { 38, 78 }, { 34, -36 }, { -34, -36 }, { 60, 24 }, { -60, 24 }, { -60, -8 }, { 60, 0 } } do
 		p:Box(at[1], FLOOR, at[2], 5, 1.4, 5, C.White, Mat.Marble, { Shadow = false })
 		p:Box(at[1], FLOOR + 0.1, at[2], 4.2, 1.5, 4.2, C.Dirt, Mat.Ground, { Shadow = false })
-		p:Tree(at[1], at[2], 1, rng, if rng:NextInteger(1, 3) == 1 then C.Pink else nil, 1.4)
+		p:Tree(at[1], at[2], 1, rng, if rng:NextInteger(1, 3) == 1 then Kit.Tints.Cherry else nil, 1.4)
 	end
 	for _, at in { { -20, 62 }, { 20, 62 }, { -38, 4 }, { 38, 4 }, { -34, -22 }, { 34, -22 }, { -64, -80 }, { 64, 40 }, { -64, 40 } } do
 		p:StreetLamp(at[1], at[2], FLOOR)

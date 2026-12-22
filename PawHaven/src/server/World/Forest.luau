@@ -40,9 +40,7 @@ local function free(p: Vector2): boolean
 end
 
 local function mushroom(f: Kit.Kit, x: number, z: number, size: number, color: Color3, glow: boolean?)
-	f:Cyl(x, 0, z, size * 0.22, size * 0.9, C.Cream, nil, { Ghost = true })
-	local cap = f:Cyl(x, size * 0.75, z, size * 0.7, size * 0.45, color, if glow then Mat.Neon else nil, { Ghost = true })
-	f:Cyl(x, size * 1.15, z, size * 0.42, size * 0.2, color:Lerp(C.White, 0.3), if glow then Mat.Neon else nil, { Ghost = true })
+	local cap = f:Mushroom(x, z, size, color, glow)
 	if glow then
 		Kit.MakeLamp(cap, 12, 1, true, color)
 	end
@@ -79,14 +77,30 @@ function Forest.Build(map: Kit.Kit)
 			if i % 3 == 0 then
 				mushroom(f, p.X, p.Y, rng:NextNumber(0.9, 1.8), C.Red)
 			else
-				f:Bush(p.X, p.Y, rng:NextNumber(2.4, 4), if i % 2 == 0 then C.LeafDark else C.Pine)
+				f:Bush(p.X, p.Y, rng:NextNumber(2.4, 4), nil, nil, if i % 4 == 1 then C.Purple else nil)
+			end
+		end
+	end
+
+	for i = 1, 34 do
+		local p = v2(rng:NextNumber(-100, 100), rng:NextNumber(-120, 120))
+		if free(p) then
+			if i % 6 == 0 then
+				f:Rock(p.X, p.Y, rng:NextNumber(2.5, 4.5), true)
+			elseif i % 6 == 1 then
+				f:Stump(p.X, p.Y, rng:NextNumber(1.8, 3))
+			elseif i % 6 == 2 then
+				f:Log(p.X, p.Y, rng:NextNumber(5, 8), i * 40)
+			else
+				f:Grass(p.X, p.Y, rng:NextNumber(1.2, 2))
 			end
 		end
 	end
 
 	-- gate
 	for _, z in { -7, 7 } do
-		f:Cyl(108, 0, z, 1, 15, C.DarkWood, Mat.Wood)
+		f:Box(108, 0, z, 1.8, 13, 1.8, C.DarkWood, Mat.Wood)
+		f:Box(108, 0, z, 2.8, 1.4, 2.8, C.DarkWood, Mat.Wood)
 	end
 	f:Box(108, 13, 0, 2, 2, 18, C.DarkWood, Mat.Wood)
 	f:Sign("🌲 Flüsterwald", 109.2, 12.8, 0, 14, 2.4, -90, C.LeafDark)
@@ -117,7 +131,7 @@ function Forest.Build(map: Kit.Kit)
 	h:Box(6.2, 9, 0, 1.6, 14, 5.6, C.DarkWood, Mat.Wood)
 	h:Cyl(0, 22, 0, 7, 1.4, C.DarkWood, Mat.Wood)
 	for i, at in { { 0, 19, 0, 22 }, { 9, 18, 4, 15 }, { -9, 17, 5, 16 }, { 2, 18, -9, 14 }, { -3, 28, 2, 14 } } do
-		h:Ball(at[1], at[2], at[3], at[4], if i % 2 == 0 then C.LeafDark else C.Leaf, Mat.Grass, { Ghost = true, Shadow = i == 1 })
+		h:Box(at[1], at[2], at[3], at[4], at[4] * 0.6, at[4], C.LeafDark:Lerp(C.Leaf, i % 3 * 0.25), nil, { Ghost = true, Shadow = i == 1, Tag = "Knobs", Name = "Leaves" })
 	end
 	local lantern = h:Ball(0, 8, 0, 1.4, C.Glow, Mat.Neon, { Ghost = true })
 	Kit.MakeLamp(lantern, 14, 1, true)
@@ -130,9 +144,7 @@ function Forest.Build(map: Kit.Kit)
 	end
 	f:Interact("Need", "hungry", 67, 2.4, 18.6, { Prompt = "Beeren naschen", Object = "Beerenstrauch" })
 	for _, at in { { 96, -8 }, { 50, 2 }, { 12, -34 }, { 0, 34 }, { 30, 70 } } do
-		local lamp = f:Box(at[1], 4, at[2], 1.2, 1.6, 1.2, C.Glow, nil, { Ghost = true, Name = "Bulb" })
-		f:Cyl(at[1], 0, at[2], 0.3, 4, C.DarkWood, Mat.Wood, { Shadow = false })
-		Kit.MakeLamp(lamp, 24, 1.1)
+		f:LanternPost(at[1], at[2], at[1] * 7)
 	end
 	f:PetSpot("fox", 88, 0, 10, 3, 5)
 	f:PetSpot("owl", -8, 0, 62, 1, 5)

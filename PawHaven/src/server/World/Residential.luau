@@ -45,7 +45,7 @@ function Residential.Build(map: Kit.Kit)
 			for _, at in { -20, 0, 20 } do
 				r:FlowerBed(x - 5.6, z + at, 3, 9, rng)
 			end
-			r:Tree(x + 5, z - 14, 0.75, rng, if side == 1 then C.Pink else nil)
+			r:Tree(x + 5, z - 14, 0.75, rng, if side == 1 then Kit.Tints.Cherry else nil)
 			r:Tree(x + 5, z + 12, 0.75, rng)
 			r:Bench(x + 5.4, z - 1, 90)
 		end
@@ -57,7 +57,7 @@ function Residential.Build(map: Kit.Kit)
 			local z = 250 + side * 90
 			r:Hedge(x, z, 60, 2.4, 4.5)
 			r:Tree(x - 20, z + side * 9, 1, rng)
-			r:Tree(x + 18, z + side * 10, 1.1, rng, if i % 3 == 0 then C.Orange else nil)
+			r:Tree(x + 18, z + side * 10, 1.1, rng, if i % 3 == 0 then Kit.Tints.Autumn else nil)
 		end
 	end
 	for _, x in { -344, 344 } do
@@ -81,7 +81,7 @@ function Residential.Build(map: Kit.Kit)
 	end
 	-- courtyard garden behind the shops
 	for i = 1, 6 do
-		town:Tree(-207, -88 + i * 26, 0.9, rng, if i % 3 == 0 then C.Pink else nil)
+		town:Tree(-207, -88 + i * 26, 0.9, rng, if i % 3 == 0 then Kit.Tints.Cherry else nil)
 		town:FlowerBed(-196, -76 + i * 26, 3.4, 8, rng)
 	end
 end

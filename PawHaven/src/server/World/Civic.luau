@@ -207,7 +207,7 @@ local function hospital(map: Kit.Kit)
 	end
 	local rng = Random.new(31)
 	for _, x in { -44, -30, -16, 14 } do
-		b:Tree(x, -47, 0.85, rng, if x == -30 then C.Pink else nil)
+		b:Tree(x, -47, 0.85, rng, if x == -30 then Kit.Tints.Cherry else nil)
 	end
 	b:FlowerBed(-30, -30, 14, 4, rng, { C.Pink, C.White, C.Lilac }, 0.25)
 	b:Bench(-20, -38, 0, 0.25)

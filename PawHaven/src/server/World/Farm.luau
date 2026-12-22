@@ -116,7 +116,7 @@ function Farm.Build(map: Kit.Kit)
 
 	f:Npc("farmer", 14, 0, -14, 160)
 	for _, at in { { -20, -28 }, { -12, -50 }, { 56, -48 }, { 60, -20 }, { 58, 2 }, { -62, -18 }, { -62, -56 }, { 4, -58 } } do
-		f:Tree(at[1], at[2], rng:NextNumber(0.9, 1.2), rng, if rng:NextInteger(1, 3) == 1 then C.Orange else nil)
+		f:Tree(at[1], at[2], rng:NextNumber(0.9, 1.2), rng, if rng:NextInteger(1, 3) == 1 then Kit.Tints.Autumn else nil)
 	end
 	hay(f, -6, 0, -18, 15)
 	hay(f, -2, 0, -22, -30)

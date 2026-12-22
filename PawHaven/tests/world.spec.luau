@@ -1,5 +1,5 @@
 -- Geometry checks of the generated town plus secrets, rescue and the client-side ambience.
-local MAX_PARTS = 12000
+local MAX_PARTS = 18500 -- trees, plants and props in the block look are about half of them
 
 -- Collision model: vertical columns through all solid parts and terrain fills. Enough for "can a player get there?".
 local World = {}
@@ -236,6 +236,34 @@ tests["parts: count, anchored, no broken builder"] = function(Sim)
 		end
 	end
 	assert(spawns >= 1, "no SpawnLocation")
+end
+
+tests["knobs: near leaves and stones, limited, follow the player, off with simple graphics"] = function(Sim)
+	local sim = Sim.new()
+	sim:StartServer()
+	local player = sim:AddPlayer("Anna", 7)
+	local client = sim:StartClient(player)
+	local Knobs = client.Require("Controllers.KnobController")
+	local V3 = client.Env.Vector3
+	for _, place in { V3.new(0, 4, -330), V3.new(-430, 4, -60) } do
+		sim:MoveTo(player, place)
+		sim:Advance(6)
+		local n, far = 0, 0
+		for _, knob in sim.workspace.Knobs:GetChildren() do
+			assert(knob.Anchored and not knob.CanCollide and not knob.CanTouch and not knob.CanQuery and not knob.CastShadow)
+			if knob.Position.Y > -100 then
+				n += 1
+				far = math.max(far, (knob.Position - place).Magnitude)
+			end
+		end
+		assert(n == Knobs.Count() and n > 300 and n <= 1500, n .. " knobs")
+		assert(far < 170, "knob at a distance of " .. far)
+	end
+	assert(#Knobs._layout(V3.new(60, 4, 2), 1) <= 48)
+	assert(sim:Call(player, "Settings_Set", "LowDetail", true))
+	sim:Advance(2)
+	assert(Knobs.Count() == 0, "still knobs with simple graphics")
+	sim:AssertClean()
 end
 
 tests["zones cover their areas"] = function(Sim)

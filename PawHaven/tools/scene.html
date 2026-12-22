@@ -63,7 +63,7 @@ const S=new T.Scene();
 {const c=document.createElement('canvas');c.width=4;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#4fa8ec');g.addColorStop(.62,'#bfe4fb');g.addColorStop(1,'#e8f6ff');x.fillStyle=g;x.fillRect(0,0,4,512);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;S.background=t}
 S.fog=new T.Fog('#cfeafb',220,900);
 S.add(terrain(FL),build(W.parts),signs(W.signs),build(B.parts),signs(B.signs));
-const A=D.actors;for(const k of['pets','vehicles','houses','show','rooms'])if(A?.[k])S.add(build(A[k].parts),signs(A[k].signs));
+const A=D.actors;for(const k of['pets','vehicles','houses','show','rooms','knobs'])if(A?.[k])S.add(build(A[k].parts),signs(A[k].signs));
 if(!gallery)S.add(avatar(A.characters[0],'#ff7a59','#5b3a29',.45),avatar(A.characters[1],'#40b2bf','#e0a93b',0));
 if(gallery){S.background=new T.Color('#e9f3f7');S.fog=null}
 const cam=new T.PerspectiveCamera(+(q.get('fov')||60),1280/720,.5,2500);

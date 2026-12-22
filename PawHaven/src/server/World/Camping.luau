@@ -63,7 +63,7 @@ function Camping.Build(map: Kit.Kit)
 	p:Path({ v2(-20, -10), v2(-46, -34), v2(-60, -40) }, 6, C.Dirt, Mat.Ground, 0.18)
 	p:Cyl(0, -1, 0, 27, 1.15, C.Dirt, Mat.Ground, { Name = "Path", Shadow = false })
 	for _, z in { 51, 73 } do
-		p:Cyl(82, 0, z, 0.8, 13, C.DarkWood, Mat.Wood)
+		p:Box(82, 0, z, 1.6, 13, 1.6, C.DarkWood, Mat.Wood)
 	end
 	p:Box(82, 11, 62, 1.6, 3, 24, C.Wood, Mat.WoodPlanks)
 	p:Sign("🏕️ Campingplatz", 83.1, 11.3, 62, 20, 2.4, -90, C.LeafDark)
@@ -133,8 +133,13 @@ function Camping.Build(map: Kit.Kit)
 		p:Pine(at[1], at[2], rng:NextNumber(1.1, 1.7), rng)
 	end
 	for _, at in { { 70, 52 }, { 34, 24 }, { -24, 24 }, { 14, -22 }, { -44, -40 } } do
-		p:StreetLamp(at[1], at[2])
+		p:LanternPost(at[1], at[2], at[1] * 5)
 	end
+	for _, at in { { 70, 8, 3 }, { 72, 11.4, 2.4 }, { -60, 34, 3 }, { -24, -44, 2.6 } } do
+		p:Crate(at[1], at[2], at[3], at[1] * 3)
+	end
+	p:Barrel(-57, 36)
+	p:Barrel(10, -7.6)
 	p:Npc("ranger", 72, 0, 46, 180)
 	Buildings.Table(p, 72, 49, 5, 2.4, 3.4, C.LightWood, 0)
 	p:PetSpot("raccoon", -40, 0, -54, 7, 4)

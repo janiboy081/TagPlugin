@@ -4,7 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 local Kit = require(script.Parent.Kit)
 local Roads = require(script.Parent.Roads)
-local C, Mat = Kit.C, Enum.Material
+local C = Kit.C
 
 local Nature = {}
 
@@ -65,28 +65,47 @@ function Nature.Build(map: Kit.Kit)
 			if i % 3 == 0 then
 				n:Pine(p.X, p.Y, rng:NextNumber(1, 1.8), rng, ground(p))
 			else
-				n:Tree(p.X, p.Y, rng:NextNumber(0.9, 1.5), rng, if i % 11 == 0 then C.Orange elseif i % 7 == 0 then C.Pink else nil, ground(p))
+				n:Tree(p.X, p.Y, rng:NextNumber(0.9, 1.5), rng, if i % 11 == 0 then Kit.Tints.Autumn elseif i % 7 == 0 then Kit.Tints.Cherry elseif i % 13 == 0 then Kit.Tints.Lilac else nil, ground(p))
 			end
 		end
 	end
 	for i = 1, BUSHES do
 		local p = spot(3, 7)
 		if p then
-			n:Bush(p.X, p.Y, rng:NextNumber(2.4, 4.4), if i % 4 == 0 then C.LeafLight else nil, ground(p))
+			n:Bush(p.X, p.Y, rng:NextNumber(2.4, 4.4), nil, ground(p), if i % 3 == 0 then C.Pink elseif i % 3 == 1 then C.Purple else nil)
 		end
 	end
 	for i = 1, FLOWERS do
 		local p = spot(2, 5)
 		if p then
 			local y = ground(p)
-			n:Ball(p.X, y - 0.1, p.Y, rng:NextNumber(0.9, 1.5), Kit.Rainbow[i % 6 + 1], nil, { Ghost = true })
-			n:Ball(p.X + 1.4, y - 0.1, p.Y + 0.8, rng:NextNumber(0.7, 1.2), Kit.Rainbow[(i + 1) % 6 + 1], nil, { Ghost = true })
+			n:Flower(p.X, p.Y, rng:NextNumber(1.5, 2.3), i, y)
+			n:Flower(p.X + 1.4, p.Y + 0.8, rng:NextNumber(1.1, 1.8), i + 2, y)
+			if i % 2 == 0 then
+				n:Grass(p.X - 1.3, p.Y + 0.6, rng:NextNumber(1, 1.7), y)
+			end
 		end
 	end
-	for _, rock in { { 380, 40 }, { -380, 110 }, { 410, 60 }, { -540, 180 }, { 560, -20 }, { 230, -340 }, { -250, -330 }, { 330, -330 } } do
-		local y = Kit.GroundHeight(rock[1], rock[2])
-		n:Box(rock[1], y - 1.5, rock[2], 7, 6, 6, C.Rock, Mat.Slate, { Rot = CFrame.Angles(0.3, rock[1], 0.2) })
-		n:Box(rock[1] + 5, y - 1, rock[2] + 2, 4, 3.6, 4, C.Rock, Mat.Slate, { Rot = CFrame.Angles(0.2, rock[2], 0.4) })
+	for index, rock in { { 380, 40 }, { -380, 110 }, { 410, 60 }, { -540, 180 }, { 560, -20 }, { 230, -340 }, { -250, -330 }, { 330, -330 } } do
+		n:Rock(rock[1], rock[2], 6 + index % 3, index % 2 == 0, Kit.GroundHeight(rock[1], rock[2]))
+	end
+	-- small finds on the meadows
+	for i = 1, 40 do
+		local p = spot(6, 11)
+		if p then
+			local y = ground(p)
+			if i % 8 == 0 then
+				n:Ruin(p.X, p.Y, 9, i * 50, y)
+			elseif i % 4 == 1 then
+				n:Stump(p.X, p.Y, rng:NextNumber(1.8, 2.8), y)
+			elseif i % 4 == 2 then
+				n:Log(p.X, p.Y, rng:NextNumber(5, 8), i * 40, y)
+			elseif i % 4 == 3 then
+				n:Rock(p.X, p.Y, rng:NextNumber(2.4, 4.4), i % 3 == 0, y)
+			else
+				n:Mushroom(p.X, p.Y, rng:NextNumber(1.4, 2.8), if i % 3 == 0 then C.Purple else C.Red, false, y)
+			end
+		end
 	end
 end
 

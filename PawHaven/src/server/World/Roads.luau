@@ -159,7 +159,7 @@ function Roads.Build(map: Kit.Kit)
 		surface:Cyl(x, -1, 250, 17, 1 + WALK_Y + 0.01, C.Asphalt, Mat.Asphalt, { Name = "Road", Shadow = false })
 		surface:Cyl(x, 0, 250, 6, 1.2, C.Stone, Mat.Cobblestone, { Shadow = false })
 		surface:Cyl(x, 0, 250, 5.4, 1.5, C.LeafDark, Mat.Grass, { Shadow = false })
-		surface:Tree(x, 250, 1.3, Random.new(77 + side), C.Pink, 1.4)
+		surface:Tree(x, 250, 1.3, Random.new(77 + side), Kit.Tints.Cherry, 1.4)
 	end
 
 	-- traffic lights on two opposite corners

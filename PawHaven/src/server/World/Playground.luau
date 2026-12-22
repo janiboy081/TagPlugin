@@ -207,7 +207,7 @@ function Playground.Build(map: Kit.Kit)
 		p:Fence(side * 53.6, -48.6, side * 53.6, 48.6, Kit.Rainbow[3 + side], 2.6)
 		p:Bench(side * 20, 44, 0, 0.1)
 		p:Tree(side * 49, 43, 1, rng)
-		p:Tree(side * 49, -43, 1.1, rng, if side == 1 then C.Pink else nil)
+		p:Tree(side * 49, -43, 1.1, rng, if side == 1 then Kit.Tints.Cherry else nil)
 		p:Box(side * 6, 0, 48.6, 1.4, 10, 1.4, C.White)
 	end
 	p:Sign("🛝 Spielplatz", 0, 9.4, 48.6, 13.6, 2.6, 180, C.Coral, C.White, true)

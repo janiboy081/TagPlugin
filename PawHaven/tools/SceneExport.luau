@@ -215,6 +215,31 @@ Menus.Close()
 sim:Advance(5) -- toasts fade
 save("world", exportParts(sim.workspace.Map))
 save("boards", exportParts(sim.workspace:FindFirstChild("Leaderboards")))
+-- every plant and prop in one row each, high above the town (camera: lot=1)
+do
+	local folder = (client.Env :: any).Instance.new("Folder")
+	local K = sim:Require("World.Kit")
+	local base = CF.new(0, 3000, 0)
+	local k = K.new(folder, base)
+	k:Box(0, -1, 0, 130, 1, 90, K.C.Dark:Lerp(K.C.Metal, 0.3))
+	local B = sim:Require("World.Blocky")
+	local T = K.Tints
+	for i, tree in { { 0 }, { 0, T.Cherry }, { -1 }, { 1, T.Autumn }, { 3 }, { 5 }, { 2, T.Lilac }, { 1 } } do
+		local at = k:At(-49 + (i - 1) * 14, 0, -24, 8)
+		if tree[1] == -1 then B.Pine(at, 1, 0) else B.Tree(at, 1, tree[1], tree[2]) end
+	end
+	k:Mushroom(-50, -4, 4.4, K.C.Red) k:Mushroom(-44, -4, 2.4, K.C.Red) k:Mushroom(-39, -4, 2.6, K.C.Purple)
+	k:Grass(-34, -4, 2.6) k:Bush(-28, -4, 4) k:Bush(-22, -4, 4, nil, nil, K.C.Pink) k:Bush(-16, -4, 4, nil, nil, K.C.Purple)
+	for i = 1, 5 do k:Flower(-14 + i * 3, -4, 3, i) end
+	k:Rock(10, -4, 6, false) k:Rock(20, -4, 4, true) k:Ruin(31, -4, 11, 0)
+	k:Stump(-50, 8, 4) k:Stump(-44, 8, 2.4) k:Log(-35, 8, 7, 20) k:Fence(-28, 8, -16, 8, K.C.DarkWood) k:Fence(-12, 8, 0, 8, K.C.White)
+	k:Barrel(6, 8) k:Crate(11, 8, 3, 25) k:LanternPost(17, 8) k:StreetLamp(25, 8) k:Bench(32, 8, 0) k:FlowerBed(42, 8, 8, 4, (client.Env :: any).Random.new(3)) k:Signpost(51, 8, { { Text = "Stadtpark", To = V3.new(500, 3000, 0) } })
+	folder.Parent = sim.workspace
+	player.Character:PivotTo(CF.new(0, 3004, -6))
+	sim:Advance(5)
+	save("props", { lot = cframe(base), actors = { characters = { cframe(CF.new()), cframe(CF.new()) }, houses = exportParts(folder), knobs = exportParts(sim.workspace.Knobs) } })
+	folder:Destroy()
+end
 local fills = {}
 for _, f in Kit.Fills do
 	table.insert(fills, { k = f.Kind, m = f.Material.Name, cf = cframe(f.CFrame), z = { f.Size.X, f.Size.Y, f.Size.Z } })
@@ -226,7 +251,7 @@ local function actors()
 	for _, p in { player, friend } do
 		table.insert(characters, cframe(p.Character.HumanoidRootPart.CFrame))
 	end
-	return { pets = exportParts(sim.workspace:FindFirstChild("LocalPets")), vehicles = exportParts(sim.workspace:FindFirstChild("Vehicles")), houses = exportParts(sim.workspace:FindFirstChild("Houses")), show = exportParts(sim.workspace:FindFirstChild("ShowHouses")), rooms = exportParts(sim.workspace:FindFirstChild("Interiors")), characters = characters }
+	return { pets = exportParts(sim.workspace:FindFirstChild("LocalPets")), vehicles = exportParts(sim.workspace:FindFirstChild("Vehicles")), houses = exportParts(sim.workspace:FindFirstChild("Houses")), show = exportParts(sim.workspace:FindFirstChild("ShowHouses")), knobs = exportParts(sim.workspace:FindFirstChild("Knobs")), rooms = exportParts(sim.workspace:FindFirstChild("Interiors")), characters = characters }
 end
 local function place(who, position, look)
 	who.Character:PivotTo(CF.lookAt(position, look))
@@ -236,6 +261,11 @@ place(player, V3.new(-4, 4, 52), V3.new(-4, 4, 0))
 place(friend, V3.new(12, 4, 40), V3.new(8, 4, 0))
 sim:Advance(4)
 save("plaza", { actors = actors(), gui = exportScreens(player) })
+for name, at in { park = V3.new(-10, 4, -314), forest = V3.new(-346, 4, -89) } do
+	place(player, at, at + V3.new(-10, 0, -8))
+	sim:Advance(6)
+	save(name, { actors = actors(), gui = exportScreens(player) })
+end
 
 sim:Call(player, "Housing_Visit", player.UserId)
 sim:Advance(3)
