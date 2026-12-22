@@ -6,6 +6,7 @@
 	  { Id, Stage = "Negotiating"|"Confirming"|"Committing", Revision,
 	    LockLeft, ConfirmLeft, TimeoutLeft  -- seconds from now, so client clocks do not matter
 	    Notice: string?                    -- last change that needs attention
+	    Log = { TradeRules.LogLine }       -- what happened so far, oldest first
 	    You / Partner = { UserId, Name, DisplayName, Offer = { TradeRules.TradeItem }, Value, Accepted, Confirmed } }
 	Accept and Confirm carry the revision the player was looking at; an outdated one is refused.
 ]]
@@ -30,7 +31,16 @@ return {
 	Trade_Accept = { Kind = "Function", Args = { revision, Check.boolean }, Rate = 4 },
 	-- (revision)
 	Trade_Confirm = { Kind = "Function", Args = { revision }, Rate = 4 },
+	-- (phraseId) one of TradeRules.Phrases
+	Trade_Say = { Kind = "Function", Args = { Check.id }, Rate = 1 },
+	-- (catalogId) "I would like to have that": species or item. Changes nothing in the offers.
+	Trade_Wish = { Kind = "Function", Args = { Check.id }, Rate = 1 },
 	Trade_Cancel = { Kind = "Function", Args = {}, Rate = 3 },
+
+	-- AlbumService. (page, petUid | petId, on)
+	Album_Set = { Kind = "Function", Args = { Check.oneOf({ "Offer", "Maybe", "Want" }), Check.id, Check.boolean }, Rate = 5 },
+	-- (userId) -> ok, { UserId, DisplayName, Offer = { TradeItem }, Maybe = { TradeItem }, Want = { petId } } | message
+	Album_Get = { Kind = "Function", Args = { userId }, Rate = 3 },
 
 	-- ({ UserId, Name, DisplayName, Lifetime })
 	Trade_Incoming = { Kind = "ToClient" },

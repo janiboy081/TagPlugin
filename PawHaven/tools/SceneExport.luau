@@ -290,6 +290,86 @@ for _, menu in { "Inventory", "EggShop", "Housing" } do
 	save(menu, { actors = actors(), gui = exportScreens(player) })
 end
 Menus.Close()
+do -- everything around backpack, shop and trading
+	local Data = sim:Require("Services.DataService")
+	local data = Data.Get(player)
+	sim:Require("Services.VehicleService").Grant(player, "veh_scooter")
+	for id, count in { toy_ball = 120, toy_plush = 3, food_pizza = 12, food_cake = 2, gift_small = 2, egg_basic = 3, egg_royal = 1 } do
+		sim:Require("Services.InventoryService").Add(player, id, count)
+	end
+	local slot = 2
+	for uid in data.EquippedPets do
+		slot += 1
+		sim:Call(player, "Hotbar_Set", slot, "Pet", uid)
+	end
+	sim:Call(player, "Hotbar_Set", 5, "Item", "toy_ball")
+	sim:Advance(1)
+	local function shot(name: string, menu: string?, args: any?, wait: number?)
+		if menu then
+			sim.task.spawn(Menus.Open, menu, args)
+		end
+		sim:Advance(wait or 1)
+		save(name, { actors = actors(), gui = exportScreens(player) })
+	end
+	shot("Backpack", "Backpack", { Category = "Pets" })
+	sim.task.spawn(Menus.Open, "Backpack", { Category = "Eggs" })
+	sim:Advance(1)
+	sim:Click(player, "Ei", player.PlayerGui.Menu_Backpack.Root.Window.Content.Grid)
+	shot("BackpackCard")
+	Menus.Close()
+	player.PlayerGui.Hud.Root.Hotbar.Edit.Activated:Fire()
+	shot("HotbarEdit")
+	player.PlayerGui.Hud.Root.Hotbar.Edit.Activated:Fire()
+	shot("ShopStart", "Premium")
+	shot("ShopAnimals", "Premium", { Tab = "animals" })
+	shot("Settings", "Settings")
+	local n = 0
+	for uid, pet in data.Pets do
+		n += 1
+		pet.Favorite = nil
+		if n <= 7 then
+			sim:Call(player, "Album_Set", if n <= 4 then "Offer" else "Maybe", uid, true)
+			sim:Advance(0.5)
+		end
+	end
+	for _, id in { "crystal_dragon", "owl", "griffin" } do
+		sim:Call(player, "Album_Set", "Want", id, true)
+		sim:Advance(0.5)
+	end
+	shot("Album", "Album")
+	for _, who in { player, friend } do
+		Data.Get(who).Flags.TradePlaytime = 1e5
+	end
+	sim:Call(friend, "Trade_Request", player.UserId)
+	sim:Call(player, "Trade_Respond", friend.UserId, true)
+	sim:Advance(1)
+	n = 0
+	for uid in data.Pets do
+		n += 1
+		if n <= 3 then
+			sim:Call(player, "Trade_SetPet", uid, true)
+			sim:Advance(0.5)
+		end
+	end
+	for uid in Data.Get(friend).Pets do
+		sim:Call(friend, "Trade_SetPet", uid, true)
+		sim:Advance(0.5)
+	end
+	sim:Call(player, "Trade_Say", "hello")
+	sim:Call(friend, "Trade_Wish", "toy_ball")
+	shot("Trade")
+	sim:Call(player, "Trade_Cancel")
+	Menus.Close()
+	sim:Advance(6)
+	for _, id in { "koala", "red_panda", "starlight_pony" } do
+		pcall(pet, player, id, "Normal", 0, false)
+	end
+	shot("JournalNews", nil, nil, 3)
+	local news = player.PlayerGui:FindFirstChild("JournalNews")
+	if news then
+		sim:Click(player, "Fertig", news)
+	end
+end
 player:SetAttribute("HouseTravelTo", "house_family")
 player:SetAttribute("HouseTravel", "Willkommen zu Hause!")
 sim:Advance(0.6)

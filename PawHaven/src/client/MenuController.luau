@@ -13,6 +13,10 @@
 
 	`content` is empty on every open. Everything added to `maid` is cleaned when the window closes.
 	The body below the header is about Size.Y - 84 high and Size.X - 40 wide. Max. Size is 1160 x 660.
+
+	Bare = true:   no header; `content` is the whole window and the menu draws its own title and close button.
+	Bottom = fn:   the window stands at the bottom centre, fn() design pixels above the edge of the screen.
+	Backdrop = c:  fills the screen behind the window with this colour; the window itself becomes invisible.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
@@ -29,6 +33,9 @@ export type Menu = {
 	Title: string,
 	Icon: string,
 	Size: Vector2?,
+	Bare: boolean?,
+	Bottom: (() -> number)?,
+	Backdrop: Color3?,
 	Open: (content: Frame, maid: Maid.Maid, args: any?) -> (),
 }
 
@@ -74,38 +81,51 @@ function MenuController.Open(name: string, args: any?)
 	current = { Name = name, Gui = gui, Maid = maid }
 
 	local size = menu.Size or Vector2.new(860, 560)
+	local bottom = if menu.Bottom then menu.Bottom() else 0
+	if menu.Backdrop then
+		UIKit.New("Frame", {
+			Name = "Backdrop", Active = true, BackgroundColor3 = menu.Backdrop, BackgroundTransparency = 0.04,
+			Position = UDim2.fromScale(-0.5, -0.5), Size = UDim2.fromScale(2, 2), Parent = root,
+		})
+	end
 	local window = UIKit.Panel({
 		Name = "Window",
 		BackgroundColor3 = Theme.Colors.Background,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = if menu.Backdrop then 1 else 0,
+		AnchorPoint = if menu.Bottom then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
+		Position = if menu.Bottom then UDim2.new(0.5, 0, 1, -bottom) else UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(size.X, size.Y),
 		Radius = Theme.Corner.Window,
 		Parent = root,
 	})
-	UIKit.Stroke(Theme.Colors.Shade, 3, 0.88).Parent = window
-	UIKit.Text({
-		Style = "Title",
-		Text = menu.Icon .. "  " .. menu.Title,
-		Position = UDim2.fromOffset(24, 14),
-		Size = UDim2.new(1, -110, 0, 40),
-		Parent = window,
-	})
-	UIKit.Button({
-		Name = "Close",
-		Text = "✕",
-		Color = Theme.Colors.Danger,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 14),
-		Size = UDim2.fromOffset(44, 40),
-		Parent = window,
-		OnClick = MenuController.Close,
-	})
+	if not menu.Backdrop then
+		UIKit.Stroke(Theme.Colors.Shade, 3, 0.88).Parent = window
+	end
+	if not menu.Bare then
+		UIKit.Text({
+			Style = "Title",
+			Text = menu.Icon .. "  " .. menu.Title,
+			TextColor3 = if menu.Backdrop then Theme.Colors.TextOnColor else Theme.Colors.Text,
+			Position = UDim2.fromOffset(24, 14),
+			Size = UDim2.new(1, -110, 0, 40),
+			Parent = window,
+		})
+		UIKit.Button({
+			Name = "Close",
+			Text = "✕",
+			Color = Theme.Colors.Danger,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -16, 0, 14),
+			Size = UDim2.fromOffset(44, 40),
+			Parent = window,
+			OnClick = MenuController.Close,
+		})
+	end
 	local content = UIKit.New("Frame", {
 		Name = "Content",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(20, 64),
-		Size = UDim2.new(1, -40, 1, -84),
+		Position = if menu.Bare then UDim2.new() else UDim2.fromOffset(20, 64),
+		Size = if menu.Bare then UDim2.fromScale(1, 1) else UDim2.new(1, -40, 1, -84),
 		Parent = window,
 	})
 	local scale = UIKit.New("UIScale", { Scale = 0.6, Parent = window })
@@ -113,7 +133,7 @@ function MenuController.Open(name: string, args: any?)
 	local camera = workspace.CurrentCamera
 	local topBar = GuiService:GetGuiInset()
 	local screen = ((if camera then camera.ViewportSize else Vector2.new(1280, 720)) - topBar) / UIKit.ScreenScale()
-	local fit = math.min(1, (screen.X - 24) / size.X, (screen.Y - 16) / size.Y)
+	local fit = math.min(1, (screen.X - 24) / size.X, (screen.Y - bottom - 16) / size.Y)
 	UIKit.Tween(scale, Theme.Tween.Bounce, { Scale = fit })
 
 	ContextActionService:BindAction(CLOSE_ACTION, function(_, state)

@@ -24,6 +24,7 @@ export type Party = {
 	Accepted: boolean,
 	Confirmed: boolean,
 }
+type LogEntry = { Number: number, By: Party, Kind: string, Id: string?, Count: number? }
 export type Session = {
 	Id: string,
 	Stage: "Negotiating" | "Confirming" | "Committing",
@@ -33,6 +34,8 @@ export type Session = {
 	LastActivity: number,
 	Notice: string?,
 	Parties: { Party },
+	Log: { LogEntry },
+	LogCount: number,
 	Frozen: { { TradeRules.TradeItem } }?, -- descriptions of both offers once the goods are in escrow
 }
 
@@ -60,6 +63,8 @@ function TradeSession.new(a: Player, b: Player): Session
 		LastActivity = os.clock(),
 		Notice = nil,
 		Parties = { newParty(a), newParty(b) },
+		Log = {},
+		LogCount = 0,
 		Frozen = nil,
 	}
 end
@@ -85,6 +90,33 @@ local function changed(session: Session, notice: string?)
 	session.Revision += 1
 	session.LockUntil = os.clock() + TradeRules.ChangeLock
 	session.Notice = notice
+end
+
+-- Kind: "Add" | "Remove" | "Accept" | "Say" | "Wish"
+local function log(session: Session, party: Party, kind: string, id: string?, count: number?)
+	session.LogCount += 1
+	table.insert(session.Log, { Number = session.LogCount, By = party, Kind = kind, Id = id, Count = count })
+	if #session.Log > TradeRules.LogLimit then
+		table.remove(session.Log, 1)
+	end
+end
+
+function TradeSession.Say(session: Session, player: Player, phraseId: string): (boolean, string?)
+	if not TradeRules.Phrase(phraseId) then
+		return false, "Diesen Satz gibt es nicht."
+	end
+	log(session, (TradeSession.Party(session, player)), "Say", phraseId)
+	return true, nil
+end
+
+function TradeSession.Wish(session: Session, player: Player, id: string): (boolean, string?)
+	if session.Stage ~= "Negotiating" then
+		return false, "Dafür ist es jetzt zu spät."
+	elseif not TradeRules.CanWish(id) then
+		return false, "Das kann man nicht tauschen."
+	end
+	log(session, (TradeSession.Party(session, player)), "Wish", id)
+	return true, nil
 end
 
 local function slotName(party: Party, slot: TradeGoods.Slot): string
@@ -193,6 +225,9 @@ function TradeSession.SetPet(session: Session, player: Player, uid: string, offe
 	local notice: string? = nil
 	if index then
 		notice = `{party.DisplayName} hat {slotName(party, party.Offer[index])} entfernt!`
+		local data = DataService.Get(player)
+		local pet = data and data.Pets[uid]
+		log(session, party, "Remove", if pet then pet.Id else nil, 1)
 		table.remove(party.Offer, index)
 	else
 		local data = DataService.Get(player)
@@ -208,6 +243,7 @@ function TradeSession.SetPet(session: Session, player: Player, uid: string, offe
 			return false, `Mehr als {TradeRules.MaxSlots} Plätze gibt es nicht.`
 		end
 		table.insert(party.Offer, { Type = "Pet" :: "Pet", Id = uid, Count = 1 })
+		log(session, party, "Add", data.Pets[uid].Id, 1)
 	end
 	TradeGoods.SetLocked(player, uid, offered)
 	session.LastActivity = os.clock()
@@ -250,6 +286,7 @@ function TradeSession.SetItem(session: Session, player: Player, id: string, coun
 	else
 		table.insert(party.Offer, { Type = "Item" :: "Item", Id = id, Count = count })
 	end
+	log(session, party, if count > before then "Add" else "Remove", id, math.abs(count - before))
 	session.LastActivity = os.clock()
 	changed(session, notice)
 	return true, nil
@@ -285,6 +322,7 @@ function TradeSession.SetAccepted(session: Session, player: Player, revision: nu
 	end
 	session.LastActivity = os.clock()
 	party.Accepted = true
+	log(session, party, "Accept")
 	if partner.Accepted then
 		session.Stage = "Confirming"
 		session.ConfirmFrom = os.clock() + TradeRules.ConfirmDelay
@@ -347,6 +385,10 @@ function TradeSession.View(session: Session, player: Player, offers: { { TradeRu
 		}
 	end
 	local own = if session.Parties[1].Player == player then 1 else 2
+	local lines: { TradeRules.LogLine } = {}
+	for i, entry in session.Log do
+		lines[i] = { Number = entry.Number, Mine = entry.By == session.Parties[own], Kind = entry.Kind, Id = entry.Id, Count = entry.Count }
+	end
 	return {
 		Id = session.Id,
 		Stage = session.Stage,
@@ -355,6 +397,7 @@ function TradeSession.View(session: Session, player: Player, offers: { { TradeRu
 		ConfirmLeft = math.max(0, session.ConfirmFrom - now),
 		TimeoutLeft = math.max(0, session.LastActivity + TradeRules.InactivityTimeout - now),
 		Notice = session.Notice,
+		Log = lines,
 		You = side(own),
 		Partner = side(3 - own),
 	}

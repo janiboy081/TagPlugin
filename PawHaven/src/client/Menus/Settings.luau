@@ -12,7 +12,10 @@ local Toast = require(Client.Toast)
 local UIKit = require(Client.UI.UIKit)
 local Widgets = require(Client.Hud.Widgets)
 
-local ORDER = { "Music", "Sfx", "ShowOtherPets", "LowDetail", "TradeRequests", "Role" }
+local ORDER = {
+	"Music", "Sfx", "Role", "ItemTips", "NeedRewards", "JournalNews", "TradeRequests", "TradeSuggestions", "ShowOtherPets", "NameTags", "LowDetail",
+}
+local TOP = 54
 local ROW, GAP = 68, 8
 local SAVE_DELAY = 0.4
 
@@ -47,10 +50,14 @@ local function open(content: Frame, maid: any)
 		end
 	end
 
-	for i, key in ORDER do
+	local rows: { [string]: Frame } = {}
+	local used: { [string]: number } = {}
+	for _, key in ORDER do
 		local def = Settings.Defs[key]
+		local index = used[def.Category] or 0
+		used[def.Category] = index + 1
 		local row = UIKit.Panel({
-			Name = key, Position = UDim2.fromOffset(0, (i - 1) * (ROW + GAP)), Size = UDim2.new(1, 0, 0, ROW), Parent = content,
+			Name = key, Position = UDim2.fromOffset(0, TOP + index * (ROW + GAP)), Size = UDim2.new(1, 0, 0, ROW), Parent = content,
 		})
 		Widgets.Disc(def.Icon, Theme.Colors.SurfaceAlt, 48, { Position = UDim2.fromOffset(14, 10), Parent = row })
 		UIKit.Text({ Style = "Heading", TextSize = 19, Text = def.Name, Position = UDim2.fromOffset(76, 10), Size = UDim2.new(1, -470, 0, 24), Parent = row })
@@ -76,17 +83,27 @@ local function open(content: Frame, maid: any)
 			end)
 		end
 		setters[key] = set
+		rows[key] = row
 	end
 
-	UIKit.Button({
+	local stuck = UIKit.Button({
 		Text = "🧭 Ich stecke fest", Color = Theme.Colors.Secondary, AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, #ORDER * (ROW + GAP) + 2), Size = UDim2.fromOffset(240, 44), Parent = content,
+		Position = UDim2.new(0.5, 0, 0, TOP + used.General * (ROW + GAP) + 6), Size = UDim2.fromOffset(240, 44), Parent = content,
 		OnClick = function()
 			if Toast.Call("World_Unstuck") then
 				MenuController.Close()
 			end
 		end,
 	})
+
+	local function show(category: string)
+		for key, row in rows do
+			row.Visible = Settings.Defs[key].Category == category
+		end
+		stuck.Visible = category == "General"
+	end
+	Widgets.Choice({ Name = "Categories", Size = UDim2.new(1, 0, 0, 46), Parent = content }, Settings.Categories, "General", show)
+	show("General")
 
 	maid:Add(ClientData.OnChanged("Settings", function(saved, key: string?)
 		if key and setters[key] and pending[key] == nil then
@@ -96,7 +113,7 @@ local function open(content: Frame, maid: any)
 end
 
 function Menu.Init()
-	MenuController.Register({ Name = "Settings", Title = "Einstellungen", Icon = "⚙️", Size = Vector2.new(820, 596), Open = open })
+	MenuController.Register({ Name = "Settings", Title = "Einstellungen", Icon = "⚙️", Size = Vector2.new(820, 440), Open = open })
 end
 
 return Menu

@@ -1,5 +1,5 @@
 --!strict
--- Cash and Gems in the upper right corner: counts up and down, shows every change as a small popup.
+-- Cash and Gems side by side in the upper right corner: counts up and down, shows every change as a small popup.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -9,21 +9,20 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 local Widgets = require(script.Parent.Widgets)
 
-local WIDTH, HEIGHT, GAP = 176, 46, 8
+local WIDTH, HEIGHT, GAP = 168, 46, 10
 local COUNT = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local FLOAT = TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local Currency = {}
-Currency.Height = HEIGHT * 2 + GAP
+Currency.Height = HEIGHT
 
-local function buildPill(parent: Frame, key: string, icon: string, color: Color3, y: number)
+local function buildPill(parent: Frame, key: string, icon: string, color: Color3, x: number)
 	local pill = UIKit.New("TextButton", {
 		Name = key,
 		Text = "",
 		AutoButtonColor = false,
 		BackgroundColor3 = Theme.Colors.Surface,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, y),
+		Position = UDim2.fromOffset(x, 0),
 		Size = UDim2.fromOffset(WIDTH, HEIGHT),
 		Parent = parent,
 	}, { UIKit.Corner(Theme.Corner.Pill), UIKit.Stroke(color, 3) })
@@ -82,14 +81,14 @@ local function buildPill(parent: Frame, key: string, icon: string, color: Color3
 			TextSize = 22,
 			TextWrapped = false,
 			TextColor3 = if delta > 0 then color else Theme.Colors.Danger,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -WIDTH - 10, 0, y + 10),
-			Size = UDim2.fromOffset(120, 26),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(x, HEIGHT),
+			Size = UDim2.fromOffset(WIDTH, 26),
+			ZIndex = 4,
 			Parent = parent,
 		})
 		local stroke = UIKit.New("UIStroke", { Color = Theme.Colors.Surface, Thickness = 3, Parent = popup })
-		UIKit.Tween(popup, FLOAT, { Position = UDim2.new(1, -WIDTH - 10, 0, y - 6), TextTransparency = 1 })
+		UIKit.Tween(popup, FLOAT, { Position = UDim2.fromOffset(x, HEIGHT + 22), TextTransparency = 1 })
 		UIKit.Tween(stroke, FLOAT, { Transparency = 1 })
 		task.delay(FLOAT.Time, function()
 			popup:Destroy()
@@ -104,11 +103,11 @@ function Currency.Build(root: Frame): Frame
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -16, 0, 10),
-		Size = UDim2.fromOffset(WIDTH, Currency.Height),
+		Size = UDim2.fromOffset(WIDTH * 2 + GAP, HEIGHT),
 		Parent = root,
 	}) :: Frame
 	buildPill(holder, "Cash", "💵", Theme.Colors.Cash, 0)
-	buildPill(holder, "Gems", "💎", Theme.Colors.Gems, HEIGHT + GAP)
+	buildPill(holder, "Gems", "💎", Theme.Colors.Gems, WIDTH + GAP)
 	return holder
 end
 

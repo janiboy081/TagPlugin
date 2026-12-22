@@ -20,6 +20,8 @@ return {
 	Achievements = {},
 	Stats = {},
 	Settings = { Music = 0.5, Sfx = 0.8, ShowOtherPets = true, TradeRequests = "Everyone", LowDetail = false },
+	Hotbar = { ["1"] = { Kind = "Item", Id = "food_apple" }, ["2"] = { Kind = "Item", Id = "food_water" } },
+	Album = { Offer = {}, Maybe = {}, Want = {} },
 	TradeHistory = {},
 	Receipts = {},
 	Flags = {},

@@ -25,6 +25,8 @@ export type HouseData = {
 
 export type VehicleData = { Uid: string, Id: string, Upgrades: { [string]: number }, Color: string? }
 
+export type HotbarSlot = { Kind: string, Id: string } -- "Pet" (uid) | "Vehicle" (uid) | "Item" (catalog id)
+
 export type PlayerData = {
 	Version: number,
 	Cash: number,
@@ -45,6 +47,8 @@ export type PlayerData = {
 	Achievements: { [string]: any },
 	Stats: { [string]: number },
 	Settings: { [string]: any },
+	Hotbar: { [string]: HotbarSlot }, -- "1".."5"
+	Album: { [string]: { [string]: boolean } }, -- page id in TradeRules.AlbumPages -> petUid | petId -> true
 	TradeHistory: { any },
 	Receipts: { [string]: number }, -- processed developer product purchases
 	Flags: { [string]: any }, -- one-off flags (tutorial done, redeemed codes, found secrets)

@@ -19,9 +19,11 @@ local PetCard = require(Client.UI.Pet.PetCard)
 local PetInfo = require(Client.UI.Pet.PetInfo)
 local PetMath = require(Shared.PetMath)
 local PetRules = require(Shared.PetRules)
+local PickPopup = require(Client.UI.PickPopup)
 local Rarities = require(Shared.Config.Rarities)
 local Theme = require(Client.UI.Theme)
 local Toast = require(Client.Toast)
+local TradeChat = require(Client.UI.TradeChat)
 local TradeController = require(Client.Controllers.TradeController)
 local TradeRules = require(Shared.Config.TradeRules)
 local UIKit = require(Client.UI.UIKit)
@@ -242,7 +244,7 @@ function Trade.Details(parent: Instance, item: TradeItem, quantity: Quantity?, r
 		table.insert(lines, 1, `Art: {PetRules.SpeciesName(item.Id, item.Kind)}`)
 		local age = PetMath.Ages[item.Age or 1]
 		table.insert(lines, `Level {item.Level or 1} von {PetMath.MAX_LEVEL} · {age.Name}`)
-	else
+	elseif item.Type ~= "Species" then
 		table.insert(lines, `Menge: {item.Count}`)
 	end
 	UIKit.Text({
@@ -494,14 +496,14 @@ local function playersView(root: Frame, maid: Maid.Maid): View
 			TextWrapped = false,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Position = UDim2.fromOffset(76, 10),
-			Size = UDim2.new(1, -270, 0, 24),
+			Size = UDim2.new(1, -350, 0, 24),
 			Parent = card,
 		})
 		UIKit.Text({
 			Style = "Small",
 			Text = `@{info.Name}` .. (if info.Distance then ` · {info.Distance} Schritte entfernt` else ""),
 			Position = UDim2.fromOffset(76, 36),
-			Size = UDim2.new(1, -270, 0, 20),
+			Size = UDim2.new(1, -350, 0, 20),
 			Parent = card,
 		})
 		if info.Status == "Ok" then
@@ -530,6 +532,13 @@ local function playersView(root: Frame, maid: Maid.Maid): View
 				Parent = card,
 			})
 		end
+		UIKit.Button({
+			Name = "Album", Text = "📒", TextSize = 22, Color = Theme.Colors.SurfaceAlt, TextColor3 = Theme.Colors.Text, AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -212, 0.5, 0), Size = UDim2.fromOffset(52, 46), Parent = card,
+			OnClick = function()
+				MenuController.Open("Album", { UserId = info.UserId })
+			end,
+		})
 	end
 
 	local alive = true
@@ -605,7 +614,7 @@ local function playersView(root: Frame, maid: Maid.Maid): View
 			.. "• Lieblingstiere markierst du mit ⭐. Dann können sie nicht getauscht werden.",
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Position = UDim2.fromOffset(0, 42),
-		Size = UDim2.new(1, 0, 1, -150),
+		Size = UDim2.new(1, 0, 1, -196),
 		Parent = tips,
 	})
 	local setting = UIKit.Text({
@@ -613,7 +622,7 @@ local function playersView(root: Frame, maid: Maid.Maid): View
 		Style = "Small",
 		Text = "",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -56),
+		Position = UDim2.new(0, 0, 1, -108),
 		Size = UDim2.new(1, 0, 0, 40),
 		Parent = tips,
 	})
@@ -626,6 +635,17 @@ local function playersView(root: Frame, maid: Maid.Maid): View
 	end
 	showSetting()
 	maid:Add(ClientData.OnChanged("Settings", showSetting) :: any)
+	UIKit.Button({
+		Text = "📒  Mein Tauschalbum",
+		Color = Theme.Colors.Secondary,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, -54),
+		Size = UDim2.new(1, 0, 0, 46),
+		Parent = tips,
+		OnClick = function()
+			MenuController.Open("Album")
+		end,
+	})
 	UIKit.Button({
 		Text = "📜  Verlauf",
 		Color = Theme.Colors.Gems,
@@ -697,7 +717,7 @@ local function negotiationView(root: Frame, maid: Maid.Maid, first: any): View
 
 	-- offers
 	local setMine = offerPanel(
-		root, "MyOffer", 360, 46, 374, 462, "Dein Angebot", Theme.Colors.Secondary,
+		root, "MyOffer", 360, 46, 374, 300, "Dein Angebot", Theme.Colors.Secondary,
 		"Tippe links auf Tiere und Sachen, um sie anzubieten.",
 		function(item)
 			if item.Type == "Pet" then
@@ -712,12 +732,56 @@ local function negotiationView(root: Frame, maid: Maid.Maid, first: any): View
 		end
 	)
 	local setTheirs = offerPanel(
-		root, "PartnerOffer", 746, 46, 374, 462, state.Partner.DisplayName, Theme.Colors.Primary,
+		root, "PartnerOffer", 746, 46, 374, 300, state.Partner.DisplayName, Theme.Colors.Primary,
 		`{state.Partner.DisplayName} hat noch nichts angeboten.`,
 		function(item)
 			showDetails(item)
 		end
 	)
+
+	-- conversation; wishes start with the album of the partner
+	local function wish()
+		local ok, album = Net.Call("Album_Get", state.Partner.UserId)
+		if not root.Parent then
+			return
+		end
+		local first: { [string]: number } = {}
+		for rank, page in { "Offer", "Maybe" } do
+			for _, item in if ok then album[page] else {} do
+				first[item.Id] = math.min(first[item.Id] or rank, rank)
+			end
+		end
+		local items: { TradeItem } = {}
+		for _, category in { "Pet", "Egg", "Toy", "Food", "Gift", "Furniture" } do
+			for _, entry in Catalog.List(category) do
+				if TradeRules.CanWish(entry.Id) then
+					table.insert(items, { Type = "Species", Id = entry.Id, Rarity = entry.Rarity, Count = 1 })
+				end
+			end
+		end
+		local index: { [TradeItem]: number } = {}
+		for i, item in items do
+			index[item] = i
+		end
+		table.sort(items, function(a: TradeItem, b: TradeItem): boolean
+			local fa, fb = first[a.Id] or 9, first[b.Id] or 9
+			return if fa == fb then index[a] < index[b] else fa < fb
+		end)
+		local entries: { PickPopup.Entry } = {}
+		for _, item in items do
+			table.insert(entries, { Key = item.Id, Name = itemName(item), Value = item })
+		end
+		PickPopup.Open(root, {
+			Title = "Was hättest du gern?",
+			Empty = "Nichts gefunden.",
+			Entries = entries,
+			Build = Trade.Tile,
+			OnPick = function(item: TradeItem)
+				Toast.Call("Trade_Wish", item.Id)
+			end,
+		})
+	end
+	local setChat = TradeChat.Build(root, { Position = UDim2.fromOffset(360, 356), Size = UDim2.fromOffset(760, 152) }, wish)
 
 	-- picker
 	local picker = UIKit.Panel({ Name = "Picker", Position = UDim2.fromOffset(0, 46), Size = UDim2.fromOffset(348, 462), Parent = root })
@@ -923,6 +987,7 @@ local function negotiationView(root: Frame, maid: Maid.Maid, first: any): View
 		end
 		setMine(state.You.Offer, status(state.You))
 		setTheirs(state.Partner.Offer, status(state.Partner))
+		setChat(state.Log, state.Partner.DisplayName, state.You.Offer)
 		local text, level = unevenText(state)
 		warning.Text = text or ""
 		warning.TextColor3 = if level == 2 then Theme.Colors.Danger else Theme.Colors.Primary
@@ -999,7 +1064,7 @@ local function confirmView(root: Frame, _maid: Maid.Maid, first: any): View
 		elseif state.You.Confirmed then
 			setBanner(`Du hast bestätigt. Warte auf {state.Partner.DisplayName} ...`, Theme.Colors.Success)
 		else
-			setBanner("Letzte Prüfung: Stimmt alles? Danach lässt sich der Tausch nicht rückgängig machen.", Theme.Colors.Warning)
+			setBanner("Ist dieser Tausch fair? Schau genau hin, danach lässt er sich nicht rückgängig machen.", Theme.Colors.Warning)
 		end
 		UIKit.SetEnabled(confirm, left == 0 and not state.You.Confirmed, Theme.Colors.Success)
 		confirm.Text = if state.You.Confirmed

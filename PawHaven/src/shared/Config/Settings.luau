@@ -5,6 +5,7 @@ local Roles = require(script.Parent.Roles)
 
 export type Option = { Id: string, Text: string }
 export type Def = {
+	Category: string, -- Id in Settings.Categories
 	Kind: "Number" | "Boolean" | "Choice",
 	Name: string,
 	Icon: string,
@@ -20,17 +21,29 @@ for _, id in Roles.Order do
 	table.insert(roleOptions, { Id = id, Text = Roles.Info[id].Name })
 end
 
+Settings.Categories = {
+	{ Id = "General", Text = "🏡 Allgemein" },
+	{ Id = "Game", Text = "🎮 Spiel" },
+	{ Id = "Social", Text = "🤝 Handeln" },
+	{ Id = "Graphics", Text = "🖼️ Grafik" },
+}
+
 -- Numbers are always 0..1.
 Settings.Defs = {
-	Music = { Kind = "Number", Name = "Musik", Icon = "🎵", Hint = "Lautstärke der Hintergrundmusik", Default = 0.5 },
-	Sfx = { Kind = "Number", Name = "Geräusche", Icon = "🔔", Hint = "Klicks, Belohnungen und Effekte", Default = 0.8 },
-	ShowOtherPets = { Kind = "Boolean", Name = "Andere Tiere zeigen", Icon = "🐾", Hint = "Tiere anderer Spieler anzeigen", Default = true },
-	LowDetail = { Kind = "Boolean", Name = "Einfache Grafik", Icon = "⚡", Hint = "Läuft flüssiger auf älteren Geräten", Default = false },
+	Music = { Category = "General", Kind = "Number", Name = "Musik", Icon = "🎵", Hint = "Lautstärke der Hintergrundmusik", Default = 0.5 },
+	Sfx = { Category = "General", Kind = "Number", Name = "Geräusche", Icon = "🔔", Hint = "Klicks, Belohnungen und Effekte", Default = 0.8 },
+	ShowOtherPets = { Category = "Graphics", Kind = "Boolean", Name = "Andere Tiere zeigen", Icon = "🐾", Hint = "Tiere anderer Spieler anzeigen", Default = true },
+	LowDetail = { Category = "Graphics", Kind = "Boolean", Name = "Einfache Grafik", Icon = "⚡", Hint = "Läuft flüssiger auf älteren Geräten", Default = false },
+	NameTags = { Category = "Graphics", Kind = "Boolean", Name = "Namen anzeigen", Icon = "🏷️", Hint = "Name und Level über den Spielern", Default = true },
+	ItemTips = { Category = "Game", Kind = "Boolean", Name = "Info beim Zeigen", Icon = "💡", Hint = "Karte im Rucksack, wenn die Maus auf etwas zeigt", Default = true },
+	NeedRewards = { Category = "Game", Kind = "Boolean", Name = "Belohnung anzeigen", Icon = "💵", Hint = "Zeigt an den Bedürfnissen, was es dafür gibt", Default = true },
+	JournalNews = { Category = "Game", Kind = "Boolean", Name = "Sammelbuch-Meldung", Icon = "📖", Hint = "Großes Bild, wenn du eine neue Tierart bekommst", Default = true },
+	TradeSuggestions = { Category = "Social", Kind = "Boolean", Name = "Wünsche beim Handeln", Icon = "💬", Hint = "Der andere darf dir sagen, was er gern hätte", Default = true },
 	TradeRequests = {
-		Kind = "Choice", Name = "Handelsanfragen", Icon = "🤝", Hint = "Wer darf dir Anfragen schicken?", Default = "Everyone",
+		Category = "Social", Kind = "Choice", Name = "Handelsanfragen", Icon = "🤝", Hint = "Wer darf dir Anfragen schicken?", Default = "Everyone",
 		Options = { { Id = "Everyone", Text = "Alle" }, { Id = "Friends", Text = "Freunde" }, { Id = "Nobody", Text = "Niemand" } },
 	},
-	Role = { Kind = "Choice", Name = "Deine Rolle", Icon = "🎭", Hint = "Jederzeit änderbar", Default = nil, Options = roleOptions },
+	Role = { Category = "General", Kind = "Choice", Name = "Deine Rolle", Icon = "🎭", Hint = "Jederzeit änderbar", Default = nil, Options = roleOptions },
 } :: { [string]: Def }
 
 Settings.Travel = {

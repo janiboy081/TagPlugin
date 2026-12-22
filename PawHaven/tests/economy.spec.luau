@@ -437,6 +437,25 @@ return {
 		local client = sim:StartClient(player)
 		client.Require("MenuController").Open("Premium")
 		local function gui() return player.PlayerGui.Menu_Premium end
+		assert(hasText(gui(), "Heute im Schaufenster") and hasText(gui(), "Für dich ausgesucht"))
+		for _, tab in { "Eier & Tiere", "Fahrzeuge", "Häuser" } do
+			sim:Click(player, tab, gui():FindFirstChild("Tabs", true))
+			assert(gui():FindFirstChild("Goods", true) and gui():FindFirstChild("Price", true), tab)
+		end
+		sim:Click(player, "Eier & Tiere", gui():FindFirstChild("Tabs", true))
+		data().Cash = 1000
+		sim:Require("Services.DataService").MarkDirty(player, "Cash")
+		sim:Advance(0.5)
+		local eggs = data().Inventory.egg_basic or 0
+		sim.task.spawn(function()
+			gui():FindFirstChild("Good_egg_basic", true).Price.Activated:Fire()
+		end)
+		sim:Advance(0.3)
+		assert(hasText(player.PlayerGui.Confirm, "Chancen"), "no chances before the purchase")
+		sim:Click(player, "Kaufen", player.PlayerGui.Confirm)
+		sim:Advance(0.5)
+		assert(data().Inventory.egg_basic == eggs + 1 and data().Cash == 650)
+		sim:Click(player, "Gems", gui():FindFirstChild("Tabs", true))
 		assert(hasText(gui(), "Bald verfügbar"))
 		sim:Click(player, "Tauschen", gui()) -- tab
 		local gems, cash = data().Gems, data().Cash

@@ -2,7 +2,7 @@
 local roblox = require("@lune/roblox")
 local Vector2, Vector3 = roblox.Vector2, roblox.Vector3
 local STORE = "PlayerData_v1"
-local MINE = { "Main", "Profile", "Settings", "Map" }
+local MINE = { "Main", "Profile", "Settings", "Map", "Backpack" }
 
 -- Layout engine: enough of Roblox' rules to find overlaps ------------------------------------------
 local TOPBAR = 58
@@ -517,36 +517,180 @@ return {
 		assert(player.PlayerGui.Hud.Root.Currency:FindFirstChild("Popup") == nil)
 	end,
 
-	["dock opens menus, shows badges and hides while driving"] = function(Sim)
+	["buttons open menus, show badges and hide while driving"] = function(Sim)
 		local sim, player, client = boot(Sim)
 		enterGame(sim, player, "Kind")
 		local Menus = client.Require("MenuController")
-		local dock = player.PlayerGui.Hud.Root.Dock
+		local hud = player.PlayerGui.Hud.Root
 		Menus.Close()
-		press(sim, "Seven")
-		assert(Menus.Current() == "Main")
-		press(sim, "Seven")
-		assert(Menus.Current() == nil)
-		press(sim, "M")
-		assert(Menus.Current() == "Map")
-		sim:Click(player, "Menü", dock)
-		assert(Menus.Current() == "Main")
-		Menus.Close()
+		for _, case in { { "B", "Backpack" }, { "M", "Map" } } do
+			press(sim, case[1])
+			assert(Menus.Current() == case[2])
+			press(sim, case[1])
+			assert(Menus.Current() == nil)
+		end
+		for _, button in hud.SideBar:GetChildren() do
+			if button:IsA("TextButton") and button.Name ~= "Emotes" then
+				sim.task.spawn(function()
+					button.Activated:Fire()
+				end)
+				sim:Advance(0.5)
+				assert(Menus.Current() == button.Name, button.Name .. " opens nothing")
+				Menus.Close()
+			end
+		end
 		for _, attribute in { "Driving", "Decorating" } do
 			player:SetAttribute(attribute, true)
-			press(sim, "Seven")
-			assert(not dock.Visible and Menus.Current() == nil)
+			press(sim, "B")
+			assert(not hud.Hotbar.Visible and not hud.SideBar.Visible and Menus.Current() == nil)
 			player:SetAttribute(attribute, false)
-			assert(dock.Visible)
+			assert(hud.Hotbar.Visible and hud.SideBar.Visible)
 		end
 		-- a finished guide step is claimable
 		sim:Require("Services.DataService").AddStat(player, "NeedsCompleted", 1)
 		sim:Advance(1)
-		assert(find(dock.Row.Tasks, "Badge").Visible, "no quest badge")
-		assert(find(player.PlayerGui.Hud.Root.Shortcuts.Daily, "Badge").Visible, "no daily badge")
+		assert(find(hud.SideBar.Tasks, "Badge").Visible, "no quest badge")
+		assert(find(hud.SideBar.Daily, "Badge").Visible, "no daily badge")
 		assert(sim:Call(player, "Daily_Claim"))
 		sim:Advance(1)
-		assert(not find(player.PlayerGui.Hud.Root.Shortcuts.Daily, "Badge").Visible)
+		assert(not find(hud.SideBar.Daily, "Badge").Visible)
+		sim:AssertClean(FOREIGN)
+	end,
+
+	["hotbar: the server only stores what the player owns"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local player, other = sim:AddPlayer("Anna", 7), sim:AddPlayer("Ben", 8)
+		local PetService = sim:Require("Services.PetService")
+		local mine, foreign = PetService.Create(player, "puppy", { Origin = "test" }), PetService.Create(other, "puppy", { Origin = "test" })
+		local data = sim:Require("Services.DataService").Get(player)
+		data.Inventory.food_steak = 1
+		local furniture = sim:Require("Shared.Config.Catalog").List("Furniture")[1].Id
+		data.Inventory[furniture] = 1
+		for _, case in {
+			{ 3, "Pet", foreign.Uid }, { 3, "Item", "food_pizza" }, { 3, "Item", "nothing" }, { 3, "Item", furniture }, { 3, "House", "house_starter" },
+			{ 0, "Pet", mine.Uid }, { 6, "Pet", mine.Uid }, { 1.5, "Pet", mine.Uid }, { "3", "Pet", mine.Uid }, { 3, "Pet" }, { 3, "Vehicle", "x" },
+		} do
+			assert(not sim:Call(player, "Hotbar_Set", table.unpack(case)), `accepted {case[1]} {case[2]} {case[3]}`)
+			sim:Advance(0.5)
+		end
+		assert(data.Hotbar["3"] == nil and data.Hotbar["6"] == nil)
+		assert(sim:Call(player, "Hotbar_Set", 3, "Pet", mine.Uid))
+		assert(sim:Call(player, "Hotbar_Set", 5, "Pet", mine.Uid))
+		assert(data.Hotbar["3"] == nil and data.Hotbar["5"].Id == mine.Uid, "not moved")
+		assert(sim:Call(player, "Hotbar_Set", 1, "Item", "food_steak") and data.Hotbar["1"].Id == "food_steak")
+		assert(sim:Call(player, "Hotbar_Clear", 1) and data.Hotbar["1"] == nil)
+		sim:Advance(1)
+		assert(sim:Call(player, "Pet_Release", mine.Uid))
+		sim:RemovePlayer(player)
+		sim:Advance(3)
+		local again = sim:AddPlayer("Anna", 7)
+		sim:Advance(1)
+		local loaded = sim:Require("Services.DataService").Get(again).Hotbar
+		assert(loaded["5"] == nil and loaded["2"].Id == "food_water", "released pet still on the bar")
+		sim:AssertClean(FOREIGN)
+	end,
+
+	["hotbar: keys use the slots, the edit mode empties and fills them"] = function(Sim)
+		local sim, player, client = boot(Sim, function(s, p)
+			s:Require("Services.PetService").Create(p, "puppy", { Origin = "test" })
+		end)
+		enterGame(sim, player, "Kind")
+		local Menus, data = client.Require("MenuController"), sim:Require("Services.DataService").Get(player)
+		Menus.Close()
+		local uid = next(data.Pets)
+		local bar = player.PlayerGui.Hud.Root.Hotbar
+		press(sim, "Three") -- empty: choose something for it
+		assert(Menus.Current() == "Backpack")
+		sim:Click(player, "Welpe", player.PlayerGui.Menu_Backpack.Root.Window.Content:FindFirstChild("Grid"))
+		sim:Advance(1)
+		assert(Menus.Current() == nil and data.Hotbar["3"].Id == uid, "slot not filled")
+		local with = data.EquippedPets[uid] == true
+		press(sim, "Three")
+		sim:Advance(1)
+		assert((data.EquippedPets[uid] == true) ~= with, "pet not toggled")
+		-- food goes to whoever needs it
+		if not data.EquippedPets[uid] then
+			press(sim, "Three")
+			sim:Advance(1)
+		end
+		local apples = data.Inventory.food_apple
+		press(sim, "One")
+		sim:Advance(1)
+		assert(data.Inventory.food_apple == apples - 1, "apple not used")
+		assert(find(bar.Slots.Slot1, "Count").Text == "x" .. apples - 1)
+		-- edit mode
+		assert(not player.PlayerGui.Hud.Root.EditDone.Visible)
+		bar.Edit.Activated:Fire()
+		sim:Advance(0.2)
+		assert(player.PlayerGui.Hud.Root.EditDone.Visible)
+		find(bar.Slots.Slot1, "Remove").Activated:Fire()
+		sim:Advance(0.5)
+		assert(data.Hotbar["1"] == nil and bar.Slots.Slot1.Tile.Text == "+")
+		sim:Click(player, "Bearbeitung beenden", player.PlayerGui.Hud)
+		assert(bar.Slots.Slot2:FindFirstChild("Remove") == nil)
+		bar.Fold.Activated:Fire()
+		assert(not bar.Slots.Visible)
+		sim:AssertClean(FOREIGN)
+	end,
+
+	["backpack: categories, search, card and pinning"] = function(Sim)
+		local sim, player, client = boot(Sim, function(s, p)
+			local PetService = s:Require("Services.PetService")
+			PetService.Create(p, "puppy", { Origin = "test" }).Favorite = true
+			PetService.Create(p, "kitten", { Origin = "test" })
+			s:Require("Services.DataService").Get(p).Inventory.toy_ball = 120
+		end)
+		enterGame(sim, player, "Kind")
+		local Menus, Backpack = client.Require("MenuController"), client.Require("Menus.Backpack")
+		local data = sim:Require("Services.DataService").Get(player)
+		assert(#Backpack.List(data, "Pets", "", nil, "Rarity") == 2 and #Backpack.List(data, "Favorites", "", nil, "Rarity") == 1)
+		assert(#Backpack.List(data, "Pets", " WELP ", nil, "Name") == 1 and #Backpack.List(data, "Food", "", "Legendary", "Name") == 0)
+		Menus.Open("Backpack", { Category = "Food" })
+		sim:Advance(0.5)
+		local content = player.PlayerGui.Menu_Backpack.Root.Window.Content
+		assertLayout(player.PlayerGui.Menu_Backpack, Vector2.new(1280, 720), player.PlayerGui.Menu_Backpack.Root.Window)
+		sim:Click(player, "Apfel", content.Grid)
+		assertLayout(player.PlayerGui.Menu_Backpack, Vector2.new(1280, 720), content.InfoCard)
+		content.InfoCard.Pin4.Activated:Fire()
+		sim:Advance(0.5)
+		assert(data.Hotbar["4"].Id == "food_apple" and data.Hotbar["1"] == nil)
+		for _, category in { "Favorites", "Pets", "Eggs", "Vehicles", "Toys", "Gifts", "Furniture" } do
+			content[category].Activated:Fire()
+			sim:Advance(0.3)
+			assert(content.Counter.Text == tostring(#Backpack.List(data, category, "", nil, "Rarity")), category)
+		end
+		content.Search.Text = "gibtesnicht"
+		sim:Advance(0.3)
+		assert(content.Empty.Visible)
+		sim:AssertClean(FOREIGN)
+	end,
+
+	["new species are announced once nothing else is open"] = function(Sim)
+		local sim, player, client = boot(Sim)
+		enterGame(sim, player, "Kind")
+		local Menus, PetService = client.Require("MenuController"), sim:Require("Services.PetService")
+		Menus.Open("Map")
+		for _, id in { "puppy", "kitten", "puppy" } do
+			PetService.Create(player, id, { Origin = "test" })
+		end
+		sim:Advance(3)
+		assert(not player.PlayerGui:FindFirstChild("JournalNews"), "covers a window")
+		Menus.Close()
+		sim:Advance(2)
+		local page = player.PlayerGui.JournalNews.Root.Page
+		assert(page:FindFirstChild("New_puppy") and page:FindFirstChild("New_kitten"))
+		assertLayout(player.PlayerGui.JournalNews, Vector2.new(1280, 720), page)
+		sim:Click(player, "Fertig", page)
+		assert(not player.PlayerGui:FindFirstChild("JournalNews"))
+		PetService.Create(player, "kitten", { Origin = "test" })
+		sim:Advance(3)
+		assert(not player.PlayerGui:FindFirstChild("JournalNews"), "announced twice")
+		assert(sim:Call(player, "Settings_Set", "JournalNews", false))
+		PetService.Create(player, "bunny", { Origin = "test" })
+		sim:Advance(3)
+		assert(not player.PlayerGui:FindFirstChild("JournalNews"), "setting ignored")
+		sim:AssertClean(FOREIGN)
 	end,
 
 	["badges survive broken data"] = function(Sim)
@@ -558,17 +702,22 @@ return {
 		sim:Advance(0)
 	end,
 
-	["dock keeps clear of thumbstick and jump button on every screen"] = function(Sim)
+	["hotbar and buttons keep clear of thumbstick and jump button on every screen"] = function(Sim)
 		local sim, _, client = boot(Sim)
-		local Dock = client.Require("Hud.Dock")
+		local Hotbar, SideBar = client.Require("Hud.Hotbar"), client.Require("Hud.SideBar")
 		for _, v in { { 667, 375 }, { 740, 360 }, { 844, 390 }, { 932, 430 }, { 1024, 768 }, { 1180, 820 }, { 1366, 1024 } } do
 			local viewport = Vector2.new(v[1], v[2])
-			local result = Dock.Layout(viewport, true)
+			local result = Hotbar.Layout(viewport, true)
 			local screenScale = math.clamp(math.min(v[1] / 1280, v[2] / 720), 0.5, 1.6)
-			local width = Dock.Width(result.Compact) * result.Scale * screenScale
-			local left = v[1] - result.Right - width
+			local left = v[1] - result.Right - Hotbar.Width * result.Scale * screenScale
 			assert(left >= v[1] * 0.4 - 1, `{v[1]}x{v[2]}: starts at {left}`)
-			assert(84 * result.Scale * screenScale >= 40, `{v[1]}x{v[2]}: buttons too small`)
+			assert(60 * result.Scale * screenScale >= 36, `{v[1]}x{v[2]}: slots too small`)
+			local side = SideBar.Layout(viewport, true)
+			local jump = if math.min(v[1], v[2]) <= 500 then 95 else 170
+			local bottom = TOPBAR + (SideBar.Top + side.Size.Y * side.Scale) * screenScale
+			assert(bottom <= v[2] - jump + 1, `{v[1]}x{v[2]}: buttons end at {bottom}`)
+			local x = v[1] - (14 + side.Size.X * side.Scale) * screenScale
+			assert(x >= v[1] / 2 + 260 * screenScale, `{v[1]}x{v[2]}: buttons cover the needs`)
 		end
 		sim:Advance(0)
 	end,
@@ -589,7 +738,7 @@ return {
 			local hud = player.PlayerGui.Hud
 			local rects, screen = layout(hud, v)
 			local s = hud.Root:FindFirstChildOfClass("UIScale").Scale
-			local parts = { hud.Root.Dock, hud.Root.Currency, hud.Root.Shortcuts }
+			local parts = { hud.Root.Hotbar, hud.Root.Currency, hud.Root.SideBar }
 			for i, a in parts do
 				local r = rects[a]
 				assert(r.X >= 0 and r.X + r.W <= v.X and r.Y >= screen.Y and r.Y + r.H <= v.Y, a.Name .. " leaves the screen")

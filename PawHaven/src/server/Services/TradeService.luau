@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local TradeRules = require(ReplicatedStorage.Shared.Config.TradeRules)
 local Bus = require(script.Parent.Parent.Bus)
 local TradeCommit = require(script.Parent.Parent.Trade.TradeCommit)
@@ -372,6 +373,25 @@ function TradeService.Init()
 		if both then
 			task.spawn(commit, session)
 		elseif session.Stage ~= "Committing" then
+			push(session)
+		end
+		return ok, message
+	end)
+	onSession("Trade_Say", function(player, session, phraseId)
+		local ok, message = TradeSession.Say(session, player, phraseId)
+		if ok then
+			push(session)
+		end
+		return ok, message
+	end)
+	onSession("Trade_Wish", function(player, session, id)
+		local _, partner = TradeSession.Party(session, player)
+		local data = DataService.Get(partner.Player)
+		if not Settings.Read(if data then data.Settings else nil, "TradeSuggestions") then
+			return false, `{partner.DisplayName} möchte keine Wünsche bekommen.`
+		end
+		local ok, message = TradeSession.Wish(session, player, id)
+		if ok then
 			push(session)
 		end
 		return ok, message

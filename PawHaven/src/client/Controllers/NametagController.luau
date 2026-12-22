@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Maid = require(ReplicatedStorage.Shared.Util.Maid)
 local Roles = require(ReplicatedStorage.Shared.Config.Roles)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local ClientData = require(script.Parent.Parent.ClientData)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 
@@ -74,7 +76,7 @@ local function attach(gui: BillboardGui, player: Player)
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None -- replaces the default name
 	end
 	gui.Adornee = if head and head:IsA("BasePart") then head else nil :: any
-	gui.Enabled = gui.Adornee ~= nil
+	gui.Enabled = gui.Adornee ~= nil and Settings.Read(ClientData.Get().Settings, "NameTags")
 end
 
 local function add(player: Player)
@@ -106,6 +108,9 @@ local function add(player: Player)
 	if player.Character then
 		onCharacter(player.Character)
 	end
+	maid:Add(ClientData.OnChanged("Settings", function()
+		attach(gui, player)
+	end) :: any)
 end
 
 function NametagController.Start()

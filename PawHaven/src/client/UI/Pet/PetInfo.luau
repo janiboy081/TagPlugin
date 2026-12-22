@@ -39,6 +39,10 @@ PetInfo.Origins = {
 }
 local KIND_RANK: { [string]: number } = { Normal = 1, Neon = 2, Mega = 3 }
 
+function PetInfo.KindRank(kind: string): number
+	return KIND_RANK[kind] or 0
+end
+
 function PetInfo.Species(petId: string): Pets.Pet
 	return Pets[petId]
 end

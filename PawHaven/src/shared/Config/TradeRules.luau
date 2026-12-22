@@ -16,6 +16,9 @@ export type TradeItem = {
 	Count: number, -- always 1 for pets
 }
 
+-- One line of the conversation. Id: catalog id (Add, Remove, Wish) or phrase id (Say).
+export type LogLine = { Number: number, Mine: boolean, Kind: string, Id: string?, Count: number? }
+
 local TradeRules = {
 	MaxSlots = 18, -- per side; one slot = one pet or one item stack
 	MaxStack = 9999, -- same limit as InventoryService
@@ -33,6 +36,24 @@ local TradeRules = {
 	VeryUnevenRatio = 4,
 	UnevenMinimum = 250, -- do not warn about small change
 
+	LogLimit = 30, -- lines of the conversation that both players see during a trade
+	AlbumLimit = 12, -- entries per page of the trade album
+	-- Pages of the album: own pets (uids) that may be offered, and species the player is looking for
+	AlbumPages = {
+		{ Id = "Offer", Name = "Biete ich an", Icon = "🤝", Species = false },
+		{ Id = "Maybe", Name = "Vielleicht", Icon = "🤔", Species = false },
+		{ Id = "Want", Name = "Suche ich", Icon = "🔍", Species = true },
+	},
+	-- Only fixed sentences: safe for children and understood without a text filter.
+	Phrases = {
+		{ Id = "hello", Text = "Hallo! 👋" },
+		{ Id = "more", Text = "Kannst du noch etwas dazulegen?" },
+		{ Id = "less", Text = "Das ist mir zu viel." },
+		{ Id = "think", Text = "Moment, ich überlege." },
+		{ Id = "fair", Text = "Das finde ich fair! 👍" },
+		{ Id = "no", Text = "Nein, danke." },
+	},
+
 	-- Items that stay with their owner. The starter egg would make throw-away accounts profitable.
 	Untradeable = { egg_starter = true } :: { [string]: boolean },
 }
@@ -44,6 +65,21 @@ local GEM_VALUE = 40
 
 function TradeRules.IsTradeableItem(id: string): boolean
 	return Catalog.IsStackable(id) and not TradeRules.Untradeable[id]
+end
+
+function TradeRules.Phrase(id: string): string?
+	for _, phrase in TradeRules.Phrases do
+		if phrase.Id == id then
+			return phrase.Text
+		end
+	end
+	return nil
+end
+
+-- Things a player may wish for: species of pets and tradeable items.
+function TradeRules.CanWish(id: string): boolean
+	local entry = Catalog.Get(id)
+	return entry ~= nil and (entry.Category == "Pet" or TradeRules.IsTradeableItem(id))
 end
 
 function TradeRules.Value(item: TradeItem): number

@@ -37,3 +37,9 @@
 - [ ] Fliegende Tiere: Höhe, Flügelschlag und Landung mit echter Laufgeschwindigkeit ansehen; unter Brücken und in Läden prüfen
 - [ ] Noppen: Sind sie auf Wiese, Bäumen und Häusern zu sehen (`Config/Studs.luau`, Style "Surface")? Wenn nicht, Style auf "Model" stellen
 - [ ] Block-Gelände: Bildrate auf einem Handy in Park und Wald messen (bis zu 20.000 Teile auf der Karte); wenn es ruckelt, `TREES` in `World/Nature.luau` oder `StreamingTargetRadius` senken
+
+## Neue Oberfläche in Studio prüfen
+- [ ] Schnellleiste: Tasten 1–5, B für den Rucksack; stört die Roblox-Standardleiste nicht
+- [ ] Handy: Leiste und Knopfspalte liegen frei von Daumenstick und Sprungtaste, Rucksackfenster passt
+- [ ] Rucksack: Info-Karte steht neben der Kachel (Maus) und bleibt beim Scrollen im Fenster
+- [ ] Handel mit zwei Spielern: Sätze, Wünsche mit „Dazulegen“, Tauschalbum des anderen ansehen

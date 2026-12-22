@@ -17,6 +17,7 @@ local Net = require(Shared.Net)
 local PetMath = require(Shared.PetMath)
 local Pets = require(Shared.Config.Pets)
 local Quests = require(Shared.Config.Quests)
+local Settings = require(Shared.Config.Settings)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local ClientData = require(script.Parent.Parent.ClientData)
 local MenuController = require(script.Parent.Parent.MenuController)
@@ -279,6 +280,13 @@ local function createBubble(group: Group, ownerKey: string, needId: string, prog
 		Size = UDim2.fromScale(1, 1),
 		Parent = button,
 	})
+	local reward = UIKit.Text({
+		Name = "Reward", Text = `+{need.Cash}`, FontFace = Theme.Fonts.Title, TextSize = 13, TextColor3 = Theme.Colors.TextOnColor, TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0, BackgroundColor3 = Theme.Colors.Cash,
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.fromOffset(36, 17), ZIndex = 4,
+		Visible = Settings.Read(ClientData.Get().Settings, "NeedRewards"), Parent = button,
+	})
+	UIKit.Corner(Theme.Corner.Pill).Parent = reward
 	UIKit.Interactive(button)
 	local scale = button:FindFirstChild("PressScale") :: UIScale
 	scale.Scale = 0.2
@@ -336,6 +344,10 @@ local function celebrate(ownerKey: string, needId: string, cash: number)
 	end
 	bubble.Celebrating = true
 	bubble.Icon.Text = "✓"
+	local label = bubble.Button:FindFirstChild("Reward") :: TextLabel?
+	if label then
+		label.Visible = false
+	end
 	bubble.Icon.FontFace = Theme.Fonts.Title
 	bubble.Icon.TextColor3 = Theme.Colors.TextOnColor
 	bubble.Fill.Color = ColorSequence.new(Theme.Colors.Success)
@@ -477,7 +489,7 @@ function NeedsController.Start()
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 64),
+		Position = UDim2.new(0.5, 0, 0, 72),
 		Size = UDim2.fromOffset(330, 40),
 		Visible = false,
 		Parent = root,

@@ -906,6 +906,133 @@ return {
 		sim:AssertClean()
 	end,
 
+	["conversation: phrases, wishes and changes reach both sides"] = function(Sim)
+		local sim, anna, ben, uids = pair(Sim)
+		refused(sim, anna, "Trade_Say", "hello") -- no trade yet
+		call(sim, anna, "Trade_Request", BEN)
+		call(sim, ben, "Trade_Respond", ANNA, true)
+		sim:Advance(1)
+		call(sim, anna, "Trade_Say", "hello")
+		refused(sim, ben, "Trade_Say", "send me your password")
+		call(sim, ben, "Trade_Wish", "puppy")
+		sim:Advance(1)
+		refused(sim, ben, "Trade_Wish", "egg_starter")
+		sim:Advance(1)
+		refused(sim, ben, "Trade_Wish", "house_castle")
+		local before = call(sim, ben, "Trade_Get")
+		assert(#before.You.Offer + #before.Partner.Offer == 0 and before.Revision == 1, "a wish must not change the offers")
+		call(sim, anna, "Trade_SetPet", uids.Puppy, true)
+		call(sim, anna, "Trade_SetItem", "toy_ball", 3)
+		call(sim, anna, "Trade_SetItem", "toy_ball", 1)
+		sim:Advance(1)
+		local log = call(sim, ben, "Trade_Get").Log
+		local text = {}
+		for i, line in log do
+			text[i] = `{if line.Mine then "B" else "A"} {line.Kind} {line.Id} {line.Count or 0}`
+			assert(line.Number == i)
+		end
+		assert(table.concat(text, ";") == "A Say hello 0;B Wish puppy 0;A Add puppy 1;A Add toy_ball 3;A Remove toy_ball 2", table.concat(text, ";"))
+		-- the other side may switch wishes off
+		assert(sim:Call(anna, "Settings_Set", "TradeSuggestions", false))
+		sim:Advance(1)
+		refused(sim, ben, "Trade_Wish", "kitten")
+		for i = 1, 40 do
+			call(sim, anna, "Trade_Say", "think")
+			sim:Advance(1)
+		end
+		assert(#call(sim, anna, "Trade_Get").Log == 30, "log grows without limit")
+		sim:AssertClean()
+	end,
+
+	["interface: a wish can be fulfilled with one tap"] = function(Sim)
+		local sim, anna, ben, uids = pair(Sim)
+		sim:StartClient(anna)
+		sim:StartClient(ben)
+		call(sim, anna, "Trade_Request", BEN)
+		call(sim, ben, "Trade_Respond", ANNA, true)
+		sim:Advance(1)
+		local chatA, chatB = anna.PlayerGui.Menu_Trade:FindFirstChild("Chat", true), ben.PlayerGui.Menu_Trade:FindFirstChild("Chat", true)
+		sim:Click(ben, "Das hätte ich gern", chatB)
+		sim:Advance(0.5)
+		ben.PlayerGui.Menu_Trade:FindFirstChild("Pick", true).Panel.Search.Text = "welpe"
+		sim:Advance(0.3)
+		sim:Click(ben, "Welpe", ben.PlayerGui.Menu_Trade:FindFirstChild("Pick", true))
+		sim:Advance(0.5)
+		assert(ben.PlayerGui.Menu_Trade:FindFirstChild("Pick", true) == nil)
+		sim:Click(anna, "Dazulegen", chatA)
+		sim:Advance(0.5)
+		assert(call(sim, ben, "Trade_Get").Partner.Offer[1].Uid == uids.Puppy)
+		sim:Click(ben, "Das finde ich fair", chatB)
+		sim:Advance(0.5)
+		assert(#chatA.Log:GetChildren() >= 4)
+		sim:AssertClean()
+	end,
+
+	["album: only own unprotected pets, limited, visible for others"] = function(Sim)
+		local sim, anna, ben, uids = pair(Sim)
+		local data = dataOf(sim, anna)
+		data.Pets[uids.Kitten].Favorite = true
+		refused(sim, anna, "Album_Set", "Offer", uids.Kitten, true)
+		refused(sim, anna, "Album_Set", "Offer", uids.Bunny, true) -- belongs to Ben
+		refused(sim, anna, "Album_Set", "Want", "house_castle", true)
+		sim:Advance(1)
+		refused(sim, anna, "Album_Set", "Want", uids.Puppy, true)
+		assert(not sim:Call(anna, "Album_Set", "Other", uids.Puppy, true))
+		sim:Advance(1)
+		call(sim, anna, "Album_Set", "Offer", uids.Puppy, true)
+		call(sim, anna, "Album_Set", "Maybe", uids.Puppy, true)
+		assert(not data.Album.Offer[uids.Puppy] and data.Album.Maybe[uids.Puppy], "on two pages")
+		call(sim, anna, "Album_Set", "Want", "bunny", true)
+		local view = call(sim, ben, "Album_Get", ANNA)
+		assert(#view.Offer == 0 and view.Maybe[1].Uid == uids.Puppy and view.Want[1] == "bunny" and view.Cash == nil)
+		-- a pet that is gone or protected disappears by itself
+		data.Pets[uids.Puppy].Favorite = true
+		assert(#call(sim, ben, "Album_Get", ANNA).Maybe == 0)
+		refused(sim, ben, "Album_Get", 999)
+		local species = 0
+		for id in sim:Require("Shared.Config.Pets") do
+			if id ~= "bunny" then
+				sim:Advance(0.5)
+				species += if sim:Call(anna, "Album_Set", "Want", id, true) then 1 else 0
+			end
+		end
+		assert(species == 11, "limit: " .. species)
+		sim:AssertClean()
+	end,
+
+	["interface: fill the own album and look at another one"] = function(Sim)
+		local sim, anna, ben, uids = pair(Sim)
+		local client = sim:StartClient(anna)
+		call(sim, ben, "Album_Set", "Offer", uids.Bunny, true)
+		local Menus = client.Require("MenuController")
+		Menus.Open("Album")
+		local function content()
+			return anna.PlayerGui.Menu_Album.Root.Window.Content
+		end
+		for _, case in { { "Offer", "Welpe" }, { "Want", "Häschen" } } do
+			content()["Page_" .. case[1]].Row.Add.Activated:Fire()
+			sim:Advance(0.3)
+			content().Pick.Panel.Search.Text = case[2]
+			sim:Advance(0.3)
+			sim:Click(anna, case[2], content().Pick)
+			sim:Advance(0.5)
+		end
+		local album = dataOf(sim, anna).Album
+		assert(album.Offer[uids.Puppy] and next(album.Want))
+		content().Page_Offer.Row["Tile_" .. uids.Puppy].Activated:Fire()
+		sim:Advance(0.2)
+		sim:Click(anna, "Herausnehmen", content())
+		sim:Advance(0.5)
+		assert(not album.Offer[uids.Puppy])
+		sim.task.spawn(Menus.Open, "Album", { UserId = BEN })
+		sim:Advance(1)
+		assert(content().Page_Offer.Row:FindFirstChild("Tile_" .. uids.Bunny) and not content().Page_Offer.Row:FindFirstChild("Add"))
+		sim:Click(anna, "Anfragen", content())
+		sim:Advance(0.5)
+		assert(sim:Call(ben, "Trade_Respond", ANNA, true), "request did not arrive")
+		sim:AssertClean()
+	end,
+
 	["interface: decline, cancel, empty states"] = function(Sim)
 		local sim, anna, ben = pair(Sim)
 		local client = sim:StartClient(anna)
