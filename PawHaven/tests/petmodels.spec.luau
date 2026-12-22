@@ -63,7 +63,7 @@ return {
 					local where = `{id}/{kind}/{age}`
 					local model = Builder.Build(id, kind, age)
 					local parts = baseParts(model)
-					assert(#parts >= 12 and #parts <= 35, `{where}: {#parts} parts`)
+					assert(#parts >= 12 and #parts <= 44, `{where}: {#parts} parts`)
 					local body = assert(model.PrimaryPart, where)
 					local x, y, z = body.CFrame:ToOrientation()
 					assert(math.abs(x) + math.abs(y) + math.abs(z) < 1e-3, where .. ": body is rotated")

@@ -33,53 +33,84 @@ end
 Features.Front = front
 
 export type Face = {
-	EyeX: number?, EyeY: number?, EyeSize: number?, EyeColor: string?, White: boolean?,
+	EyeX: number?, EyeY: number?, EyeSize: number?, EyeOut: number?, -- EyeOut: studs in front of a face patch
+	 EyeColor: string?, White: boolean?,
 	Muzzle: Vector3?, MuzzleY: number?, MuzzleColor: string?, MuzzleGlow: boolean?,
 	Nose: Vector3?, NoseColor: string?, Snout: boolean?,
 	Beak: Vector3?, BeakColor: string?, Cheeks: boolean?,
 }
 
--- Big eyes with a highlight; muzzle + nose or beak. Eyes go to the group "Eyes", lower jaw to "Mouth".
+local WHITE = Color3.new(1, 1, 1)
+local PUPIL = Color3.fromRGB(30, 24, 38)
+local WARM_IRIS = Color3.fromRGB(134, 92, 104)
+
+--[[ One pair of eyes: dark glossy ball, colored iris that shines through at the bottom, one big and one small highlight.
+     `at` = right eye, `size` = width, height, depth; `yaw` turns it to the side. A bright `color` becomes the iris,
+     the ball itself always stays dark, so that no pet stares with empty eyes. ]]
+function Features.Eyes(kit: Kit.Kit, at: Vector3, size: Vector3, yaw: number, color: Color3, glow: boolean?)
+	local brightness = math.max(color.R, color.G, color.B)
+	local ball = if brightness > 0.3 then color:Lerp(PUPIL, 0.88) else color
+	local iris = if brightness > 0.3 then color:Lerp(WHITE, 0.15) else WARM_IRIS
+	kit:Pair("Eyes", size, at, ball, { Name = "Eye", Rot = v3(0, yaw, 0) })
+	for _, side in { 1, -1 } do
+		local center = v3(at.X * side, at.Y, at.Z)
+		local turn = CFrame.Angles(0, math.rad(yaw * side), 0)
+		-- x, y in half sizes of the ball; the part is sunk into the surface
+		local function dot(x: number, y: number, w: number, h: number, c: Color3, name: string, isGlow: boolean?)
+			local z = math.sqrt(math.max(0, 1 - x * x - y * y))
+			kit:Add("Eyes", v3(size.X * w, size.Y * h, size.Z * 0.3), center + turn * (v3(x, y, -z * 0.86) * size / 2), c, { Name = name, Rot = v3(0, yaw * side, 0), Glow = isGlow })
+		end
+		dot(0, -0.46, 0.66, 0.4, iris, "EyeIris", glow)
+		-- both highlights sit on the same side of the pupil, like a real reflection
+		dot(-0.3, 0.4, 0.4, 0.4, WHITE, "EyeShine")
+		dot(0.36, -0.22, 0.18, 0.18, WHITE, "EyeShine")
+	end
+end
+
+-- Big eyes, rosy cheeks, small muzzle with a smile, or a beak. Eyes go to the group "Eyes", lower jaw to "Mouth".
 function Features.Face(kit: Kit.Kit, head: Anchor, face: Face, colors: Colors, parent: string?)
 	local s = head.Size
-	local ex, ey = face.EyeX or 0.46, face.EyeY or 0.1
-	local size = (face.EyeSize or 0.25) * s.Y
-	local eye = front(head, ex, ey)
+	local group = parent or "Head"
+	-- wide apart and low on the head: baby proportions
+	local ex, ey = math.max(face.EyeX or 0.5, 0.48), (face.EyeY or 0.1) - 0.08
+	local size = math.max(face.EyeSize or 0.25, 0.25) * s.Y * 1.2
 	local yaw = -math.deg(math.asin(math.clamp(ex, -1, 1))) * 0.8
-	kit:Joint("Eyes", parent or "Head", v3(0, eye.Y, eye.Z))
+	local eye = front(head, ex, ey) + CFrame.Angles(0, math.rad(yaw), 0) * v3(0, 0, -(face.EyeOut or 0))
+	kit:Joint("Eyes", group, v3(0, eye.Y, eye.Z))
 	if face.White then
-		kit:Pair("Eyes", v3(size * 1.35, size * 1.5, size * 0.5), eye, Color3.new(1, 1, 1), { Name = "EyeWhite", Rot = v3(0, yaw, 0) })
+		kit:Pair("Eyes", v3(size * 1.24, size * 1.42, size * 0.5), eye, WHITE, { Name = "EyeWhite", Rot = v3(0, yaw, 0) })
 		eye += v3(-0.01, 0, -size * 0.16)
 	end
-	kit:Pair("Eyes", v3(size * 0.92, size * 1.18, size * 0.5), eye, Features.Color(colors, face.EyeColor, "Eye"), { Name = "Eye", Rot = v3(0, yaw, 0) })
-	-- both highlights sit on the same side of the pupil, like a real reflection
-	for _, side in { -1, 1 } do
-		kit:Add("Eyes", v3(size * 0.34, size * 0.4, size * 0.2), v3(eye.X * side - size * 0.16, eye.Y + size * 0.26, eye.Z - size * 0.2),
-			Color3.new(1, 1, 1), { Name = "EyeShine" })
-	end
+	Features.Eyes(kit, eye, v3(size * 0.98, size * 1.2, size * 0.5), yaw, Features.Color(colors, face.EyeColor, "Eye"))
 
-	if face.Cheeks then
-		kit:Pair("Head", v3(s.X * 0.17, s.Y * 0.1, s.Z * 0.08), front(head, 0.66, -0.24), Features.Color(colors, "Cheek", "Accent"), { Name = "Cheek", Rot = v3(0, -38, 0) })
+	if face.Cheeks ~= false then
+		local cheek = front(head, math.min(ex + 0.2, 0.8), ey - 0.4)
+		kit:Pair(group, v3(s.Y * 0.19, s.Y * 0.11, s.Y * 0.09), cheek + v3(0, 0, -(face.EyeOut or 0) * 0.5), colors.Cheek, { Name = "Cheek", Rot = v3(0, yaw * 1.3, 0) })
 	end
 	if face.Muzzle then
-		local m = face.Muzzle
-		local center = front(head, 0, face.MuzzleY or -0.32) + v3(0, 0, m.Z * -0.08)
-		kit:Joint("Mouth", parent or "Head", center + v3(0, m.Y * 0.1, m.Z * 0.3))
-		kit:Add(parent or "Head", m, center, Features.Color(colors, face.MuzzleColor, "Belly"), { Name = "Muzzle", Glow = face.MuzzleGlow })
-		kit:Add("Mouth", v3(m.X * 0.5, m.Y * 0.4, m.Z * 0.62), center + v3(0, -m.Y * 0.36, -m.Z * 0.1), Features.Color(colors, "Mouth", "Dark"), { Name = "Mouth" })
+		local m = face.Muzzle * v3(0.84, 0.82, 0.76)
+		local center = front(head, 0, (face.MuzzleY or -0.32) - 0.05) + v3(0, 0, m.Z * -0.02)
+		local dark = Features.Color(colors, "Dark", "Eye")
+		kit:Joint("Mouth", group, center + v3(0, -m.Y * 0.1, m.Z * 0.2))
+		kit:Add(group, m, center, Features.Color(colors, face.MuzzleColor, "Belly"), { Name = "Muzzle", Glow = face.MuzzleGlow })
+		-- little tongue below the smile
+		kit:Add("Mouth", v3(m.X * 0.28, m.Y * 0.32, m.Z * 0.42), center + v3(0, -m.Y * 0.29, -m.Z * 0.24), colors.Mouth:Lerp(Color3.fromRGB(255, 150, 160), 0.6), { Name = "Mouth" })
+		-- two strokes that rise to the sides
+		kit:Pair(group, v3(m.X * 0.25, 0.055, 0.08), center + v3(m.X * 0.11, -m.Y * 0.14, -m.Z * 0.47), dark, { Name = "Smile", Rot = v3(0, -16, 13) })
 		if face.Nose then
-			local up = if face.Snout then 0.05 else 0.3
-			kit:Add(parent or "Head", face.Nose, center + v3(0, m.Y * up, -m.Z * (if face.Snout then 0.42 else 0.4)), Features.Color(colors, face.NoseColor, "Dark"), { Name = "Nose" })
+			local nose = face.Nose * 0.9
+			local up = if face.Snout then 0.1 else 0.26
+			kit:Add(group, nose, center + v3(0, m.Y * up, -m.Z * (if face.Snout then 0.46 else 0.43)), Features.Color(colors, face.NoseColor, "Dark"), { Name = "Nose" })
 			if face.Snout then
-				kit:Pair(parent or "Head", face.Nose * v3(0.2, 0.4, 0.3), center + v3(face.Nose.X * 0.2, m.Y * 0.05, -m.Z * 0.42 - face.Nose.Z * 0.42), Features.Color(colors, "Mouth", "Dark"), { Name = "Nostril" })
+				kit:Pair(group, nose * v3(0.2, 0.4, 0.3), center + v3(nose.X * 0.2, m.Y * 0.1, -m.Z * 0.46 - nose.Z * 0.42), Features.Color(colors, "Mouth", "Dark"), { Name = "Nostril" })
 			end
 		end
 	elseif face.Beak then
-		local b = face.Beak
-		local at = front(head, 0, face.MuzzleY or -0.18)
+		local b = face.Beak * v3(0.92, 0.95, 0.78)
+		local at = front(head, 0, (face.MuzzleY or -0.18) - 0.06)
 		local color = Features.Color(colors, face.BeakColor, "Beak")
-		kit:Joint("Mouth", parent or "Head", at)
-		kit:Add(parent or "Head", b, at + v3(0, 0, -b.Z * 0.3), color, { Name = "Beak" })
+		kit:Joint("Mouth", group, at)
+		kit:Add(group, b, at + v3(0, 0, -b.Z * 0.3), color, { Name = "Beak" })
 		kit:Add("Mouth", v3(b.X * 0.8, b.Y * 0.55, b.Z * 0.8), at + v3(0, -b.Y * 0.38, -b.Z * 0.22), color:Lerp(Color3.new(0, 0, 0), 0.2), { Name = "BeakLower" })
 	end
 end

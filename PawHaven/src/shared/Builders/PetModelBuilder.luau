@@ -38,9 +38,9 @@ PetModelBuilder.MEGA_TAG = "MegaGlow"
 local templates: { [string]: Model } = {}
 local fullAge = #PetMath.Ages
 
--- Young pets have a relatively larger head.
+-- All pets have a big head, young ones an even bigger one.
 local function headFactor(age: number): number
-	return 1 + (fullAge - age) * 0.035
+	return 1.14 + (fullAge - age) * 0.04
 end
 
 local function newPart(spec: Kit.PartSpec, size: Vector3, cframe: CFrame): Part

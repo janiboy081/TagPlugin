@@ -122,7 +122,7 @@ function Rig.SetEyes(rig: Rig, closed: boolean)
 	for _, i in rig.Eyes do
 		local part, size = rig.Parts[i], rig.PartSize[i] * rig.Scale
 		part.Size = if closed then Vector3.new(size.X, size.Y * 0.14, size.Z) else size
-		if part.Name == "EyeShine" then
+		if part.Name == "EyeShine" or part.Name == "EyeIris" then
 			part.Transparency = if closed then 1 else 0
 		end
 	end

@@ -6,9 +6,9 @@ local Kit = require(script.Parent.Kit)
 local v3 = Vector3.new
 
 return function(kit: Kit.Kit, look: any, colors: Features.Colors)
-	local bodySize: Vector3 = look.Body
+	local bodySize: Vector3 = look.Body * v3(0.98, 0.98, 0.9) -- short and round
 	local legs = look.Legs -- { Length, Width, Color?, Paw? }
-	local legLength: number, legWidth: number = legs.Length, legs.Width
+	local legLength: number, legWidth: number = legs.Length * (if legs.Length > 0.6 then 0.78 else 0.9), legs.Width * 1.08
 	local center = v3(0, legLength + bodySize.Y * 0.4, 0)
 	local body: Features.Anchor = { Center = center, Size = bodySize }
 	kit:Joint("Body", "Root", v3(0, legLength, 0))

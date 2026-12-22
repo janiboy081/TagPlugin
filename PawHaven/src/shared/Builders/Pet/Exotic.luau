@@ -17,12 +17,11 @@ function Exotic.Crab(kit: Kit.Kit, look: any, colors: Features.Colors)
 	kit:Pair("Body", v3(0.2, 0.7, 0.2), center + v3(0.42, size.Y * 0.58, -size.Z * 0.24), colors.Body, { Name = "Stalk" })
 	local eye = center + v3(0.42, size.Y * 0.58 + 0.45, -size.Z * 0.26)
 	kit:Pair("Eyes", v3(0.66, 0.7, 0.6), eye, Color3.new(1, 1, 1), { Name = "EyeWhite" })
-	kit:Pair("Eyes", v3(0.42, 0.52, 0.26), eye + v3(-0.03, 0, -0.22), colors.Eye, { Name = "Eye" })
-	for _, s in { -1, 1 } do
-		kit:Add("Eyes", v3(0.15, 0.17, 0.08), v3(0.39 * s - 0.08, eye.Y + 0.12, eye.Z - 0.34), Color3.new(1, 1, 1), { Name = "EyeShine" })
-	end
+	Features.Eyes(kit, eye + v3(-0.03, 0, -0.2), v3(0.52, 0.6, 0.28), -8, colors.Eye)
+	kit:Pair("Body", v3(0.3, 0.18, 0.12), center + v3(size.X * 0.27, -0.02, -size.Z * 0.43), colors.Cheek, { Name = "Cheek", Rot = v3(0, -30, 0) })
+	kit:Pair("Body", v3(0.22, 0.06, 0.08), center + v3(0.1, 0.06, -size.Z * 0.5), colors.Eye, { Name = "Smile", Rot = v3(0, 0, 13) })
 	kit:Joint("Mouth", "Body", center + v3(0, -0.05, -size.Z * 0.48))
-	kit:Add("Mouth", v3(0.42, 0.18, 0.12), center + v3(0, -0.05, -size.Z * 0.49), colors.Mouth, { Name = "Mouth" })
+	kit:Add("Mouth", v3(0.2, 0.16, 0.1), center + v3(0, -0.05, -size.Z * 0.49), colors.Mouth, { Name = "Mouth" })
 	-- claws
 	local claw = center + v3(size.X * 0.44, 0.1, -size.Z * 0.3)
 	kit:Joint("ArmR", "Body", claw)
@@ -52,13 +51,11 @@ function Exotic.Frog(kit: Kit.Kit, look: any, colors: Features.Colors)
 	local dome = center + v3(size.X * 0.27, size.Y * 0.44, -size.Z * 0.2)
 	kit:Pair("Body", v3(0.86, 0.86, 0.86), dome, colors.Body, { Name = "EyeDome" })
 	kit:Joint("Eyes", "Body", dome * v3(0, 1, 1))
-	kit:Pair("Eyes", v3(0.56, 0.62, 0.3), dome + v3(0.02, 0.04, -0.33), colors.Eye, { Name = "Eye" })
-	for _, s in { -1, 1 } do
-		kit:Add("Eyes", v3(0.2, 0.23, 0.1), v3((dome.X + 0.02) * s - 0.1, dome.Y + 0.17, dome.Z - 0.47), Color3.new(1, 1, 1), { Name = "EyeShine" })
-	end
+	Features.Eyes(kit, dome + v3(0.02, 0.02, -0.32), v3(0.66, 0.74, 0.34), -10, colors.Eye)
 	local mouth = center + v3(0, -size.Y * 0.03, -size.Z * 0.46)
 	kit:Joint("Mouth", "Body", mouth)
-	kit:Add("Mouth", v3(size.X * 0.56, 0.12, 0.26), mouth, colors.Mouth, { Name = "Mouth" })
+	kit:Add("Mouth", v3(0.3, 0.2, 0.2), mouth - v3(0, 0.06, 0), colors.Mouth, { Name = "Mouth" })
+	kit:Pair("Body", v3(0.5, 0.07, 0.12), mouth + v3(0.23, 0.06, -0.01), colors.Eye, { Name = "Smile", Rot = v3(0, -14, 8) })
 	kit:Pair("Body", v3(0.3, 0.18, 0.12), center + v3(size.X * 0.36, -0.06, -size.Z * 0.37), colors.Cheek, { Name = "Cheek", Rot = v3(0, -44, 0) })
 	for _, side in { "R", "L" } do
 		local s = if side == "R" then 1 else -1
@@ -199,12 +196,11 @@ function Exotic.Golem(kit: Kit.Kit, look: any, colors: Features.Colors)
 	-- flat front face, so the glowing eyes are placed on the block and not on an ellipsoid
 	local eye = headCenter + v3(headSize.X * 0.24, 0.02, -headSize.Z * 0.5)
 	kit:Joint("Eyes", "Head", eye * v3(0, 1, 1))
-	kit:Pair("Eyes", v3(0.5, 0.58, 0.2), eye, colors.Eye, { Name = "Eye", Glow = true })
-	for _, s in { -1, 1 } do
-		kit:Add("Eyes", v3(0.17, 0.2, 0.08), v3(eye.X * s - 0.09, eye.Y + 0.14, eye.Z - 0.09), Color3.new(1, 1, 1), { Name = "EyeShine" })
-	end
+	Features.Eyes(kit, eye, v3(0.52, 0.62, 0.2), 0, colors.Eye, true)
+	kit:Pair("Head", v3(0.26, 0.15, 0.08), headCenter + v3(headSize.X * 0.36, -headSize.Y * 0.27, -headSize.Z * 0.5), colors.Cheek, { Name = "Cheek" })
 	kit:Joint("Mouth", "Head", headCenter + v3(0, -headSize.Y * 0.28, -headSize.Z * 0.5))
-	kit:Add("Mouth", v3(0.5, 0.12, 0.1), headCenter + v3(0, -headSize.Y * 0.28, -headSize.Z * 0.5), colors.Mouth, { Name = "Mouth", Shape = "Block" })
+	kit:Add("Mouth", v3(0.2, 0.12, 0.08), headCenter + v3(0, -headSize.Y * 0.31, -headSize.Z * 0.5), colors.Mouth, { Name = "Mouth" })
+	kit:Pair("Head", v3(0.24, 0.07, 0.08), headCenter + v3(0.1, -headSize.Y * 0.25, -headSize.Z * 0.51), colors.Mouth, { Name = "Smile", Rot = v3(0, 0, 13) })
 	Features.Extras(kit, { Head = head, Body = anchor }, look.Extras, colors)
 end
 

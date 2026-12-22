@@ -70,7 +70,7 @@ PetLooks.puppy = quad({
 	Tail = { Type = "Straight", Size = v3(0.34, 0.34, 1.05), Tip = "Belly", Angle = 48, Glow = true },
 	Legs = { Length = 0.55, Width = 0.54, Paw = "Belly", Glow = true },
 	Extras = {
-		extra("Head", v3(0.44, 0.24, -0.82), v3(0.78, 0.86, 0.3), "Accent", { Rot = v3(0, -30, 0) }), -- eye patch
+		extra("Head", v3(0.48, 0.16, -0.74), v3(0.92, 0.98, 0.3), "Accent", { Rot = v3(0, -30, 0) }), -- eye patch
 		extra("Body", v3(0, 0.42, -0.74), v3(1.25, 0.24, 0.9), "Collar", { Rot = v3(28, 0, 0) }),
 	},
 })
@@ -177,13 +177,13 @@ PetLooks.goose = bird({
 	Extras = { extra("Head", v3(0, -1.35, 0.12), v3(0.86, 0.34, 0.9), "Scarf"), extra("Head", v3(0.42, -1.9, -0.5), v3(0.3, 0.74, 0.18), "Scarf", { Rot = v3(10, 0, 12) }) },
 })
 PetLooks.panda = quad({
-	Scale = 1.08, Neon = rgb(0x8CFFB0), Colors = colors({ Body = 0xFCFBF7, Belly = 0xFFFFFF, Accent = 0x35323D, Eye = 0x1C1A22, Leaf = 0x6CC04A }),
+	Scale = 1.08, Neon = rgb(0x8CFFB0), Colors = colors({ Body = 0xFCFBF7, Belly = 0xFFFFFF, Accent = 0x484452, Eye = 0x1C1A22, Leaf = 0x6CC04A }),
 	Body = v3(2.05, 1.8, 2.1), Head = v3(2.15, 1.85, 1.75), Legs = { Length = 0.42, Width = 0.68, Color = "Accent" },
-	Face = { Muzzle = v3(0.82, 0.54, 0.46), Nose = v3(0.3, 0.2, 0.18), EyeSize = 0.22, EyeColor = "Eye" },
+	Face = { Muzzle = v3(0.82, 0.54, 0.46), Nose = v3(0.3, 0.2, 0.18), EyeSize = 0.25, EyeOut = 0.1, EyeColor = "Eye" },
 	Ears = { Type = "Round", Size = v3(0.72, 0.7, 0.38), Color = "Accent", Glow = true },
 	Tail = { Type = "Stub", Size = v3(0.52, 0.52, 0.5), Color = "White" },
 	Extras = {
-		extra("Head", v3(0.46, 0.04, -0.84), v3(0.66, 0.8, 0.28), "Accent", { Pair = true, Rot = v3(0, -28, 24), Glow = true }),
+		extra("Head", v3(0.48, -0.02, -0.78), v3(0.84, 0.98, 0.28), "Accent", { Pair = true, Rot = v3(0, -28, 24), Glow = true }),
 		extra("Body", v3(0, 0.12, -0.42), v3(2.12, 1.66, 0.72), "Accent", { Glow = true }),
 		extra("Head", v3(0.5, 0.98, -0.1), v3(0.34, 0.74, 0.14), "Leaf", { Rot = v3(0, 20, -50) }),
 	},
@@ -224,20 +224,20 @@ PetLooks.frog = {
 	},
 }
 PetLooks.raccoon = quad({
-	Neon = rgb(0x8AC8FF), Colors = colors({ Body = 0x8E94A0, Belly = 0xD9DCE2, Accent = 0x3B3A46, White = 0xF6F7FA, Eye = 0x17151C }),
+	Neon = rgb(0x8AC8FF), Colors = colors({ Body = 0x8E94A0, Belly = 0xD9DCE2, Accent = 0x4A4858, White = 0xF6F7FA, Eye = 0x17151C }),
 	Legs = { Length = 0.5, Width = 0.5, Color = "Accent" },
-	Face = { Muzzle = v3(0.74, 0.5, 0.6), MuzzleColor = "White", Nose = v3(0.3, 0.22, 0.2), EyeSize = 0.22, EyeColor = "Eye" },
+	Face = { Muzzle = v3(0.74, 0.5, 0.6), MuzzleColor = "White", Nose = v3(0.3, 0.22, 0.2), EyeSize = 0.25, EyeOut = 0.1, EyeColor = "Eye" },
 	Ears = { Type = "Round", Size = v3(0.6, 0.66, 0.32), Inner = "White" },
 	Tail = { Type = "Long", Size = v3(0.74, 0.74, 2.0), Color = "Body", Tip = "Accent", Rings = 1, Angle = 26, Glow = true },
 	Extras = {
-		extra("Head", v3(0.5, 0.06, -0.78), v3(0.94, 0.56, 0.34), "Accent", { Pair = true, Rot = v3(0, -32, -14), Glow = true }), -- bandit mask
-		extra("Head", v3(0.42, 0.44, -0.74), v3(0.66, 0.24, 0.24), "White", { Pair = true, Rot = v3(-14, -28, -14) }),
+		extra("Head", v3(0.5, -0.0, -0.76), v3(1.0, 0.74, 0.34), "Accent", { Pair = true, Rot = v3(0, -32, -14), Glow = true }), -- bandit mask
+		extra("Head", v3(0.42, 0.52, -0.7), v3(0.66, 0.24, 0.24), "White", { Pair = true, Rot = v3(-14, -28, -14) }),
 	},
 })
 PetLooks.badger = quad({
-	Neon = rgb(0xF0F6FF), Colors = colors({ Body = 0x5B5A66, Belly = 0x33313B, Accent = 0x2B2932, White = 0xF7F6F1, Eye = 0x141218, Pink = 0xD98E95 }),
+	Neon = rgb(0xF0F6FF), Colors = colors({ Body = 0x5B5A66, Belly = 0x33313B, Accent = 0x484552, White = 0xF7F6F1, Eye = 0x141218, Pink = 0xD98E95 }),
 	Body = v3(2.0, 1.45, 2.4), HeadColor = "White", Head = v3(1.7, 1.45, 1.75), Legs = { Length = 0.34, Width = 0.56, Color = "Accent" }, HeadUp = 0.22,
-	Face = { Muzzle = v3(0.76, 0.56, 0.72), MuzzleColor = "White", Nose = v3(0.34, 0.26, 0.24), EyeSize = 0.2, EyeX = 0.42 },
+	Face = { Muzzle = v3(0.76, 0.56, 0.72), MuzzleColor = "White", Nose = v3(0.34, 0.26, 0.24), EyeSize = 0.25, EyeX = 0.48, EyeOut = 0.14 },
 	Ears = { Type = "Round", Size = v3(0.42, 0.42, 0.24), Color = "Accent", Inner = "White" },
 	Tail = { Type = "Straight", Size = v3(0.5, 0.42, 0.8), Tip = "White" },
 	Extras = {
@@ -482,7 +482,7 @@ PetLooks.swan = bird({
 	Wings = { Type = "Feather", Size = v3(1.5, 0.18, 1.0), Color = "Belly", Tip = "Accent", Spread = 56, Glow = true },
 	Tail = { Type = "Straight", Size = v3(0.72, 0.4, 0.95), Angle = 32, Glow = true },
 	Extras = {
-		extra("Head", v3(0, -0.02, -0.92), v3(0.44, 0.34, 0.24), "Mask"),
+		extra("Head", v3(0, -0.02, -0.92), v3(0.34, 0.2, 0.2), "Mask"),
 		extra("Head", v3(0, 1.02, 0), v3(0.56, 0.16, 0.56), "Gold"), -- tiara
 		extra("Head", v3(0, 1.35, -0.4), v3(0.16, 0.4, 0.12), "Gold", { Glow = true }),
 		extra("Head", v3(0.4, 1.24, -0.28), v3(0.13, 0.3, 0.12), "Gold", { Pair = true, Glow = true }),
@@ -650,7 +650,7 @@ PetLooks.parrot = bird({
 })
 PetLooks.alpaca = quad({
 	Scale = 1.1, Neon = rgb(0xFFC8A0), Colors = colors({ Body = 0xF1DFC4, Belly = 0xFFF6E6, Accent = 0xE0C6A2, Skin = 0xC9A27C, Blanket = 0xE2604A, Stripe = 0x3FB0A8 }),
-	Body = v3(1.75, 1.65, 2.0), Head = v3(1.3, 1.3, 1.3), HeadUp = 1.42, HeadForward = 0.42, Neck = 0.98, Legs = { Length = 0.72, Width = 0.5, Paw = "Skin" },
+	Body = v3(1.75, 1.65, 2.0), Head = v3(1.3, 1.3, 1.3), HeadUp = 1.05, HeadForward = 0.42, Neck = 0.98, Legs = { Length = 0.72, Width = 0.5, Paw = "Skin" },
 	Face = { Muzzle = v3(0.76, 0.56, 0.6), Nose = v3(0.26, 0.16, 0.14), EyeSize = 0.3, EyeX = 0.52 },
 	Ears = { Type = "Point", Size = v3(0.3, 0.72, 0.22), Inner = "Skin", X = 0.5 },
 	Tail = { Type = "Stub", Size = v3(0.62, 0.7, 0.56), Glow = true },
