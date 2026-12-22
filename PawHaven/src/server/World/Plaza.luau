@@ -1,8 +1,11 @@
 --!strict
 -- Main square: fountain, city hall (housing), stage, market stalls, daily gift stand, notice and map boards.
 -- Keep the four corners at (+-72, 54) and (+-54, 72) free: LeaderboardService puts its boards there.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 local Kit = require(script.Parent.Kit)
 local Buildings = require(script.Parent.Buildings)
+local Portal = require(script.Parent.Portal)
 local C, Mat = Kit.C, Enum.Material
 local FLOOR = 0.4
 
@@ -223,15 +226,11 @@ function Plaza.Build(map: Kit.Kit)
 	stalls(p)
 	stands(p)
 
-	-- welcome arch towards the residential area
+	-- the portal stands where the way to the beach begins
 	for _, x in { -11, 11 } do
-		p:Box(x, FLOOR, 84, 2.4, 13, 2.4, C.Coral)
-		p:Ball(x, FLOOR + 13, 84, 3, C.Yellow)
-		p:FlowerBed(x * 1.5, 84, 5, 3, rng, nil, FLOOR)
+		p:FlowerBed(x * 1.6, 84, 5, 3, rng, nil, FLOOR)
 	end
-	p:Box(0, FLOOR + 11.4, 84, 22, 3, 1.4, C.White)
-	p:Sign("🐾 Willkommen in PawHaven 🐾", 0, 12, 83, 20, 2.4, 0, C.Teal)
-	p:Sign("🏘️ Wohngebiet & Strand", 0, 12, 85, 20, 2.4, 180, C.Teal)
+	Portal.Build(p, WorldLayout.Portals[1].Position, FLOOR, "🏡 Zum Wohngebiet", C.Mint)
 
 	-- benches and beds around the fountain
 	for i = 0, 3 do
@@ -277,19 +276,8 @@ function Plaza.Build(map: Kit.Kit)
 		end
 	end
 
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "TownSpawn"
-	spawn.TopSurface = Enum.SurfaceType.Smooth
-	spawn.BottomSurface = Enum.SurfaceType.Smooth
-	spawn.Anchored = true
-	spawn.Size = Vector3.new(14, 0.4, 14)
-	spawn.CFrame = CFrame.new(0, FLOOR, 40)
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Color = C.Mint
-	spawn.Material = Mat.SmoothPlastic
-	spawn.CastShadow = false
-	spawn.Parent = p.Parent
+	-- arrival point of the portal
+	p:Box(0, FLOOR - 0.1, 40, 14, 0.3, 14, C.Mint, nil, { Name = "Arrival", Shadow = false })
 	p:Cyl(0, FLOOR, 41, 3, 0.25, C.White, nil, { Ghost = true })
 	for _, toe in { { -3, -2 }, { -1.1, -3.6 }, { 1.1, -3.6 }, { 3, -2 } } do
 		p:Cyl(toe[1], FLOOR, 40 + toe[2], 0.9, 0.25, C.White, nil, { Ghost = true })

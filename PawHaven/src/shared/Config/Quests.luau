@@ -5,7 +5,7 @@
 	Templates: progress counts the Bus event `Event` whose info contains every entry of `Match`.
 	  Sum       name of an info field that is added instead of 1 (Amount, Count)
 	  Distinct  every value of that info field counts only once (different places, players, ...)
-	  Requires  "Pet" | "Vehicle": only offered to players who own one
+	  Requires  "Pet" | "Vehicle": only offered to players who own one; "OwnNeeds": only for roles with needs
 	  Group     a player never gets two daily quests of the same group
 	Guide steps use a Metric of Config/Achievements, so earlier progress always counts.
 	Template ids are saved: never rename.
@@ -39,7 +39,7 @@ export type Step = {
 local Daily: { [string]: Template } = {
 	needs_any = { Text = "Erfülle %s Bedürfnisse", Icon = "💖", Group = "care", Event = "NeedCompleted", Goal = 8, Reward = { Cash = 150 } },
 	needs_many = { Text = "Erfülle %s Bedürfnisse", Icon = "💖", Group = "care", Event = "NeedCompleted", Goal = 15, Reward = { Cash = 260, Items = { food_honey = 1 } } },
-	needs_self = { Text = "Denk an dich: Erfülle %s eigene Bedürfnisse", Icon = "🙂", Group = "care", Event = "NeedCompleted", Match = { OwnerKey = "player" }, Goal = 4, Reward = { Cash = 140 } },
+	needs_self = { Text = "Denk an dich: Erfülle %s eigene Bedürfnisse", Icon = "🙂", Group = "care", Event = "NeedCompleted", Match = { OwnerKey = "player" }, Requires = "OwnNeeds", Goal = 4, Reward = { Cash = 140 } },
 	feed = { Text = "Stille %s-mal Hunger", Icon = "🍎", Group = "basic", Event = "NeedCompleted", Match = { NeedId = "hungry" }, Goal = 3, Reward = { Cash = 100, Items = { food_carrot = 2 } } },
 	drink = { Text = "Stille %s-mal Durst", Icon = "💧", Group = "basic", Event = "NeedCompleted", Match = { NeedId = "thirsty" }, Goal = 3, Reward = { Cash = 100, Items = { food_juice = 1 } } },
 	wash = { Text = "Dusche oder bade %s-mal", Icon = "🚿", Group = "basic", Event = "NeedCompleted", Match = { NeedId = "shower" }, Goal = 2, Reward = { Cash = 130 } },
@@ -80,7 +80,7 @@ local Weekly: { [string]: Template } = {
 }
 
 local Guide: { Step } = {
-	{ Title = "Kümmere dich um dich", Text = "Oben siehst du, was du brauchst. Tippe das Symbol an und erfülle dein erstes Bedürfnis.", Icon = "💖", Metric = "NeedsCompleted", Goal = 1, Reward = { Cash = 50 } },
+	{ Title = "Erfülle ein Bedürfnis", Text = "Oben siehst du, was du als Kind brauchst oder was dein Tier braucht. Tippe das Symbol an!", Icon = "💖", Metric = "NeedsCompleted", Goal = 1, Reward = { Cash = 50 } },
 	{ Title = "Dein erstes Ei", Text = "Dein Starter-Ei wird im Inkubator ausgebrütet. Weitere Eier legst du im Inventar hinein.", Icon = "🥚", Metric = "Incubated", Goal = 1, Menu = "Inventory", Reward = { Cash = 50 } },
 	{ Title = "Halte das Ei warm", Text = "Jedes erfüllte Bedürfnis hilft deinem Ei beim Schlüpfen. Mach weiter!", Icon = "🔥", Metric = "NeedsCompleted", Goal = 4, Reward = { Cash = 75, Items = { food_apple = 2, food_water = 2 } } },
 	{ Title = "Lerne deinen ersten Freund kennen", Text = "Lass dein Ei schlüpfen, sobald es bereit ist.", Icon = "🐣", Metric = "HasPet", Goal = 1, Menu = "Inventory", Reward = { Cash = 75 } },

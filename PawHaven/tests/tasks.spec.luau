@@ -387,6 +387,29 @@ return {
 		s.sim:AssertClean(ALLOW)
 	end,
 
+	["parents have no needs of their own, but still get their first pet"] = function(Sim)
+		local s = boot(Sim)
+		s.sim:Advance(30)
+		assert(next(s.data().Needs.player), "children have needs")
+		s.data().Quests.Daily["1"] = { Id = "needs_self", Progress = 1 }
+		assert(s.sim:Call(s.player, "Settings_Set", "Role", "Parent"))
+		s.sim:Advance(2)
+		assert(s.data().Needs.player == nil, "needs stay after becoming a parent")
+		assert(s.data().Quests.Daily["1"].Id == "needs_any" and s.data().Quests.Daily["1"].Progress == 1)
+		assert(not s.Needs._add(s.player, "player", "hungry"))
+		assert(not s.sim:Call(s.player, "Need_UseItem", "food_apple"))
+		s.sim:Advance(200)
+		assert(s.data().Needs.player == nil)
+		local ok, hatched = s.sim:Call(s.player, "Egg_Hatch")
+		assert(ok, hatched)
+		s.sim:Advance(90)
+		assert(next(s.data().Needs[hatched.Pet.Uid]), "the pet has needs")
+		assert(s.sim:Call(s.player, "Settings_Set", "Role", "Child"))
+		s.sim:Advance(30)
+		assert(next(s.data().Needs.player), "no needs after becoming a child again")
+		s.sim:AssertClean()
+	end,
+
 	["guide can be played from the first need to the first furniture"] = function(Sim)
 		local s = boot(Sim)
 		local steps = #s.QuestConfig.Guide

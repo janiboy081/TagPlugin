@@ -285,6 +285,14 @@ end
 place(player, V3.new(-4, 4, 52), V3.new(-4, 4, 0))
 place(friend, V3.new(12, 4, 40), V3.new(8, 4, 0))
 sim:Advance(4)
+do -- both ends of the portal
+	local Layout = sim:Require("Shared.Config.WorldLayout")
+	place(player, Layout.HomeSpawn.Position, Layout.HomeSpawn.Position - V3.zAxis)
+	sim:Advance(4)
+	save("portal", { actors = actors(), gui = exportScreens(player) })
+	place(player, V3.new(-4, 4, 52), V3.new(-4, 4, 0))
+	sim:Advance(4)
+end
 save("plaza", { actors = actors(), gui = exportScreens(player) })
 for name, at in { park = V3.new(-10, 4, -314), forest = V3.new(-346, 4, -89) } do
 	place(player, at, at + V3.new(-10, 0, -8))
@@ -309,7 +317,7 @@ save("home", { lot = cframe(lotCf), actors = actors(), gui = exportScreens(playe
 
 place(player, V3.new(-4, 4, 52), V3.new(-4, 4, 0))
 sim:Advance(4)
-for _, menu in { "Inventory", "EggShop", "Housing" } do
+for _, menu in { "Inventory", "EggShop", "Housing", "Map" } do
 	sim.task.spawn(Menus.Open, menu)
 	sim:Advance(2)
 	save(menu, { actors = actors(), gui = exportScreens(player) })

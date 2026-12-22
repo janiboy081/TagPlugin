@@ -8,7 +8,7 @@ local C = Kit.C
 
 local Nature = {}
 
-local TREES, BUSHES, FLOWERS = 230, 60, 90
+local TREES, BUSHES, FLOWERS = 115, 45, 65
 -- more places to keep free: centre x, z, size x, z
 local RESERVED = {
 	{ -222, 0, 80, 180 }, { -236, -190, 40, 100 }, { 287, 78, 100, 40 }, { 460, -290, 40, 70 }, { -480, 160, 110, 230 }, { -520, 330, 60, 60 },

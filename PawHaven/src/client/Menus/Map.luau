@@ -42,17 +42,23 @@ local STYLE: { [string]: { Color: Color3, Text: string } } = {
 	lab = { Color = Color3.fromRGB(196, 240, 250), Text = "Aus vier Tieren wird ein leuchtendes." },
 	sports = { Color = Color3.fromRGB(180, 228, 190), Text = "Fußball, Laufen und Training." },
 	farm = { Color = Color3.fromRGB(240, 220, 130), Text = "Felder, Tiere und frische Luft." },
-	residential = { Color = Color3.fromRGB(202, 234, 170), Text = "Hier stehen die Häuser der Spieler." },
+	residential = { Color = Color3.fromRGB(202, 234, 170), Text = "Die Häuser der Spieler. Hin kommst du durch das Portal." },
 }
 local FALLBACK = { Color = Color3.fromRGB(220, 220, 220), Text = "" }
 
 local Menu = {}
 
+-- The residential island is drawn into the empty meadow between the town and the beach.
+local HOME_Z = 250
+local function flatZ(z: number): number
+	return if z > 1700 then z - WorldLayout.HomeCenter.Z + HOME_Z else z
+end
+
 -- Visible part of the world: all areas plus a margin, in the proportions of the map frame.
 local function bounds(): (Vector2, Vector2)
 	local low, high = Vector2.new(math.huge, math.huge), Vector2.new(-math.huge, -math.huge)
 	for _, area in WorldLayout.Areas do
-		local center = Vector2.new(area.Center.X, area.Center.Z)
+		local center = Vector2.new(area.Center.X, flatZ(area.Center.Z))
 		low = low:Min(center - area.Size / 2)
 		high = high:Max(center + area.Size / 2)
 	end
@@ -66,7 +72,7 @@ local lastTravel = -math.huge
 
 -- Pixel position on the map.
 function Menu.ToMap(x: number, z: number): Vector2
-	return Vector2.new(MAP.X / 2 + (x - MIDDLE.X) * SCALE, MAP.Y / 2 + (z - MIDDLE.Y) * SCALE)
+	return Vector2.new(MAP.X / 2 + (x - MIDDLE.X) * SCALE, MAP.Y / 2 + (flatZ(z) - MIDDLE.Y) * SCALE)
 end
 
 -- Pins sit on the centre of their area, but neighbours push each other apart until every pin can be tapped.
@@ -114,18 +120,23 @@ local function drawTerrain(map: Frame)
 	UIKit.New("Frame", { Name = "Sea", BackgroundColor3 = WATER, ZIndex = 5, Position = UDim2.fromOffset(0, sea), Size = UDim2.new(1, 0, 1, -sea), Parent = map }, { UIKit.Corner(18) })
 	for _, road in WorldLayout.Roads do
 		local middle, length = (road.From + road.To) / 2, road.To - road.From
+		local layer = if math.max(road.At, road.To) > 1700 then 5 else 3 -- streets of the residential island
 		if road.Axis == "X" then
-			rect(map, middle, road.At, length, road.Width, ASPHALT, 3, 3)
+			rect(map, middle, road.At, length, road.Width, ASPHALT, 3, layer)
 		else
-			rect(map, road.At, middle, road.Width, length, ASPHALT, 3, 3)
+			rect(map, road.At, middle, road.Width, length, ASPHALT, 3, layer)
 		end
 	end
 	for id, area in WorldLayout.Areas do
-		local frame = rect(map, area.Center.X, area.Center.Z, area.Size.X, area.Size.Y, (STYLE[id] or FALLBACK).Color, 8, if id == "residential" then 2 else 4)
+		local frame = rect(map, area.Center.X, area.Center.Z, area.Size.X, area.Size.Y, (STYLE[id] or FALLBACK).Color, 8, 4)
 		frame.Name = "Area_" .. id
+		if id == "residential" then
+			frame.ZIndex = 4 -- hides the roads of the town below it
+			UIKit.Stroke(Theme.Colors.Gems, 3).Parent = frame
+		end
 	end
 	for _, lot in WorldLayout.Lots do
-		rect(map, lot.Position.X, lot.Position.Z, WorldLayout.LotSize.X * 0.6, WorldLayout.LotSize.Y * 0.6, Color3.fromRGB(255, 250, 238), 4, 4)
+		rect(map, lot.Position.X, lot.Position.Z, WorldLayout.LotSize.X * 0.6, WorldLayout.LotSize.Y * 0.6, Color3.fromRGB(255, 250, 238), 4, 5)
 	end
 end
 
@@ -256,6 +267,8 @@ local function open(content: Frame, maid: any)
 			local dx, dz = math.abs(root.Position.X - area.Center.X), math.abs(root.Position.Z - area.Center.Z)
 			if dx <= area.Size.X / 2 and dz <= area.Size.Y / 2 then
 				caption = "Du bist hier"
+			elseif WorldLayout.PortalBetween(root.Position, area.Center) then
+				caption = "Durch das Portal"
 			else
 				caption = `{math.floor(math.sqrt(dx * dx + dz * dz) / 3 + 0.5)} m entfernt` -- 3 studs per metre, as on the waypoint
 			end

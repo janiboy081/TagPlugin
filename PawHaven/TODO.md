@@ -51,3 +51,8 @@
 - [ ] Rucksack: Info-Karte steht neben der Kachel (Maus) und bleibt beim Scrollen im Fenster
 - [ ] Handel mit zwei Spielern: Sätze, Wünsche mit „Dazulegen“, Tauschalbum des anderen ansehen
 - [ ] Symbole (`UI/Icons.luau`): Umrisse, Dächer und Edelstein in Studio ansehen (abgeschnittene, gedrehte Rahmen); eigene PNGs dort in `IMAGES` eintragen
+
+## Wohngebiet und Portal in Studio prüfen
+- [ ] Start im Wohngebiet; durch das Portal in die Stadt und zurück: Ladebildschirm kommt rechtzeitig, niemand fällt durch den Boden
+- [ ] Mit einem Fahrzeug durch das Portal: man steigt aus und kommt allein an
+- [ ] Wegweiser führt zuerst zum Portal und danach weiter zum Ziel

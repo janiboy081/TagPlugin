@@ -1,6 +1,7 @@
 --!strict
 --[[
 	Positions shared by the world builder, housing, vehicles and the map UI. Ground surface is Y = 0.
+	The residential area lies on an island of its own far south of the town; portals connect the two.
 	-Z is north. Areas: Center on the ground, Size = footprint (X, Z). Zone ids equal area ids.
 ]]
 export type Area = { Name: string, Icon: string, Center: Vector3, Size: Vector2 }
@@ -8,7 +9,9 @@ export type Area = { Name: string, Icon: string, Center: Vector3, Size: Vector2 
 local WorldLayout = {}
 
 WorldLayout.MapSize = 1400
-WorldLayout.Spawn = CFrame.new(0, 4, 40)
+WorldLayout.Spawn = CFrame.new(0, 4, 40) -- in the town
+WorldLayout.HomeCenter = Vector3.new(0, 0, 3000)
+WorldLayout.HomeSpawn = CFrame.new(0, 4, 2898) -- where everybody starts, looking at the portal
 
 WorldLayout.Areas = {
 	plaza = { Name = "Hauptplatz", Icon = "⛲", Center = Vector3.new(0, 0, 0), Size = Vector2.new(180, 180) },
@@ -25,20 +28,20 @@ WorldLayout.Areas = {
 	forest = { Name = "Flüsterwald", Icon = "🌲", Center = Vector3.new(-430, 0, -80), Size = Vector2.new(220, 260) },
 	beach = { Name = "Strand", Icon = "🏖️", Center = Vector3.new(0, 0, 500), Size = Vector2.new(600, 160) },
 	cave = { Name = "Kristallhöhle", Icon = "💎", Center = Vector3.new(460, 0, -380), Size = Vector2.new(140, 140) },
-	residential = { Name = "Wohngebiet", Icon = "🏘️", Center = Vector3.new(0, 0, 250), Size = Vector2.new(720, 220) },
+	residential = { Name = "Wohngebiet", Icon = "🏘️", Center = WorldLayout.HomeCenter, Size = Vector2.new(720, 220) },
 	lab = { Name = "Neon-Labor", Icon = "🧪", Center = Vector3.new(-150, 0, 0), Size = Vector2.new(60, 42) },
 	sports = { Name = "Sportplatz", Icon = "⚽", Center = Vector3.new(305, 0, -195), Size = Vector2.new(110, 72) },
 	farm = { Name = "Sonnenhof", Icon = "🌻", Center = Vector3.new(470, 0, -120), Size = Vector2.new(140, 130) },
 } :: { [string]: Area }
 
 -- House lots (one per player slot, 16 players max). CFrame = lot centre on the ground, LookVector points
--- to the street. Two rows on both sides of the residential street at Z = 250.
+-- to the street. Two rows on both sides of the residential street.
 WorldLayout.LotSize = Vector2.new(64, 64)
 WorldLayout.Lots = {} :: { CFrame }
 for _, i in { 3, 4, 2, 5, 1, 6, 0, 7 } do -- the first lots lie in the middle, so few players still are neighbours
-	local x = -308 + i * 88
-	table.insert(WorldLayout.Lots, CFrame.lookAt(Vector3.new(x, 0, 198), Vector3.new(x, 0, 250)))
-	table.insert(WorldLayout.Lots, CFrame.lookAt(Vector3.new(x, 0, 302), Vector3.new(x, 0, 250)))
+	local x, z = -308 + i * 88, WorldLayout.HomeCenter.Z
+	table.insert(WorldLayout.Lots, CFrame.lookAt(Vector3.new(x, 0, z - 52), Vector3.new(x, 0, z)))
+	table.insert(WorldLayout.Lots, CFrame.lookAt(Vector3.new(x, 0, z + 52), Vector3.new(x, 0, z)))
 end
 
 -- Interiors are built far above the map, one slot per lot: origin = centre of the floor.
@@ -54,7 +57,8 @@ WorldLayout.Roads = {
 	{ Name = "Nordallee", Axis = "X", At = -265, From = -335, To = 470, Width = 20, Walk = 5 },
 	{ Name = "Schulstraße", Axis = "X", At = -120, From = -272, To = 398, Width = 24, Walk = 6 },
 	{ Name = "Marktstraße", Axis = "X", At = 115, From = -272, To = 272, Width = 24, Walk = 6 },
-	{ Name = "Blumenweg", Axis = "X", At = 250, From = -350, To = 350, Width = 24, Walk = 6 },
+	{ Name = "Blumenweg", Axis = "X", At = 3000, From = -350, To = 350, Width = 24, Walk = 6 },
+	{ Name = "Portalweg", Axis = "Z", At = 0, From = 2910, To = 3000, Width = 14, Walk = 3.5 },
 	{ Name = "Strandpromenade", Axis = "X", At = 385, From = -272, To = 272, Width = 22, Walk = 5 },
 	{ Name = "Autoallee", Axis = "X", At = 0, From = 95, To = 245, Width = 18, Walk = 5 },
 	{ Name = "Waldstraße", Axis = "Z", At = -264, From = -265, To = 385, Width = 16, Walk = 3.5 },
@@ -80,28 +84,40 @@ WorldLayout.VehicleSpawns = {
 	CFrame.lookAlong(Vector3.new(-300, 1, -260), Vector3.xAxis),
 	CFrame.lookAlong(Vector3.new(420, 1, -260), Vector3.xAxis),
 	CFrame.lookAlong(Vector3.new(340, 1, -114), Vector3.xAxis),
-	CFrame.lookAlong(Vector3.new(-176, 1, 256), Vector3.xAxis),
-	CFrame.lookAlong(Vector3.new(176, 1, 244), Vector3.xAxis * -1),
+	CFrame.lookAlong(Vector3.new(-176, 1, 3006), Vector3.xAxis),
+	CFrame.lookAlong(Vector3.new(176, 1, 2994), Vector3.xAxis * -1),
 	CFrame.lookAlong(Vector3.new(-120, 1, 390), Vector3.xAxis),
 	CFrame.lookAlong(Vector3.new(120, 1, 390), Vector3.xAxis),
 } :: { CFrame }
 
--- Walks of the townspeople (NpcController). Loop = closed round, otherwise back and forth.
-export type NpcPath = { Loop: boolean, Points: { Vector3 } }
+-- Gates between town and residential area. Position = middle of the light on the ground.
+export type Portal = { From: string, Position: Vector3, Arrival: CFrame, Text: string }
 
-WorldLayout.NpcPaths = {
-	plaza = { Loop = true, Points = { Vector3.new(93.4, 0.4, -106), Vector3.new(93.4, 0.4, 101), Vector3.new(-93.4, 0.4, 101), Vector3.new(-93.4, 0.4, -106) } },
-	fountain = { Loop = true, Points = { Vector3.new(23, 0.4, 0), Vector3.new(16, 0.4, 16), Vector3.new(0, 0.4, 23), Vector3.new(-16, 0.4, 16), Vector3.new(-23, 0.4, 0), Vector3.new(-16, 0.4, -16), Vector3.new(0, 0.4, -23), Vector3.new(16, 0.4, -16) } },
-	homes_north = { Loop = false, Points = { Vector3.new(14, 0.4, 236), Vector3.new(250, 0.4, 236) } },
-	homes_south = { Loop = false, Points = { Vector3.new(-14, 0.4, 264), Vector3.new(-250, 0.4, 264) } },
-	school = { Loop = false, Points = { Vector3.new(-250, 0.4, -134), Vector3.new(-92, 0.4, -134) } },
-	hospital = { Loop = false, Points = { Vector3.new(92, 0.4, -134), Vector3.new(200, 0.4, -134) } },
-	park = { Loop = true, Points = {
-		Vector3.new(0, 0.2, -308), Vector3.new(-24, 0.2, -318), Vector3.new(-62, 0.2, -318), Vector3.new(-92, 0.2, -346), Vector3.new(-74, 0.2, -388),
-		Vector3.new(-22, 0.2, -398), Vector3.new(30, 0.2, -400), Vector3.new(80, 0.2, -390), Vector3.new(94, 0.2, -350), Vector3.new(72, 0.2, -316), Vector3.new(24, 0.2, -316),
-	} },
-	promenade = { Loop = false, Points = { Vector3.new(-250, 0.5, 412), Vector3.new(250, 0.5, 412) } },
-} :: { [string]: NpcPath }
+WorldLayout.Portals = {
+	{ From = "Town", Position = Vector3.new(0, 0, 84), Arrival = WorldLayout.HomeSpawn * CFrame.Angles(0, math.pi, 0), Text = "Ab ins Wohngebiet!" },
+	{ From = "Home", Position = Vector3.new(0, 0, 2862), Arrival = WorldLayout.Spawn, Text = "Auf in die Stadt!" },
+} :: { Portal }
+
+-- "Town" or "Home"; nil inside of houses.
+function WorldLayout.RegionAt(position: Vector3): string?
+	if position.Y > 200 then
+		return nil
+	end
+	return if position.Z > 1700 then "Home" else "Town"
+end
+
+-- Portal that has to be used first on the way between two places, nil if none is needed.
+function WorldLayout.PortalBetween(from: Vector3, to: Vector3): Vector3?
+	local here, there = WorldLayout.RegionAt(from), WorldLayout.RegionAt(to)
+	if here and there and here ~= there then
+		for _, portal in WorldLayout.Portals do
+			if portal.From == here then
+				return portal.Position
+			end
+		end
+	end
+	return nil
+end
 
 -- Water surface of the sea and Z where the beach starts to slope into it.
 WorldLayout.SeaLevel = -2

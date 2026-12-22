@@ -177,10 +177,10 @@ local function checkMenu(player, name)
 	local problems = layout(content, window.Size.X.Offset - 40, window.Size.Y.Offset - 84)
 	local balance = content:FindFirstChild("Balance")
 	if balance then
-		local width, close = window.Size.X.Offset, window.Close
+		local width, close = window.Size.X.Offset, window:FindFirstChild("Close") -- .Close is an event in the simulator
 		local top = content.Position.Y.Offset + balance.Position.Y.Offset
 		local right = content.Position.X.Offset + width - 40 + balance.Position.X.Offset
-		assert(top >= 0 and top + balance.Size.Y.Offset <= window.Header.Size.Y.Offset, "balance leaves the header")
+		assert(top >= 0 and top + balance.Size.Y.Offset <= 62, "balance leaves the header")
 		assert(right <= width + close.Position.X.Offset - close.Size.X.Offset, "balance under the close button")
 		assert(right - balance.Size.X.Offset >= window.Title.Position.X.Offset + textWidth(window.Title), "balance covers the title")
 	end

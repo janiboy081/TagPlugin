@@ -44,7 +44,7 @@ Settings.Defs = {
 		Category = "Social", Kind = "Choice", Name = "Handelsanfragen", Icon = "🤝", Hint = "Wer darf dir Anfragen schicken?", Default = "Everyone",
 		Options = { { Id = "Everyone", Text = "Alle" }, { Id = "Friends", Text = "Freunde" }, { Id = "Nobody", Text = "Niemand" } },
 	},
-	Role = { Category = "General", Kind = "Choice", Name = "Deine Rolle", Icon = "🎭", Hint = "Jederzeit änderbar", Default = nil, Options = roleOptions },
+	Role = { Category = "General", Kind = "Choice", Name = "Deine Rolle", Icon = "🎭", Hint = "Nur Kinder haben eigene Bedürfnisse", Default = nil, Options = roleOptions },
 } :: { [string]: Def }
 
 Settings.Travel = {

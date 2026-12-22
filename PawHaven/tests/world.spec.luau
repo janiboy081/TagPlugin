@@ -155,6 +155,7 @@ end
 function World:Walk(start, headroom, targets)
 	local CELL, STEP, LIMIT = 2, 2.6, 345
 	local seen, cache = {}, {}
+	local originX, originZ = start.X // CELL, start.Z // CELL
 	local queue, head = { { start.X // CELL, start.Z // CELL, start.Y } }, 1
 	local missing = table.clone(targets)
 	while queue[head] and next(missing) do
@@ -162,7 +163,7 @@ function World:Walk(start, headroom, targets)
 		head += 1
 		for _, d in { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 			local nx, nz = cx + d[1], cz + d[2]
-			if math.abs(nx) <= LIMIT and math.abs(nz) <= LIMIT then
+			if math.abs(nx - originX) <= LIMIT and math.abs(nz - originZ) <= LIMIT then
 				local key = nx * 4096 + nz
 				local floors = cache[key]
 				if not floors then
@@ -441,7 +442,7 @@ tests["interactables are free and reachable on foot"] = function(Sim)
 		end
 	end
 	for id in layout.Areas do
-		if id ~= "plaza" then
+		if id ~= "plaza" and id ~= "residential" then
 			targets["area " .. id] = { Position = sim:Require("Services.SocialService").ArrivalPoint(id).Position, Range = 4 }
 		end
 	end
@@ -457,10 +458,23 @@ tests["interactables are free and reachable on foot"] = function(Sim)
 	for name in w:Walk(start, 7, low) do
 		table.insert(bad, "door or ceiling below 7 studs: " .. name)
 	end
+	-- from the spawn to the portal, to every lot and back to the arrival point
+	local home = {}
+	for _, portal in layout.Portals do
+		if portal.From == "Home" then
+			home.portal = { Position = portal.Position + require("@lune/roblox").Vector3.new(0, 3, 0), Range = 3 }
+		end
+	end
+	for i, lot in layout.Lots do
+		home["lot " .. i] = { Position = lot.Position + lot.LookVector * 30, Range = 4 }
+	end
+	for name in w:Walk(layout.HomeSpawn.Position - require("@lune/roblox").Vector3.new(0, 3, 0), 5.2, home) do
+		table.insert(bad, "not reachable from the spawn: " .. name)
+	end
 	fail(bad, "interactables blocked")
 end
 
-tests["arrival points and townspeople paths are free"] = function(Sim)
+tests["arrival points and portals are free"] = function(Sim)
 	local w, layout, sim = world(Sim)
 	local bad = {}
 	local function check(label, x, z, y)
@@ -479,16 +493,10 @@ tests["arrival points and townspeople paths are free"] = function(Sim)
 		local p = sim:Require("Services.SocialService").ArrivalPoint(id).Position
 		check("arrival " .. id, p.X, p.Z, 0)
 	end
-	for name, path in layout.NpcPaths do
-		for i, a in path.Points do
-			local b = path.Points[i + 1] or (path.Loop and path.Points[1])
-			if b then
-				local steps = math.ceil((b - a).Magnitude / 2)
-				for k = 0, steps do
-					local p = a:Lerp(b, k / steps)
-					check("path " .. name, p.X, p.Z, p.Y)
-				end
-			end
+	check("spawn", layout.HomeSpawn.X, layout.HomeSpawn.Z, 0)
+	for _, portal in layout.Portals do
+		for x = -4, 4 do
+			check("portal " .. portal.From, portal.Position.X + x, portal.Position.Z, 0)
 		end
 	end
 	fail(bad, "blocked places")
@@ -513,11 +521,69 @@ tests["characters, pets and effects of the world are known"] = function(Sim)
 			assert(effects[part:GetAttribute("Effect")], "effect " .. tostring(part:GetAttribute("Effect")))
 		end
 	end
-	for name in layout.NpcPaths do
-		assert(layout.NpcPaths[name].Points[2])
-	end
 	sim:RemovePlayer(player)
 	sim:Advance(1)
+end
+
+tests["plants of the town stand on the ground"] = function(Sim)
+	local w, _, sim = world(Sim)
+	local bad = {}
+	for _, model in sim.workspace.Map.Nature:GetChildren() do
+		local low, base = math.huge, nil
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part.Position.Y - part.Size.Y / 2 < low then
+				low, base = part.Position.Y - part.Size.Y / 2, part
+			end
+		end
+		if base then
+			local top = 0
+			for _, iv in w:Column(base.Position.X, base.Position.Z, 0) do
+				if iv[3] and (iv[3].Name == "Hill" or iv[3].Name == "Ground") then
+					top = math.max(top, iv[2])
+				end
+			end
+			if low > top + 1.5 then
+				table.insert(bad, `{model.Name} floats {low - top} studs above the ground at {base.Position}`)
+			end
+		end
+	end
+	fail(bad, "floating plants")
+end
+
+tests["portals: walk through, arrive on the other side, guidance leads there first"] = function(Sim)
+	local V3 = require("@lune/roblox").Vector3
+	local sim = Sim.new()
+	sim:StartServer()
+	local player = sim:AddPlayer("Lea", 502)
+	local client = sim:StartClient(player)
+	local Layout = sim:Require("Shared.Config.WorldLayout")
+	local root = player.Character.HumanoidRootPart
+	local function near(cf)
+		return (root.Position - cf.Position).Magnitude < 8
+	end
+	sim:MoveTo(player, Layout.HomeSpawn.Position)
+	sim:Advance(3)
+	assert(near(Layout.HomeSpawn), "teleported without a portal")
+	local Waypoint = client.Require("Controllers.WaypointController")
+	local school = Layout.Areas.school.Center
+	Waypoint.Show(school, "Schule")
+	sim:Advance(0.2)
+	local anchor = sim.workspace.Waypoint.Anchor
+	assert((anchor.Position - Layout.Portals[2].Position).Magnitude < 1, "guidance ignores the portal")
+	sim:MoveTo(player, Layout.Portals[2].Position + V3.new(0, 3, 0))
+	sim:Advance(0.4)
+	assert(player:GetAttribute("HouseTravel") == Layout.Portals[2].Text, "no loading screen")
+	sim:Advance(4)
+	assert(near(Layout.Spawn) and player:GetAttribute("HouseTravel") == nil, tostring(root.Position))
+	assert((anchor.Position - school).Magnitude < 1, "guidance still points to the portal")
+	sim:MoveTo(player, Layout.Portals[1].Position + V3.new(0, 3, 0))
+	sim:Advance(4)
+	assert(near(Layout.HomeSpawn), "no way back")
+	-- falling out of the world or being stuck leads back to the same side
+	sim:MoveTo(player, V3.new(20, -80, 3000))
+	sim:Advance(1)
+	assert(near(Layout.HomeSpawn), "rescued to the wrong side")
+	sim:AssertClean()
 end
 
 tests["clock: 16 minute days, continuous"] = function(Sim)

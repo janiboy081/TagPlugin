@@ -2,7 +2,7 @@
 -- Server side: HousingService. Client side: HouseController, DecorateController, Housing menu.
 -- Player attributes set by the server: InHouseLot (number, nil outside), CanDecorate (boolean),
 -- HouseTravel (text of the black loading screen during a teleport, else nil), HouseTravelTo (house id
--- shown there, nil on the way back to town).
+-- shown there, nil on the way to other places).
 local Check = require(script.Parent.Parent.Util.Check)
 
 local coord = Check.range(-250, 250)

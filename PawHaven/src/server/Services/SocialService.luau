@@ -177,6 +177,9 @@ end
 -- Point just outside the area on the side that faces the plaza; areas are never entered through a wall.
 function SocialService.ArrivalPoint(areaId: string): CFrame
 	local area = WorldLayout.Areas[areaId]
+	if areaId == "residential" then
+		return WorldLayout.HomeSpawn
+	end
 	local center = area.Center
 	local flat = Vector3.new(-center.X, 0, -center.Z)
 	if areaId == "plaza" or flat.Magnitude < 1 then

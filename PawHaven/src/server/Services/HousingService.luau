@@ -420,7 +420,7 @@ function HousingService.Leave(player: Player): (boolean, string?)
 		return false, "Du bist in keinem Haus."
 	end
 	return exclusive(player, function()
-		curtain(player, "Zurück in die Stadt")
+		curtain(player, "Zurück ins Wohngebiet")
 		if inside[player] ~= house.Lot then
 			return true, nil
 		end
@@ -433,6 +433,21 @@ function HousingService.Leave(player: Player): (boolean, string?)
 			return false, "Das geht gerade nicht."
 		end
 		eject(player, target)
+		return true, nil
+	end)
+end
+
+-- Moves a player who is outdoors to another place in the world behind the loading screen. Yields.
+function HousingService.Teleport(player: Player, text: string, target: CFrame): (boolean, string?)
+	if inside[player] then
+		return false, "Geh zuerst nach draußen."
+	end
+	return exclusive(player, function()
+		curtain(player, text)
+		if not prepareTeleport(player, target.Position) or inside[player] then
+			return false, "Das geht gerade nicht."
+		end
+		moveCharacter(player, target)
 		return true, nil
 	end)
 end

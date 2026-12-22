@@ -6,6 +6,7 @@
 	  * lets new needs appear (countdown per owner, runs only while the pet is equipped),
 	  * grows Progress of zone needs and of the running station session for player and pets at once,
 	  * makes owners sick whose needs were ignored for a long time. Ignoring never harms a pet permanently.
+	Only children have needs of their own (Config/Roles); pets have them with every role.
 	Rewards are only paid in complete(), which requires and removes an active need.
 ]]
 local Players = game:GetService("Players")
@@ -15,6 +16,7 @@ local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Needs = require(ReplicatedStorage.Shared.Config.Needs)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pets = require(ReplicatedStorage.Shared.Config.Pets)
+local Roles = require(ReplicatedStorage.Shared.Config.Roles)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Weighted = require(ReplicatedStorage.Shared.Util.Weighted)
 local Bus = require(script.Parent.Parent.Bus)
@@ -117,6 +119,10 @@ local function appliesTo(needId: string, ownerKey: string): boolean
 	return need ~= nil and table.find(need.For, if ownerKey == PLAYER then "Player" else "Pet") ~= nil
 end
 
+local function playerHasNeeds(data: PlayerData): boolean
+	return Roles.Get(data.Settings.Role).HasNeeds
+end
+
 -- Creating needs ----------------------------------------------------------------------------------
 
 -- Next need for an owner, never one that is active or was the previous one.
@@ -158,7 +164,10 @@ end
 -- Activates a need. False if it does not fit the owner or is already active.
 function NeedsService._add(player: Player, ownerKey: string, needId: string): boolean
 	local data = DataService.Get(player)
-	if not data or not appliesTo(needId, ownerKey) or (ownerKey ~= PLAYER and not data.Pets[ownerKey]) then
+	if not data or not appliesTo(needId, ownerKey) then
+		return false
+	end
+	if not (if ownerKey == PLAYER then playerHasNeeds(data) else data.Pets[ownerKey] ~= nil) then
 		return false
 	end
 	local needs = data.Needs[ownerKey]
@@ -376,10 +385,10 @@ local function updateProgress(player: Player, data: PlayerData, rt: Runtime, own
 	end
 end
 
--- Removes needs of pets that were traded, fused or released.
+-- Removes needs of pets that were traded, fused or released, and those of players who are parents now.
 local function cleanup(player: Player, data: PlayerData, rt: Runtime)
 	for ownerKey in data.Needs do
-		if ownerKey ~= PLAYER and not data.Pets[ownerKey] then
+		if not (if ownerKey == PLAYER then playerHasNeeds(data) else data.Pets[ownerKey] ~= nil) then
 			data.Needs[ownerKey] = nil
 			rt.Timer[ownerKey], rt.Last[ownerKey], rt.Ignored[ownerKey] = nil, nil, nil
 			DataService.MarkDirty(player, "Needs", ownerKey)
@@ -395,7 +404,9 @@ function NeedsService._update(player: Player, dt: number)
 	local rt = getRuntime(player)
 	cleanup(player, data, rt)
 	local owners = equippedPets(player, data)
-	table.insert(owners, 1, PLAYER)
+	if playerHasNeeds(data) then
+		table.insert(owners, 1, PLAYER)
+	end
 	updateProgress(player, data, rt, owners, dt)
 	for _, ownerKey in owners do
 		updateOwner(player, data, rt, ownerKey, dt)

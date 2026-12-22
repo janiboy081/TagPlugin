@@ -1,8 +1,7 @@
 --!strict
 --[[
-	Townspeople and animals, rendered only on the client: shopkeepers at "NpcSpot" markers, pets at "PetSpot"
-	markers and people strolling along WorldLayout.NpcPaths. Walkers are a pure function of the server time, so
-	all players see them at the same place without any network traffic.
+	Shopkeepers at "NpcSpot" markers and animals at "PetSpot" markers, rendered only on the client. Animals wander as a
+	pure function of the server time, so all players see them at the same place without any network traffic.
 	Characters are built when the camera comes near and taken out of the world when it leaves.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -11,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local PetModelBuilder = require(ReplicatedStorage.Shared.Builders.PetModelBuilder)
-local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 local DetailController = require(script.Parent.DetailController)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
@@ -19,7 +17,6 @@ local SHOW_RANGE, SHOW_RANGE_LOW = 150, 80
 local SMOOTH_RANGE = 70 -- beyond that characters move with reduced frame rate
 local TALK_RANGE = 13
 local TALK_TIME, TALK_PAUSE = 5, 14
-local WALK_SPEED = 5.5
 
 local rgb = Color3.fromRGB
 local localPlayer = Players.LocalPlayer
@@ -92,29 +89,7 @@ NpcController.People = {
 	fruit = person("Olga Obst", 1, BROWN, "Bun", rgb(255, 208, 84), JEANS, { Apron = rgb(236, 86, 92) }, { "Frische Beeren! Probier mal!", "Ein Apfel am Tag macht jedes Fell glänzend." }),
 	juice = person("Sina Saft", 4, BLACK, "Long", rgb(255, 158, 196), JEANS, { Apron = rgb(255, 208, 84) }, { "Durst? Der Beerensaft ist ein Gedicht!", "Gerührt, nicht geschüttelt." }),
 	baker = person("Bruno Brezel", 2, BROWN, "Short", rgb(250, 247, 240), DARK, { Apron = rgb(250, 247, 240), Hat = "Chef", HatColor = rgb(250, 250, 255) }, { "Vorsicht, die Brezeln sind noch warm!", "Der Duft lockt sogar die Enten aus dem Park an." }),
-	walker_a = person("Emil", 1, BROWN, "Short", rgb(134, 206, 250), JEANS, {}, { "Schönes Wetter heute, oder?", "Ich suche einen Kristall. Angeblich ist einer hinter der Bühne." }),
-	walker_b = person("Nora", 3, BLACK, "Long", rgb(255, 122, 89), DARK, {}, { "Mein Welpe braucht dringend Auslauf.", "Kennst du schon den Wasserfall im Park?" }),
-	walker_c = person("Opa Karl", 2, GREY, "Short", rgb(150, 164, 130), DARK, { Hat = "Wide", HatColor = rgb(120, 110, 96) }, { "Früher war hier alles Wiese!", "Eine Runde um den Brunnen hält jung." }),
-	walker_d = person("Jule", 1, RED, "Long", rgb(142, 224, 190), JEANS, {}, { "Ich wohne gleich da vorn. Komm mal vorbei!", "Hast du schon jemanden besucht heute?" }),
-	walker_e = person("Ben", 4, BLACK, "Short", rgb(255, 208, 84), JEANS, { Hat = "Cap", HatColor = rgb(236, 86, 92) }, { "Wer zuerst am Strand ist!", "Auf dem Sportplatz liegt immer ein Ball." }),
-	walker_f = person("Tante Rosa", 2, rgb(255, 158, 196), "Bun", rgb(206, 182, 250), rgb(158, 116, 236), {}, { "Die Blumen im Park riechen himmlisch.", "Bleib nicht zu lange auf, Schätzchen!" }),
-	walker_g = person("Mats", 1, BLOND, "Short", rgb(84, 146, 240), DARK, {}, { "Mein Boot liegt am Steg. Es heißt Knurrhahn.", "Bei Sonnenuntergang ist es hier am schönsten." }),
 } :: { [string]: Person }
-
--- Offset = position on the path (0..1); Pet follows its owner.
-local WALKERS = {
-	{ Id = "walker_a", Path = "plaza", Offset = 0 },
-	{ Id = "walker_b", Path = "plaza", Offset = 0.45, Pet = "puppy" },
-	{ Id = "walker_c", Path = "fountain", Offset = 0.2 },
-	{ Id = "walker_d", Path = "homes_north", Offset = 0.1, Pet = "kitten" },
-	{ Id = "walker_e", Path = "homes_south", Offset = 0.6 },
-	{ Id = "walker_f", Path = "park", Offset = 0.3, Pet = "bunny" },
-	{ Id = "walker_c", Path = "park", Offset = 0.8 },
-	{ Id = "walker_g", Path = "promenade", Offset = 0.2 },
-	{ Id = "walker_b", Path = "promenade", Offset = 0.75, Pet = "duckling" },
-	{ Id = "walker_e", Path = "school", Offset = 0.5 },
-	{ Id = "walker_f", Path = "hospital", Offset = 0.2 },
-} :: { { Id: string, Path: string, Offset: number, Pet: string? } }
 
 -- CHARACTER MODEL ---------------------------------------------------------------------------------
 
@@ -408,48 +383,7 @@ local function updateActor(actor: Actor, t: number, now: number, dt: number, cam
 	end
 end
 
--- PATHS -------------------------------------------------------------------------------------------
-
-type Track = { Points: { Vector3 }, Starts: { number }, Length: number }
-
--- Closed track; back-and-forth paths get their way back appended.
-local function buildTrack(path: WorldLayout.NpcPath): Track
-	local points = table.clone(path.Points)
-	if not path.Loop then
-		for i = #path.Points - 1, 2, -1 do
-			table.insert(points, path.Points[i])
-		end
-	end
-	local starts, length = {}, 0
-	for i, p in points do
-		starts[i] = length
-		length += (points[i % #points + 1] - p).Magnitude
-	end
-	return { Points = points, Starts = starts, Length = length }
-end
-
-local function along(track: Track, distance: number): Vector3
-	local d = distance % track.Length
-	for i = #track.Points, 1, -1 do
-		if d >= track.Starts[i] then
-			local a, b = track.Points[i], track.Points[i % #track.Points + 1]
-			local span = (b - a).Magnitude
-			return a:Lerp(b, (d - track.Starts[i]) / span)
-		end
-	end
-	return track.Points[1]
-end
-NpcController._along = along
-NpcController._buildTrack = buildTrack
-
-local function trackFrame(track: Track, distance: number, side: number): CFrame
-	local here = along(track, distance)
-	local direction = along(track, distance + 1.4) - along(track, distance - 1.4)
-	if direction.Magnitude < 0.2 then
-		direction = Vector3.xAxis -- exactly at a turning point
-	end
-	return CFrame.lookAlong(here, direction.Unit) * CFrame.new(side, 0, 0)
-end
+-- WANDERING ---------------------------------------------------------------------------------------
 
 -- Slow wandering inside a circle, deterministic and with breaks.
 local function wander(base: CFrame, radius: number, seed: number): (number) -> (CFrame, number)
@@ -530,23 +464,6 @@ function NpcController.Start()
 			addSpot(part :: BasePart)
 		end
 	end
-	local tracks: { [string]: Track } = {}
-	for name, path in WorldLayout.NpcPaths do
-		tracks[name] = buildTrack(path)
-	end
-	for i, walker in WALKERS do
-		local track = tracks[walker.Path]
-		local function where(delay: number, side: number): (number) -> (CFrame, number)
-			return function(t: number)
-				return trackFrame(track, t * WALK_SPEED + walker.Offset * track.Length - delay, side), 1
-			end
-		end
-		newActor(where(0, 0), NpcController.People[walker.Id], nil, i * 3.7)
-		if walker.Pet then
-			newActor(where(4, 1.2), nil, walker.Pet, i * 2.9)
-		end
-	end
-
 	RunService.Heartbeat:Connect(function(dt)
 		local camera = workspace.CurrentCamera
 		if not camera then

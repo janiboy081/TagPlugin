@@ -504,6 +504,7 @@ function Kit.Hill(self: Kit, x: number, z: number, radius: number, height: numbe
 	local center = height - radius
 	local count = math.max(1, math.round((height - bottom) / step))
 	local h = (height - bottom) / count
+	local at = self.Origin:PointToWorldSpace(Vector3.new(x, 0, z)) -- GroundHeight works with places in the world
 	for i = 1, count do
 		local top = bottom + i * h
 		local r = math.sqrt(math.max(0, radius ^ 2 - (top - h / 2 - center) ^ 2))
@@ -515,7 +516,7 @@ function Kit.Hill(self: Kit, x: number, z: number, radius: number, height: numbe
 			local w, d = even(r * block[1]), even(r * block[2])
 			local low = if i == 1 then 2 else 0
 			self:Box(x, top - h - low, z, w, h + low, d, tone, Mat.Grass, { Name = "Hill", Shadow = false })
-			table.insert(steps, { Y = top, X = x, Z = z, W = w / 2, D = d / 2 })
+			table.insert(steps, { Y = at.Y + top, X = at.X, Z = at.Z, W = w / 2, D = d / 2 })
 		end
 	end
 end

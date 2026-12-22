@@ -1,6 +1,6 @@
 --!strict
 -- Who a player is in the roleplay: the chosen role and the player level (both shown on the name tag).
-export type Role = { Name: string, Icon: string, Scale: number, Color: Color3, Description: string }
+export type Role = { Name: string, Icon: string, Scale: number, Color: Color3, HasNeeds: boolean, Description: string }
 
 local Roles = {}
 
@@ -8,12 +8,12 @@ Roles.Order = { "Child", "Parent" }
 Roles.Default = "Child" -- shown until the player has chosen
 Roles.Info = {
 	Child = {
-		Name = "Kind", Icon = "🧒", Scale = 0.72, Color = Color3.fromRGB(64, 178, 191),
+		Name = "Kind", Icon = "🧒", Scale = 0.72, Color = Color3.fromRGB(64, 178, 191), HasNeeds = true,
 		Description = "Klein, neugierig und immer auf Abenteuer aus.",
 	},
 	Parent = {
-		Name = "Elternteil", Icon = "🧑", Scale = 1, Color = Color3.fromRGB(255, 122, 89),
-		Description = "Kümmere dich um deine Familie und dein Zuhause.",
+		Name = "Elternteil", Icon = "🧑", Scale = 1, Color = Color3.fromRGB(255, 122, 89), HasNeeds = false, -- only their pets have needs
+		Description = "Du hast keine eigenen Bedürfnisse und kümmerst dich um deine Tiere.",
 	},
 } :: { [string]: Role }
 

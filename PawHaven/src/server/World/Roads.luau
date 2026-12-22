@@ -44,14 +44,14 @@ local CROSSINGS = {
 	{ -105, -50, "Z" }, { -105, 50, "Z" }, { -105, 0, "Z" }, { 105, -50, "Z" }, { 105, 50, "Z" },
 	{ -40, -120, "X" }, { 40, -120, "X" }, { -150, -120, "X" }, { 150, -120, "X" }, { 0, -265, "X" },
 	{ -40, 115, "X" }, { 40, 115, "X" }, { -76, -200, "Z" }, { 76, -200, "Z" }, { 215, 30, "Z" }, { 215, -100, "Z" },
-	{ -30, 250, "X" }, { 30, 250, "X" }, { -290, 250, "X" }, { 290, 250, "X" }, { -30, 385, "X" }, { 30, 385, "X" },
+	{ -30, 3000, "X" }, { 30, 3000, "X" }, { -290, 3000, "X" }, { 290, 3000, "X" }, { -30, 385, "X" }, { 30, 385, "X" },
 	{ -264, -80, "Z" }, { 305, -120, "X" },
 }
 
 -- Junctions with traffic lights: x, z and half extents of the asphalt.
 local JUNCTIONS = {
 	{ -105, -120, 10, 12 }, { 105, -120, 10, 12 }, { -105, 115, 10, 12 }, { 105, 115, 10, 12 },
-	{ 215, -120, 10, 12 }, { -264, 250, 8, 12 },
+	{ 215, -120, 10, 12 },
 }
 
 local function clearOfRoads(x: number, z: number, margin: number): boolean
@@ -153,13 +153,14 @@ function Roads.Build(map: Kit.Kit)
 		surface:Box(cap[1], -1, cap[2], 6, 1 + WALK_Y, cap[3], C.Walk, Mat.Concrete, { Name = "Sidewalk", Shadow = false })
 	end
 	-- turning circles at both ends of the residential street
+	local homeZ = WorldLayout.HomeCenter.Z
 	for _, side in { -1, 1 } do
 		local x = 362 * side
-		surface:Cyl(x, -1, 250, 22, 1 + WALK_Y - 0.02, C.Walk, Mat.Concrete, { Name = "Sidewalk", Shadow = false })
-		surface:Cyl(x, -1, 250, 17, 1 + WALK_Y + 0.01, C.Asphalt, Mat.Asphalt, { Name = "Road", Shadow = false })
-		surface:Cyl(x, 0, 250, 6, 1.2, C.Stone, Mat.Cobblestone, { Shadow = false })
-		surface:Cyl(x, 0, 250, 5.4, 1.5, C.LeafDark, Mat.Grass, { Shadow = false })
-		surface:Tree(x, 250, 1.3, Random.new(77 + side), Kit.Tints.Cherry, 1.4)
+		surface:Cyl(x, -1, homeZ, 22, 1 + WALK_Y - 0.02, C.Walk, Mat.Concrete, { Name = "Sidewalk", Shadow = false })
+		surface:Cyl(x, -1, homeZ, 17, 1 + WALK_Y + 0.01, C.Asphalt, Mat.Asphalt, { Name = "Road", Shadow = false })
+		surface:Cyl(x, 0, homeZ, 6, 1.2, C.Stone, Mat.Cobblestone, { Shadow = false })
+		surface:Cyl(x, 0, homeZ, 5.4, 1.5, C.LeafDark, Mat.Grass, { Shadow = false })
+		surface:Tree(x, homeZ, 1.3, Random.new(77 + side), Kit.Tints.Cherry, 1.4)
 	end
 
 	-- traffic lights on two opposite corners
@@ -193,7 +194,7 @@ function Roads.Build(map: Kit.Kit)
 	} do
 		local entries = {}
 		for _, id in post[3] :: { string } do
-			table.insert(entries, { Text = A[id].Icon .. " " .. A[id].Name, To = A[id].Center })
+			table.insert(entries, { Text = A[id].Icon .. " " .. A[id].Name, To = if id == "residential" then WorldLayout.Portals[1].Position else A[id].Center })
 		end
 		posts:Signpost(post[1] :: number, post[2] :: number, entries)
 	end

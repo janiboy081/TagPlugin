@@ -5,7 +5,8 @@
 		WaypointController.Hide(token)   -- only if that guidance is still the current one; Hide() always
 
 	A short beam and a floating arrow point from the character towards the target, a marker with the distance
-	floats above it and a pill at the top of the screen cancels the guidance. Hides itself on arrival.
+	floats above it and a pill at the top of the screen cancels the guidance. Between town and residential area it leads
+	to the portal first. Hides itself on arrival.
 	The instances are created once per guidance; the frame loop only moves them.
 ]]
 local Players = game:GetService("Players")
@@ -14,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Maid = require(ReplicatedStorage.Shared.Util.Maid)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 
@@ -194,17 +196,22 @@ function WaypointController.Show(position: Vector3, label: string, arriveRadius:
 			startPoint.Parent = root -- also after a respawn
 		end
 		local from = root.Position
-		local flat = Vector3.new(position.X - from.X, 0, position.Z - from.Z)
+		local portal = WorldLayout.PortalBetween(from, position)
+		local goal = portal or position
+		if anchor.Position ~= goal then
+			anchor.CFrame = CFrame.new(goal)
+		end
+		local flat = Vector3.new(goal.X - from.X, 0, goal.Z - from.Z)
 		local distance = flat.Magnitude
 		local otherPlace = math.abs(position.Y - from.Y) > FLOOR_DIFFERENCE
-		if not otherPlace and distance <= radius then
+		if not otherPlace and not portal and distance <= radius then
 			stop(true)
 			return
 		end
 
 		local text = if otherPlace
 			then "Geh zuerst nach draußen"
-			else `{math.max(1, math.round(distance / STUDS_PER_METER))} m`
+			else `{if portal then "Portal: " else ""}{math.max(1, math.round(distance / STUDS_PER_METER))} m`
 		if text ~= shown then
 			shown = text
 			distanceLabel.Text = text

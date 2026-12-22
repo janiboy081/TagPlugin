@@ -2,7 +2,8 @@
 --[[
 	EggService - one incubator per player (data.Incubator), server-side hatching.
 
-	Incubator.Progress counts tasks: +1 per fulfilled need (player or pet) and a slow passive gain while online.
+	Incubator.Progress counts tasks: +1 per fulfilled need (player or pet) and a slow passive gain while online
+	(fast for parents without a pet, who could not do anything for it).
 	The egg can be hatched at Eggs[id].HatchTasks. The result is rolled in the moment of hatching, so nothing
 	about it is ever visible to the client beforehand.
 
@@ -16,6 +17,7 @@ local Eggs = require(Shared.Config.Eggs)
 local Net = require(Shared.Net)
 local PetRules = require(Shared.PetRules)
 local Pets = require(Shared.Config.Pets)
+local Roles = require(Shared.Config.Roles)
 local Types = require(Shared.Types)
 local Weighted = require(Shared.Util.Weighted)
 
@@ -29,6 +31,7 @@ type PlayerData = Types.PlayerData
 
 local PASSIVE_INTERVAL = 10
 local PASSIVE_SECONDS_PER_TASK = 240
+local FIRST_PET_SECONDS_PER_TASK = 20 -- parents without a pet: nobody has needs that could warm the egg
 local STARTER_EGG = "egg_starter"
 local STARTER_FLAG = "StarterEggPlaced"
 local NOT_LOADED = "Deine Daten werden noch geladen."
@@ -209,7 +212,9 @@ function EggService.Start()
 		while true do
 			task.wait(PASSIVE_INTERVAL)
 			for _, player in Players:GetPlayers() do
-				EggService.AddProgress(player, PASSIVE_INTERVAL / PASSIVE_SECONDS_PER_TASK)
+				local data = DataService.Get(player)
+				local alone = data ~= nil and next(data.Pets) == nil and not Roles.Get(data.Settings.Role).HasNeeds
+				EggService.AddProgress(player, PASSIVE_INTERVAL / (if alone then FIRST_PET_SECONDS_PER_TASK else PASSIVE_SECONDS_PER_TASK))
 			end
 		end
 	end)

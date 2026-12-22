@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Achievements = require(ReplicatedStorage.Shared.Config.Achievements)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
+local Roles = require(ReplicatedStorage.Shared.Config.Roles)
 local TableUtil = require(ReplicatedStorage.Shared.Util.TableUtil)
 local Bus = require(script.Parent.Parent.Bus)
 local AchievementService = require(script.Parent.AchievementService)
@@ -34,6 +35,8 @@ local function available(data: any, template: Quests.Template): boolean
 		return next(data.Pets) ~= nil
 	elseif template.Requires == "Vehicle" then
 		return next(data.Vehicles) ~= nil
+	elseif template.Requires == "OwnNeeds" then
+		return Roles.Get(data.Settings.Role).HasNeeds
 	end
 	return true
 end
@@ -95,6 +98,13 @@ function QuestService._refresh(player: Player): boolean
 		quests.Week = week
 		quests.Weekly = QuestService._roll(data, Quests.Weekly, Quests.WeeklyCount, (week * 104729 + player.UserId) % 2147483647)
 		changed = true
+	end
+	-- the player became a parent: own needs can no longer be fulfilled, those of the pets count instead
+	for _, entry in quests.Daily :: { [string]: Entry } do
+		if entry.Id == "needs_self" and entry.Progress < Quests.Daily.needs_self.Goal and not available(data, Quests.Daily.needs_self) then
+			entry.Id = "needs_any"
+			changed = true
+		end
 	end
 	if changed then
 		DataService.MarkDirty(player, "Quests")

@@ -75,7 +75,8 @@ local function moveToSpawn(character: Model)
 			part.AssemblyLinearVelocity = Vector3.zero
 		end
 	end
-	character:PivotTo(WorldLayout.Spawn)
+	-- houses belong to the residential area, too
+	character:PivotTo(if WorldLayout.RegionAt(character:GetPivot().Position) == "Town" then WorldLayout.Spawn else WorldLayout.HomeSpawn)
 end
 
 function WorldService._rescue()
