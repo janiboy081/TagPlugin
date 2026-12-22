@@ -646,7 +646,7 @@ return {
 		sim:Advance(0.8)
 		assert(anna:GetAttribute("InHouseLot") == nil and screen(), "not covered before the teleport")
 		local shade = screen():FindFirstChild("Shade", true)
-		assert(shade.BackgroundColor3.R == 0 and shade.Title.Text == "Willkommen zu Hause!")
+		assert(shade.BackgroundColor3.R == 0 and screen():FindFirstChild("PetRun", true) and screen():FindFirstChild("Title", true).Text == "Willkommen zu Hause!")
 		sim:Advance(3)
 		assert(anna:GetAttribute("InHouseLot") and not screen(), "loading screen stays")
 		go(Housing.Leave)

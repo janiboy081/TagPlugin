@@ -67,7 +67,7 @@ Tags (CollectionService):
 
 Menünamen: `Main`, `Inventory` (Pets + Items), `PetDetails` (args `{Uid}`), `Journal`, `EggShop`, `Fusion`, `PetShop`, `Shop` (Supermarkt), `Premium`, `FurnitureShop`, `Housing`, `VehicleShop`, `Vehicles`, `Trade`, `TradeHistory`, `Tasks` (Aufgaben + Erfolge), `Daily`, `Profile`, `Settings`, `Map`.
 
-Attribute am `LocalPlayer`: `TitleScreen`, `Driving`, `Decorating` (HUD tritt zurück), `HomeLot`, `InHouseLot`, `CanDecorate`, `HouseTravel` (Text des schwarzen Ladebildschirms während eines Teleports) (vom Server gesetzt). Automatisch öffnende Fenster warten, bis `TitleScreen` nicht mehr true ist.
+Attribute am `LocalPlayer`: `TitleScreen`, `Driving`, `Decorating` (HUD tritt zurück), `HomeLot`, `InHouseLot`, `CanDecorate`, `HouseTravel` (Text des schwarzen Ladebildschirms während eines Teleports), `HouseTravelTo` (Haus, das er zeigt) (vom Server gesetzt). Automatisch öffnende Fenster warten, bis `TitleScreen` nicht mehr true ist.
 
 Weitere Server-APIs: `VehicleService.Exit(player)` vor jedem Teleport, `HousingService.GetLot(player)` (Grundstück des Hauses, in dem der Spieler gerade ist; das eigene steht im Attribut `HomeLot`), `PetService.HasSpace/SetLocked/IsLocked`.
 

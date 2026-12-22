@@ -1,6 +1,7 @@
 --!strict
 -- The egg inside the stage: wiggle, growing cracks, shell halves and shards that fly apart.
 local EggModelBuilder = require(game:GetService("ReplicatedStorage").Shared.Builders.EggModelBuilder)
+local Shell = require(game:GetService("ReplicatedStorage").Shared.Builders.Egg.Shell)
 
 export type Egg = {
 	Radius: number,
@@ -45,7 +46,7 @@ function Egg3D.new(parent: Instance, eggId: string, base: Color3, accent: Color3
 	local shellTop: number = if shell then shell.Position.Y + shell.Size.Y / 2 else size.Y
 	local shellBottom: number = if shell then shell.Position.Y - shell.Size.Y / 2 else 0
 	local top, bottom = model:FindFirstChild("Top"), model:FindFirstChild("Bottom")
-	local seam = shellBottom + (shellTop - shellBottom) * 0.42
+	local seam = shellBottom + (shellTop - shellBottom) * Shell.SEAM / (Shell.SEAM + Shell.TOP)
 
 	-- Zigzag around the front (-Z) just above the shell surface, from the middle outwards.
 	local function onShell(angle: number, y: number): Vector3
