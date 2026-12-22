@@ -6,6 +6,7 @@ local Client = script.Parent.Parent
 local Shared = ReplicatedStorage.Shared
 
 local ClientData = require(Client.ClientData)
+local HatchController = require(Client.Controllers.HatchController)
 local Live = require(Client.UI.Pet.Live)
 local MenuController = require(Client.MenuController)
 local ModelPreview = require(Shared.Builders.ModelPreview)
@@ -27,7 +28,6 @@ local SLOTS = PetRules.FusionCount
 local SLOT = Vector2.new(138, 158)
 local GRID_TOP = 226
 local GRID_HEIGHT = HEIGHT - GRID_TOP - 60
-local WHITE = Color3.new(1, 1, 1)
 
 local Fusion = {}
 
@@ -93,7 +93,7 @@ local function open(content: Frame, maid: any, args: any?)
 	local working = false
 
 	UIKit.Text({
-		Text = `Vier gleiche, ausgewachsene Tiere verschmelzen zu einem leuchtenden Neon-Baby. Vier Neon-Tiere werden zu einem Mega-Neon!`,
+		Text = "Aus vier gleichen, ausgewachsenen Tieren wird ein Neon-Baby, aus vier Neon-Tieren ein Mega-Neon!",
 		TextColor3 = Theme.Colors.TextSoft,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextSize = 16,
@@ -163,6 +163,7 @@ local function open(content: Frame, maid: any, args: any?)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = UDim2.fromOffset(150, GRID_TOP + 40),
 		Size = UDim2.fromOffset(WIDTH - 300, 200),
+		ZIndex = 2,
 		Parent = content,
 	})
 
@@ -209,7 +210,7 @@ local function open(content: Frame, maid: any, args: any?)
 		local done, pet = Toast.Call("Pet_Fuse", uids)
 		working = false
 		if done and type(pet) == "table" then
-			(require(Client.Controllers.HatchController) :: any).PlayFusion(pet)
+			HatchController.PlayFusion(pet)
 		else
 			render()
 		end

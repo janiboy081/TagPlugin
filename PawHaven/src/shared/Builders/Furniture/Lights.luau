@@ -8,7 +8,7 @@ type B = Kit.Builder
 type D = { Color: Color3 }
 
 return {
-	furn_lamp_lantern = function(b, d)
+	furn_lamp_lantern = function(b: B, d: D)
 		b.Box(1.8, 0.3, 1.8, 0, 0, 0, C.Black, M.Metal)
 		for _, x in { -0.7, 0.7 } do
 			for _, z in { -0.7, 0.7 } do
@@ -23,7 +23,7 @@ return {
 		b.Disc(0.45, 0.12, 0, 2.55, 0, C.Black, M.Metal)
 		b.Light(flame, 16, 1, d.Color)
 	end,
-	furn_lamp_floor = function(b, d)
+	furn_lamp_floor = function(b: B, d: D)
 		b.Cyl(1.6, 0.25, 0, 0, 0, C.DarkWood, M.Wood)
 		b.Cyl(0.2, 5.2, 0, 0.25, 0, C.Gold, M.Metal)
 		local shade = b.Cyl(2, 1.4, 0, 5.2, 0, d.Color, M.Neon)
@@ -33,7 +33,7 @@ return {
 		b.Ball(0.3, 0.3, 0.3, 0, 6.7, 0, C.Gold, M.Metal)
 		b.Light(shade, 24, 1.1, d.Color)
 	end,
-	furn_lamp_mushroom = function(b, d)
+	furn_lamp_mushroom = function(b: B, d: D)
 		b.Cyl(1.8, 0.3, 0, 0, 0, C.Leaf, M.Grass)
 		b.Cyl(0.9, 2, 0, 0.3, 0, C.Cream)
 		local glow = b.Cyl(1.9, 0.25, 0, 2.1, 0, C.Warm, M.Neon)
@@ -45,7 +45,7 @@ return {
 		b.Ball(0.6, 0.35, 0.6, 0, 3.63, 0, C.White, M.Neon)
 		b.Light(glow, 18, 1, Lighter(d.Color))
 	end,
-	furn_lamp_lava = function(b, d)
+	furn_lamp_lava = function(b: B, d: D)
 		b.Cyl(1.4, 0.8, 0, 0, 0, C.Metal, M.Metal)
 		local glass = b.Cyl(1.1, 2.3, 0, 0.8, 0, d.Color, M.Glass)
 		glass.Transparency = 0.45
@@ -56,7 +56,7 @@ return {
 		b.Cyl(0.7, 0.2, 0, 3.8, 0, C.Metal, M.Metal)
 		b.Light(glass, 14, 1, d.Color)
 	end,
-	furn_lamp_arc = function(b, d)
+	furn_lamp_arc = function(b: B, d: D)
 		b.Cyl(1.9, 0.35, 1.5, 0, 0, C.White, M.Marble)
 		b.Cyl(0.18, 5.6, 1.9, 0.35, 0, C.Metal, M.Metal)
 		b.Box(0.18, 1.4, 0.18, 1.6, 5.75, 0, C.Metal, M.Metal, 0, 0, 27)
@@ -67,24 +67,22 @@ return {
 		local bulb = b.Ball(1.2, 0.9, 1.2, -1.4, 5.3, 0, d.Color, M.Neon)
 		b.Light(bulb, 26, 1.2, d.Color)
 	end,
-	furn_lamp_candelabra = function(b, d)
+	furn_lamp_candelabra = function(b: B, d: D)
 		b.Cyl(1.4, 0.3, 0, 0, 0, d.Color, M.Metal)
 		b.Cyl(0.3, 4.4, 0, 0.3, 0, d.Color, M.Metal)
 		b.Roll(0.2, 2.6, 0, 4, 0, d.Color, M.Metal)
 		b.Ball(0.6, 0.6, 0.6, 0, 2.2, 0, d.Color, M.Metal)
-		local middle
 		for i = -2, 2 do
 			local x, y = i * 0.6, if i == 0 then 4.7 else 4.15
 			b.Cyl(0.5, 0.12, x, y, 0, d.Color, M.Metal)
 			b.Cyl(0.24, 0.7, x, y + 0.1, 0, C.Cream)
 			local flame = b.Ball(0.22, 0.4, 0.22, x, y + 0.8, 0, C.Orange, M.Neon)
 			if i == 0 then
-				middle = flame
+				b.Light(flame, 20, 1.1, C.Warm)
 			end
 		end
-		b.Light(middle, 20, 1.1, C.Warm)
 	end,
-	furn_lamp_moon = function(b, d)
+	furn_lamp_moon = function(b: B, d: D)
 		b.Cyl(2.2, 0.3, 0, 0, 0, C.DarkWood, M.Wood)
 		b.Cyl(0.3, 1.4, 0, 0.3, 0, C.DarkWood, M.Wood)
 		b.Cyl(1.3, 0.2, 0, 1.5, 0, C.DarkWood, M.Wood)

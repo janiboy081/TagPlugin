@@ -60,6 +60,37 @@ return {
 		assert(sim.StoreData[STORE].player_7.Data.Cash == 42)
 	end,
 
+	["a rejoin during the final save gets the new data"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local Economy = sim:Require("Services.EconomyService")
+		local player = sim:AddPlayer("Anna", 7)
+		sim:Advance(1)
+		Economy.Add(player, "Cash", 5000, "test")
+		local cash = Economy.Balance(player, "Cash")
+		sim.StoreFail = true -- the release save needs a retry
+		sim:RemovePlayer(player)
+		local again = sim:AddPlayer("Anna", 7)
+		sim.StoreFail = false
+		sim:Advance(10)
+		assert(Economy.Balance(again, "Cash") >= cash, "old data was loaded")
+		assert(sim.StoreData[STORE].player_7.Lock, "lock of the new session was cleared")
+	end,
+
+	["a failing load hook refuses the login and frees the lock"] = function(Sim)
+		local sim = Sim.new()
+		sim.StoreData[STORE] = { player_7 = { Data = { Cash = 42 } } }
+		sim:StartServer()
+		sim:Require("Services.DataService").AddLoadHook(function(_, data)
+			data.Cash = 0
+			error("broken")
+		end)
+		local player = sim:AddPlayer("Anna", 7)
+		sim:Advance(3)
+		assert(sim:KickMessage(player))
+		assert(sim.StoreData[STORE].player_7.Lock == nil and sim.StoreData[STORE].player_7.Data.Cash == 42)
+	end,
+
 	["shutdown saves everybody"] = function(Sim)
 		local sim = Sim.new()
 		sim:StartServer()

@@ -8,7 +8,7 @@ type B = Kit.Builder
 type D = { Color: Color3 }
 
 return {
-	furn_vase = function(b, d)
+	furn_vase = function(b: B, d: D)
 		b.Cyl(0.8, 0.2, 0, 0, 0, d.Color)
 		b.Ball(1.4, 1.5, 1.4, 0, 0.1, 0, d.Color)
 		b.Cyl(0.6, 0.5, 0, 1.4, 0, d.Color)
@@ -19,7 +19,7 @@ return {
 			b.Ball(0.65, 0.5, 0.65, x, 2.95 - (i % 2) * 0.2, z, color)
 		end
 	end,
-	furn_globe = function(b, d)
+	furn_globe = function(b: B, d: D)
 		b.Cyl(1.8, 0.3, 0, 0, 0, C.DarkWood, M.Wood)
 		b.Cyl(0.3, 1.3, 0, 0.3, 0, C.Gold, M.Metal)
 		b.Ball(2.3, 2.3, 2.3, 0, 1.5, 0, d.Color)
@@ -29,7 +29,7 @@ return {
 		b.Ball(0.5, 1, 1.2, -0.85, 1.9, 0.2, C.Leaf)
 		b.Cyl(0.2, 0.2, 0, 3.75, 0, C.Gold, M.Metal)
 	end,
-	furn_folding_screen = function(b, d)
+	furn_folding_screen = function(b: B, d: D)
 		for i = -1, 1 do
 			local turn = if i == 0 then -12 else 12
 			b.Box(1.9, 6.6, 0.15, i * 1.95, 0.2, 0, d.Color, M.Fabric, 0, turn)
@@ -42,7 +42,7 @@ return {
 			b.Box(0.2, 6.9, 0.2, x, 0, if math.abs(x) > 2 then (if x > 0 then -0.2 else 0.2) else (if x > 0 then 0.2 else -0.2), C.DarkWood, M.Wood)
 		end
 	end,
-	furn_trophy = function(b, d)
+	furn_trophy = function(b: B, d: D)
 		b.Box(1.6, 0.6, 1.6, 0, 0, 0, C.DarkWood, M.Wood)
 		b.Box(0.9, 0.3, 0.06, 0, 0.15, -0.82, d.Color, M.Metal)
 		b.Cyl(0.9, 0.2, 0, 0.6, 0, d.Color, M.Metal)
@@ -54,7 +54,7 @@ return {
 		b.Ball(0.6, 0.6, 0.2, 0, 2.1, -0.7, C.White, M.Neon)
 		b.Ball(0.6, 0.6, 0.6, 0, 2.85, 0, Lighter(d.Color), M.Metal)
 	end,
-	furn_snowglobe = function(b, d)
+	furn_snowglobe = function(b: B, d: D)
 		b.Cyl(2.8, 0.7, 0, 0, 0, C.DarkWood, M.Wood)
 		b.Cyl(2.5, 0.2, 0, 0.7, 0, C.White, M.Sand)
 		b.Ball(2.8, 2.8, 2.8, 0, 0.7, 0, d.Color, M.Glass).Transparency = 0.7
@@ -70,7 +70,7 @@ return {
 			b.Ball(0.14, 0.14, 0.14, math.cos(a) * 0.7, 1.9 + (i % 3) * 0.4, math.sin(a) * 0.6, C.White, M.Neon)
 		end
 	end,
-	furn_aquarium = function(b, d)
+	furn_aquarium = function(b: B, d: D)
 		b.Box(6, 1.8, 2.5, 0, 0, 0, C.DarkWood, M.Wood)
 		b.Box(5.8, 0.4, 2.3, 0, 1.8, 0, C.Yellow, M.Sand)
 		local water = b.Box(5.8, 2.7, 2.3, 0, 2.2, 0, d.Color, M.Glass)
@@ -88,7 +88,7 @@ return {
 		b.Ball(1, 0.8, 0.8, 1.3, 2.1, 0.4, C.Stone, M.Slate)
 		b.Box(0.9, 0.7, 0.6, 0.1, 2.2, 0.5, C.Clay, M.Brick)
 	end,
-	furn_statue = function(b, d)
+	furn_statue = function(b: B, d: D)
 		b.Box(3, 0.6, 3, 0, 0, 0, C.White, M.Marble)
 		b.Box(2.4, 1.6, 2.4, 0, 0.6, 0, C.White, M.Marble)
 		b.Box(2.8, 0.4, 2.8, 0, 2.2, 0, C.White, M.Marble)
@@ -102,7 +102,7 @@ return {
 		b.Ball(0.9, 0.35, 0.35, 0, 6.37, 0, C.White, M.Neon)
 		b.Light(toe, 10, 0.7, C.Gold)
 	end,
-	furn_cactus = function(b, d)
+	furn_cactus = function(b: B, d: D)
 		b.Cyl(1.7, 1.1, 0, 0, 0, C.Clay)
 		b.Cyl(1.9, 0.25, 0, 0.95, 0, Darker(C.Clay, 0.12))
 		b.Cyl(0.9, 2.1, 0, 1.1, 0, d.Color)
@@ -113,7 +113,7 @@ return {
 		b.Cyl(0.42, 1, 0.78, 1.7, 0, d.Color)
 		b.Ball(0.5, 0.4, 0.5, 0, 3.55, 0, C.Pink)
 	end,
-	furn_flowerbox = function(b, d)
+	furn_flowerbox = function(b: B, d: D)
 		b.Box(4, 1, 1.5, 0, 0, 0, d.Color, M.WoodPlanks)
 		b.Box(3.8, 0.1, 1.3, 0, 0.98, 0, C.Soil, M.Sand)
 		for i, color in { C.Red, C.Yellow, C.Pink, C.Purple, C.Orange } do
@@ -123,7 +123,7 @@ return {
 			b.Ball(0.5, 0.35, 0.3, x + 0.2, 1, z, C.Leaf)
 		end
 	end,
-	furn_plant_monstera = function(b, d)
+	furn_plant_monstera = function(b: B, d: D)
 		b.Cyl(1.6, 1.3, 0, 0, 0, C.White)
 		b.Cyl(1.4, 0.1, 0, 1.25, 0, C.Soil, M.Sand)
 		for i = 0, 5 do
@@ -134,7 +134,7 @@ return {
 		end
 		b.Ball(1.2, 0.9, 1.2, 0, 4.1, 0, d.Color)
 	end,
-	furn_sunflower = function(b, d)
+	furn_sunflower = function(b: B, d: D)
 		b.Cyl(1.6, 1.2, 0, 0, 0, C.Blue)
 		b.Cyl(1.4, 0.1, 0, 1.15, 0, C.Soil, M.Sand)
 		b.Cyl(0.25, 3.6, 0, 1.2, 0, C.Leaf)
@@ -146,7 +146,7 @@ return {
 		end
 		b.Disc(0.9, 0.35, 0, 4.5, -0.3, C.DarkWood)
 	end,
-	furn_bonsai = function(b, d)
+	furn_bonsai = function(b: B, d: D)
 		b.Box(2.6, 0.6, 1.8, 0, 0.1, 0, C.Blue)
 		b.Box(2.2, 0.1, 1.4, 0, 0, 0, C.Black)
 		b.Box(2.3, 0.1, 1.5, 0, 0.65, 0, C.Leaf, M.Grass)
@@ -157,7 +157,7 @@ return {
 		b.Ball(1.7, 0.9, 1.5, 0, 2.6, 0, Lighter(d.Color, 0.12), M.Grass)
 		b.Ball(0.5, 0.35, 0.4, -0.8, 0.7, -0.4, C.Stone, M.Slate)
 	end,
-	furn_tree_lemon = function(b, d)
+	furn_tree_lemon = function(b: B, d: D)
 		b.Cyl(2.2, 1.7, 0, 0, 0, C.Clay)
 		b.Cyl(2.5, 0.3, 0, 1.5, 0, Darker(C.Clay, 0.12))
 		b.Cyl(0.45, 3, 0, 1.8, 0, C.DarkWood, M.Wood)
@@ -169,7 +169,7 @@ return {
 			b.Ball(0.45, 0.55, 0.45, math.cos(a) * 1.55, y, math.sin(a) * 1.55, d.Color)
 		end
 	end,
-	furn_palm = function(b, d)
+	furn_palm = function(b: B, d: D)
 		b.Cyl(2.4, 1.5, 0, 0, 0, C.LightWood, M.WoodPlanks)
 		b.Cyl(2.1, 0.1, 0, 1.45, 0, C.Soil, M.Sand)
 		for i = 0, 4 do

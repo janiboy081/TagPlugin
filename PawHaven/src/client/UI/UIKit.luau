@@ -120,7 +120,10 @@ function UIKit.Screen(name: string, layer: number): (ScreenGui, Frame)
 	update()
 	local camera = workspace.CurrentCamera
 	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
+		local connection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
+		gui.Destroying:Once(function()
+			connection:Disconnect()
+		end)
 	end
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return gui, root

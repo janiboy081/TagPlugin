@@ -149,13 +149,8 @@ function Roads.Build(map: Kit.Kit)
 	end
 
 	-- outer edge of the four L-shaped corners and of the open ends
-	for _, cap in {
-		{ -275, 115 }, { 275, 115 }, { -275, 385 }, { 275, 385 }, { -274.5, -120 },
-	} do
-		local depth = if cap[2] == 385 then 32 elseif cap[2] == -120 then 36 else 36
-		if cap[1] == 275 or cap[2] == 385 then
-			surface:Box(cap[1], -1, cap[2], 6, 1 + WALK_Y, depth, C.Walk, Mat.Concrete, { Name = "Sidewalk", Shadow = false })
-		end
+	for _, cap in { { 275, 115, 36 }, { -275, 385, 32 }, { 275, 385, 32 }, { -275, 115, 36 }, { -275, -120, 36 } } do
+		surface:Box(cap[1], -1, cap[2], 6, 1 + WALK_Y, cap[3], C.Walk, Mat.Concrete, { Name = "Sidewalk", Shadow = false })
 	end
 	-- turning circles at both ends of the residential street
 	for _, side in { -1, 1 } do

@@ -8,7 +8,7 @@ type B = Kit.Builder
 type D = { Color: Color3 }
 
 return {
-	furn_coffee_table = function(b, d)
+	furn_coffee_table = function(b: B, d: D)
 		b.Box(5, 0.3, 3, 0, 1.05, 0, d.Color, M.Wood)
 		for _, x in { -2.1, 2.1 } do
 			for _, z in { -1.1, 1.1 } do
@@ -19,13 +19,13 @@ return {
 		b.Box(1.1, 0.14, 0.8, -1.2, 1.35, 0.2, C.Blue, nil, 0, 15)
 		b.Ball(0.6, 0.14, 0.6, 1.2, 1.35, -0.2, C.Yellow)
 	end,
-	furn_beanbag = function(b, d)
+	furn_beanbag = function(b: B, d: D)
 		b.Ball(3.5, 1.9, 3.5, 0, 0, 0, d.Color, M.Fabric)
 		b.Ball(3, 2.4, 1.8, 0, 0.1, 0.8, d.Color, M.Fabric)
 		b.Ball(2.2, 0.5, 1.8, 0, 1.45, -0.4, Lighter(d.Color, 0.2), M.Fabric)
 		b.Ball(0.4, 0.3, 0.4, 0, 2.2, 0.9, Darker(d.Color), M.Fabric)
 	end,
-	furn_armchair = function(b, d)
+	furn_armchair = function(b: B, d: D)
 		for _, x in { -1.4, 1.4 } do
 			b.Box(0.35, 0.5, 0.35, x, 0, -1.3, C.DarkWood, M.Wood)
 			b.Box(0.35, 0.5, 0.35, x, 0, 1.3, C.DarkWood, M.Wood)
@@ -37,7 +37,7 @@ return {
 		b.Box(3.6, 3, 0.8, 0, 0.5, 1.3, d.Color, M.Fabric)
 		b.Ball(1.5, 1.3, 0.6, 0, 1.8, 0.7, C.Yellow, M.Fabric)
 	end,
-	furn_sofa = function(b, d)
+	furn_sofa = function(b: B, d: D)
 		b.Box(8, 0.4, 3.1, 0, 0, 0.1, C.DarkWood, M.Wood)
 		b.Box(6.6, 0.9, 3.1, 0, 0.4, 0, Darker(d.Color, 0.12), M.Fabric)
 		b.Box(7.6, 3.1, 0.8, 0, 0.4, 1.35, d.Color, M.Fabric)
@@ -51,7 +51,7 @@ return {
 		b.Ball(1.4, 1.2, 0.6, -2.4, 1.8, 0.2, C.Yellow, M.Fabric)
 		b.Ball(1.4, 1.2, 0.6, 2.4, 1.8, 0.2, C.Blue, M.Fabric)
 	end,
-	furn_bookshelf = function(b, d)
+	furn_bookshelf = function(b: B, d: D)
 		b.Box(5, 8, 0.2, 0, 0, 0.65, Darker(d.Color), M.Wood)
 		b.Box(0.3, 8, 1.4, -2.35, 0, 0, d.Color, M.Wood)
 		b.Box(0.3, 8, 1.4, 2.35, 0, 0, d.Color, M.Wood)
@@ -65,7 +65,7 @@ return {
 		end
 		b.Ball(0.6, 0.6, 0.6, 1.8, 0.25, -0.1, C.Gold, M.Metal)
 	end,
-	furn_desk = function(b, d)
+	furn_desk = function(b: B, d: D)
 		b.Box(6, 0.3, 3, 0, 2.6, 0, d.Color, M.Wood)
 		b.Box(1.6, 2.6, 2.6, 2, 0, 0.1, Lighter(d.Color, 0.3), M.Wood)
 		for i = 0, 2 do
@@ -82,7 +82,7 @@ return {
 		b.Cyl(0.4, 0.6, -2.3, 2.9, 0.5, C.Red)
 		b.Cyl(0.1, 0.9, -2.3, 3.1, 0.5, C.Yellow, nil, 0, 0, 10)
 	end,
-	furn_tv = function(b, d)
+	furn_tv = function(b: B, d: D)
 		b.Box(7, 1.1, 2, 0, 0.2, 0, C.LightWood, M.Wood)
 		b.Box(6.4, 0.2, 1.6, 0, 0, 0, C.DarkWood, M.Wood)
 		b.Box(3, 0.7, 0.1, -1.7, 0.4, -0.96, C.White, M.Wood)
@@ -96,7 +96,7 @@ return {
 		b.Ball(1.3, 1, 0.08, -0.8, 2.5, -0.02, C.Orange, M.Neon)
 		b.Light(screen, 9, 0.6, Color3.fromRGB(170, 215, 255))
 	end,
-	furn_fireplace = function(b, d)
+	furn_fireplace = function(b: B, d: D)
 		b.Box(7, 0.4, 2.5, 0, 0, 0, C.Stone, M.Slate)
 		b.Box(1.5, 4.4, 2, -2.4, 0.4, 0.2, d.Color, M.Brick)
 		b.Box(1.5, 4.4, 2, 2.4, 0.4, 0.2, d.Color, M.Brick)
@@ -113,7 +113,7 @@ return {
 		b.Cyl(0.35, 1, 2.7, 5.2, -0.6, C.Cream)
 		b.Light(fire, 18, 1.2, C.Orange)
 	end,
-	furn_piano = function(b, d)
+	furn_piano = function(b: B, d: D)
 		b.Box(6.8, 3.6, 1.4, 0, 0.6, 0.75, d.Color, M.Wood)
 		b.Box(7, 0.3, 1.8, 0, 4.2, 0.6, Lighter(d.Color, 0.12), M.Wood)
 		b.Box(6.8, 0.4, 1.4, 0, 2, -0.7, d.Color, M.Wood)

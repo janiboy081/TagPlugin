@@ -26,7 +26,7 @@ Rules.ENTRY_DEPTH = 7
 local EPSILON = 0.02
 
 local function snap(value: number, step: number): number
-	return math.floor(value / step + 0.5) * step
+	return (math.floor(value / step + 0.5) * step) :: number
 end
 
 -- Half size of the axis-aligned box around the rotated footprint.
@@ -39,7 +39,8 @@ end
 function Rules.Normalize(houseId: string, furnitureId: string, x: number, y: number, z: number, r: number): Placed
 	local size = Furniture[furnitureId].Size
 	local room = Houses[houseId].InteriorSize
-	x, z = snap(x, Rules.GRID), snap(z, Rules.GRID)
+	x = snap(x, Rules.GRID)
+	z = snap(z, Rules.GRID)
 	if Furniture[furnitureId].Surface ~= "Wall" then
 		return { Id = furnitureId, X = x, Y = 0, Z = z, R = snap(r, Rules.ROTATION_STEP) % 360 }
 	end
@@ -62,7 +63,7 @@ function Rules.Clamp(houseId: string, p: Placed): Placed
 	local room = Houses[houseId].InteriorSize
 	local ex, ez = extents(size, p.R)
 	local function limit(value: number, half: number, extent: number): number
-		local max = math.floor((half - extent + EPSILON) / Rules.GRID) * Rules.GRID
+		local max: number = math.floor((half - extent + EPSILON) / Rules.GRID) * Rules.GRID
 		return math.clamp(value, -math.max(max, 0), math.max(max, 0))
 	end
 	local maxY = math.max(0, math.floor((room.Y - size.Y) / Rules.GRID) * Rules.GRID)

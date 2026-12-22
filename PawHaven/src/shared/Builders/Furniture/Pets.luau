@@ -8,7 +8,7 @@ type B = Kit.Builder
 type D = { Color: Color3 }
 
 return {
-	furn_bowl_food = function(b, d)
+	furn_bowl_food = function(b: B, d: D)
 		b.Cyl(2, 0.55, 0, 0, 0, d.Color)
 		b.Cyl(1.7, 0.25, 0, 0.4, 0, Darker(d.Color))
 		b.Ball(1.5, 0.55, 1.5, 0, 0.4, 0, C.DarkWood)
@@ -17,7 +17,7 @@ return {
 			b.Ball(0.35, 0.3, 0.35, math.cos(a) * 0.4, 0.7, math.sin(a) * 0.4, C.Wood)
 		end
 	end,
-	furn_bowl_water = function(b, d)
+	furn_bowl_water = function(b: B, d: D)
 		b.Cyl(2, 0.6, 0, 0, 0, d.Color)
 		b.Cyl(1.7, 0.1, 0, 0.56, 0, Lighter(C.Water), M.Glass)
 		b.Ball(0.3, 0.3, 0.3, 0.3, 0.6, 0.2, C.White, M.Glass)
@@ -25,7 +25,7 @@ return {
 		b.Ball(0.35, 0.35, 0.12, 0, 0.12, -0.94, C.White)
 		b.Cyl(1, 0.05, 0, 0.64, 0, C.Water, M.Glass)
 	end,
-	furn_pet_basket = function(b, d)
+	furn_pet_basket = function(b: B, d: D)
 		b.Cyl(4, 0.5, 0, 0, 0, d.Color, M.Wood)
 		for i = 0, 9 do
 			local a = math.rad(i * 32 + 126)
@@ -34,7 +34,7 @@ return {
 		b.Ball(3, 0.7, 3, 0, 0.4, 0, C.Cream, M.Fabric)
 		b.Box(1.4, 0.1, 1.2, 0.5, 1, -0.2, C.Red, M.Fabric, 0, 20)
 	end,
-	furn_feeder = function(b, d)
+	furn_feeder = function(b: B, d: D)
 		b.Box(1.8, 0.4, 1.9, 0, 0, 0, C.White)
 		b.Box(1.7, 1.6, 1, 0, 0.4, 0.4, d.Color)
 		b.Cyl(1.5, 1.5, 0, 2, 0.2, C.Glass, M.Glass).Transparency = 0.5
@@ -45,7 +45,7 @@ return {
 		b.Disc(0.6, 0.1, 0, 1.2, -0.12, C.White)
 		b.Ball(0.3, 0.2, 0.3, 0, 3.8, 0.2, C.White)
 	end,
-	furn_pet_fountain = function(b, d)
+	furn_pet_fountain = function(b: B, d: D)
 		b.Cyl(2.5, 0.8, 0, 0, 0, d.Color, M.Marble)
 		b.Cyl(2.2, 0.1, 0, 0.75, 0, C.Water, M.Glass)
 		b.Cyl(0.6, 1.2, 0, 0.7, 0, d.Color, M.Marble)
@@ -57,7 +57,7 @@ return {
 			b.Cyl(0.12, 1, math.cos(a) * 0.65, 0.8, math.sin(a) * 0.65, Lighter(C.Water), M.Glass).Transparency = 0.3
 		end
 	end,
-	furn_pet_tunnel = function(b, d)
+	furn_pet_tunnel = function(b: B, d: D)
 		-- octagonal tube, open at both ends
 		for ring = 0, 1 do
 			local color = if ring == 0 then d.Color else C.Yellow
@@ -68,7 +68,7 @@ return {
 		end
 		b.Box(2.6, 0.12, 7.6, 0, 0.28, 0, C.Cream, M.Fabric)
 	end,
-	furn_pet_house = function(b, d)
+	furn_pet_house = function(b: B, d: D)
 		b.Box(4.6, 0.3, 4.6, 0, 0, 0, C.DarkWood, M.Wood)
 		b.Box(4.2, 2.6, 0.3, 0, 0.3, 2, C.LightWood, M.WoodPlanks)
 		b.Box(0.3, 2.6, 4, -2, 0.3, 0, C.LightWood, M.WoodPlanks)
@@ -81,7 +81,7 @@ return {
 		b.Box(1.7, 0.5, 0.15, 0, 2.4, -2.2, C.White)
 		b.Ball(0.35, 0.35, 0.1, 0, 2.48, -2.3, d.Color)
 	end,
-	furn_cat_tree = function(b, d)
+	furn_cat_tree = function(b: B, d: D)
 		b.Box(4, 0.4, 4, 0, 0, 0, d.Color, M.Fabric)
 		b.Cyl(0.8, 6.8, -1, 0.4, 1, C.LightWood, M.Fabric)
 		b.Cyl(0.7, 3.6, 1.1, 0.4, -0.9, C.LightWood, M.Fabric)
@@ -94,7 +94,7 @@ return {
 		b.Cyl(0.06, 1.2, 1.7, 2.8, -1.7, C.White)
 		b.Ball(0.6, 0.6, 0.6, 1.65, 2.3, -1.65, C.Red, M.Fabric)
 	end,
-	furn_pet_spa = function(b, d)
+	furn_pet_spa = function(b: B, d: D)
 		b.Box(3.4, 1.8, 3, 0, 0, 0.2, d.Color)
 		b.Box(3.5, 0.5, 3.3, 0, 1.8, 0.1, C.White)
 		b.Box(2.8, 0.1, 2.4, 0, 2.25, -0.05, C.Water, M.Glass)

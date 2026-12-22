@@ -8,13 +8,13 @@ type B = Kit.Builder
 type D = { Color: Color3 }
 
 return {
-	furn_bar_stool = function(b, d)
+	furn_bar_stool = function(b: B, d: D)
 		b.Cyl(1.4, 0.2, 0, 0, 0, C.Metal, M.Metal)
 		b.Cyl(0.25, 2.4, 0, 0.2, 0, C.Metal, M.Metal)
 		b.Cyl(0.9, 0.12, 0, 0.9, 0, C.Metal, M.Metal)
 		b.Cyl(1.5, 0.4, 0, 2.6, 0, d.Color, M.Fabric)
 	end,
-	furn_chair = function(b, d)
+	furn_chair = function(b: B, d: D)
 		for _, x in { -0.8, 0.8 } do
 			b.Box(0.25, 1.8, 0.25, x, 0, -0.8, d.Color, M.Wood)
 			b.Box(0.25, 4, 0.25, x, 0, 0.85, d.Color, M.Wood)
@@ -24,7 +24,7 @@ return {
 		b.Box(1.5, 0.4, 0.15, 0, 3.4, 0.85, d.Color, M.Wood)
 		b.Box(1.5, 0.4, 0.15, 0, 2.7, 0.85, d.Color, M.Wood)
 	end,
-	furn_table_dining = function(b, d)
+	furn_table_dining = function(b: B, d: D)
 		b.Box(7, 0.35, 4, 0, 2.75, 0, d.Color, M.Wood)
 		for _, x in { -3.1, 3.1 } do
 			for _, z in { -1.6, 1.6 } do
@@ -40,7 +40,7 @@ return {
 		b.Ball(0.38, 0.38, 0.38, -0.25, 3.12, 0, C.Red)
 		b.Ball(0.38, 0.38, 0.38, 0.25, 3.12, 0.1, C.Green)
 	end,
-	furn_counter = function(b, d)
+	furn_counter = function(b: B, d: D)
 		b.Box(4, 0.3, 2.6, 0, 0, 0.2, C.Black)
 		b.Box(4, 2.9, 2.8, 0, 0.3, 0.1, d.Color, M.Wood)
 		b.Box(4, 0.3, 3, 0, 3.2, 0, C.White, M.Marble)
@@ -51,7 +51,7 @@ return {
 			b.Box(0.12, 0.7, 0.12, s * 0.25, 1.3, -1.42, C.Metal, M.Metal)
 		end
 	end,
-	furn_stove = function(b, d)
+	furn_stove = function(b: B, d: D)
 		b.Box(3.5, 3.4, 2.8, 0, 0, 0.1, d.Color, M.Metal)
 		b.Box(3.5, 0.15, 2.9, 0, 3.4, 0.05, C.Black)
 		b.Box(3.5, 0.45, 0.25, 0, 3.55, 1.37, d.Color, M.Metal)
@@ -66,7 +66,7 @@ return {
 		b.Cyl(0.8, 0.06, 0.85, 3.54, 0.6, C.Metal, M.Metal)
 		b.Cyl(1.1, 0.4, -0.85, 3.58, 0.5, C.Blue, M.Metal)
 	end,
-	furn_kitchen_sink = function(b, d)
+	furn_kitchen_sink = function(b: B, d: D)
 		b.Box(4, 3.2, 2.8, 0, 0, 0.1, d.Color, M.Wood)
 		b.Box(4, 0.3, 3, 0, 3.2, 0, C.White, M.Marble)
 		b.Box(2.4, 0.06, 1.7, -0.4, 3.47, -0.2, C.Metal, M.Metal)
@@ -80,7 +80,7 @@ return {
 		b.Cyl(0.45, 0.8, 1.4, 3.5, 0.8, C.Green, M.Glass)
 		b.Cyl(0.18, 0.2, 1.4, 4.3, 0.8, C.White)
 	end,
-	furn_fridge = function(b, d)
+	furn_fridge = function(b: B, d: D)
 		b.Box(3.5, 7.5, 2.6, 0, 0, 0.2, d.Color)
 		b.Box(3.4, 4.4, 0.25, 0, 0.3, -1.2, Lighter(d.Color, 0.3))
 		b.Box(3.4, 2.4, 0.25, 0, 4.9, -1.2, Lighter(d.Color, 0.3))
@@ -91,7 +91,7 @@ return {
 		b.Ball(0.35, 0.35, 0.12, 1.1, 3.9, -1.37, C.Yellow)
 		b.Ball(0.35, 0.35, 0.12, 0.5, 3.4, -1.37, C.Pink)
 	end,
-	furn_smoothie_bar = function(b, d)
+	furn_smoothie_bar = function(b: B, d: D)
 		b.Box(3.8, 2.8, 2.4, 0, 0, 0.1, d.Color, M.Wood)
 		b.Box(4, 0.3, 3, 0, 2.8, 0, C.White, M.Marble)
 		for i = 0, 3 do

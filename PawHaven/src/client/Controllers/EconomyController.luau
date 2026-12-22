@@ -158,12 +158,7 @@ end
 function EconomyController.OpenGift(id: string)
 	local ok, result = Toast.Call("Gift_Open", id)
 	if ok then
-		local lucky = result.Chance <= 0.05
-		EconomyController.ShowRewards(
-			if lucky then "🌟 Was für ein Glück!" else "🎁 Ausgepackt!",
-			result.Rewards,
-			`Chance auf diesen Inhalt: {math.floor(result.Chance * 100 + 0.5)} %`
-		)
+		EconomyController.ShowRewards("🎁 Ausgepackt!", result, "Das war im Geschenk:")
 	end
 end
 

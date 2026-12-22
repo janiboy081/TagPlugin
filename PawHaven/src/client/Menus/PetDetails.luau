@@ -61,6 +61,7 @@ local function timeline(parent: Instance, y: number, xp: number)
 			BackgroundColor3 = Theme.Colors.Success,
 			Position = UDim2.fromOffset(step / 2, 11),
 			Size = UDim2.fromOffset(step * (age - 1), 8),
+			ZIndex = 2,
 			Parent = holder,
 		})
 	end
@@ -74,7 +75,7 @@ local function timeline(parent: Instance, y: number, xp: number)
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.fromOffset(step * (i - 0.5), 0),
 			Size = UDim2.fromOffset(30, 30),
-			ZIndex = 2,
+			ZIndex = 3,
 			Parent = holder,
 		})
 		UIKit.Text({
@@ -152,13 +153,13 @@ local function buildInfo(info: Frame, pet: PetData)
 	-- needs
 	sectionTitle(info, 198, "Bedürfnisse")
 	local needs = ClientData.Get().Needs[pet.Uid] or {}
-	local active = {}
+	local active: { { Id: string, State: Types.NeedState } } = {}
 	for needId, needState in needs do
 		if Needs[needId] then
 			table.insert(active, { Id = needId, State = needState })
 		end
 	end
-	table.sort(active, function(a, b)
+	table.sort(active, function(a: any, b: any): boolean
 		return a.State.StartedAt < b.State.StartedAt
 	end)
 	if #active == 0 then
@@ -174,7 +175,7 @@ local function buildInfo(info: Frame, pet: PetData)
 			Parent = calm,
 		})
 	else
-		local scroll = UIKit.Scroll({ Name = "Needs", Position = UDim2.fromOffset(-6, 220), Size = UDim2.new(1, 12, 0, 172), Parent = info })
+		local scroll = UIKit.Scroll({ Name = "Needs", Position = UDim2.fromOffset(0, 220), Size = UDim2.new(1, 0, 0, 172), Parent = info })
 		UIKit.List({ Padding = UDim.new(0, 6) }).Parent = scroll
 		for i, need in active do
 			local needDef = Needs[need.Id]
@@ -193,7 +194,7 @@ local function buildInfo(info: Frame, pet: PetData)
 	local favoriteNeed = Needs[def.FavoriteNeed]
 	local third = (RIGHT - 20) / 3
 	factCard(info, 0, 430, third, if food then food.Icon else "🍽️", "Leibspeise (2x)", if food then food.Name else "-")
-	factCard(info, third + 10, 430, third, if favoriteNeed then favoriteNeed.Icon else "💛", "Am liebsten (+50 %)", if favoriteNeed then favoriteNeed.Name else "-")
+	factCard(info, third + 10, 430, third, if favoriteNeed then favoriteNeed.Icon else "💛", "Liebt (+50 %)", if favoriteNeed then favoriteNeed.Name else "-")
 	factCard(info, (third + 10) * 2, 430, third, "⭐", "Lerntempo", `{math.floor(def.XpRate * 100 + 0.5)} %`)
 	UIKit.Text({
 		Style = "Small",

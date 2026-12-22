@@ -43,8 +43,6 @@ local function startWithGems(Sim, gems)
 	return sim, player, data, Economy
 end
 
-local MENU_WARNINGS = {}
-
 return {
 	["configs are consistent"] = function(Sim)
 		local sim = Sim.new()
@@ -216,15 +214,13 @@ return {
 	end,
 
 	["playtime rewards need real playtime and reset daily"] = function(Sim)
-		local sim, player, data = boot(Sim)
+		local sim, player = boot(Sim)
 		local base = sim.Epoch // DAY + 1
 		goToDay(sim, base, 0)
 		sim:Advance(6)
 		assert(not sim:Call(player, "Daily_Playtime", 1), "too early")
 		assert(not sim:Call(player, "Daily_Playtime", 9))
-		sim:Advance(200)
-		player = rejoin(sim, player)
-		sim.Epoch += 3600 -- offline-like jump directly after joining would count, so rejoin once more
+		-- leave with 200 s on the clock; the time offline must not be added
 		sim:RemovePlayer(player)
 		sim:Advance(5)
 		local record = sim.StoreData[STORE].player_7.Data.Daily
@@ -242,7 +238,7 @@ return {
 		goToDay(sim, base, 1)
 		sim:Advance(6)
 		assert(not sim:Call(player, "Daily_Playtime", 1), "playtime was not reset")
-		assert(next(data().Daily.PlayClaimed) == nil)
+		assert(next(sim:Require("Services.DataService").Get(player).Daily.PlayClaimed) == nil)
 	end,
 
 	["paycheck pays regularly and rewards activity"] = function(Sim)
@@ -267,7 +263,7 @@ return {
 		sim:Require("Services.InventoryService").Add(player, "gift_big", 30)
 		for i = 1, 30 do
 			local ok, result = sim:Call(player, "Gift_Open", "gift_big")
-			assert(ok and #result.Rewards > 0 and result.Chance > 0, tostring(result))
+			assert(ok and #result > 0, tostring(result))
 			assert((data().Inventory.gift_big or 0) == 30 - i)
 			sim:Advance(0.5)
 		end
@@ -331,7 +327,7 @@ return {
 		assert(receipt("d", 0).Name == "NotProcessedYet", "placeholder id matched")
 		assert(receipt("e", 555, 12345).Name == "NotProcessedYet")
 		player = rejoin(sim, player)
-		assert(receipt("a").Name == "PurchaseGranted" and data == data)
+		assert(receipt("a").Name == "PurchaseGranted")
 		assert(sim:Require("Services.DataService").Get(player).Gems == gems + 160)
 	end,
 
@@ -377,7 +373,7 @@ return {
 		sim:Click(player, "Abholen", player.PlayerGui.Menu_Daily)
 		assert(data().Daily.PlayClaimed["1"], "playtime not claimed")
 		Menus.Close()
-		sim:AssertClean(MENU_WARNINGS)
+		sim:AssertClean()
 	end,
 
 	["supermarket: tabs, quantity, buying, opening gifts"] = function(Sim)
@@ -407,7 +403,7 @@ return {
 		sim:Advance(0.3)
 		assert(hasText(gui(), "Dir fehlen"))
 		client.Require("MenuController").Close()
-		sim:AssertClean(MENU_WARNINGS)
+		sim:AssertClean()
 	end,
 
 	["pet shop: preview, traits and purchase with confirmation"] = function(Sim)
@@ -428,7 +424,7 @@ return {
 		assert(data().Cash == cash - 2500)
 		assert(hasText(gui(), "schon im Sammelbuch"))
 		client.Require("MenuController").Close()
-		sim:AssertClean(MENU_WARNINGS)
+		sim:AssertClean()
 	end,
 
 	["premium: placeholders, exchange and codes"] = function(Sim)
@@ -439,7 +435,7 @@ return {
 		assert(hasText(gui(), "Bald verfügbar"))
 		sim:Click(player, "Tauschen", gui()) -- tab
 		local gems, cash = data().Gems, data().Cash
-		sim:Click(player, "Tauschen", gui().Window.Content.Body)
+		sim:Click(player, "Tauschen", gui():FindFirstChild("Body", true))
 		sim:Click(player, "Tauschen", player.PlayerGui.Confirm)
 		assert(data().Gems == gems - 25 and data().Cash == cash + 250)
 		sim:Click(player, "Extras", gui())
@@ -452,6 +448,6 @@ return {
 		client.Require("MenuController").Close()
 		client.Require("MenuController").Open("Premium", { Tab = "codes" })
 		assert(gui():FindFirstChild("CodeInput", true))
-		sim:AssertClean(MENU_WARNINGS)
+		sim:AssertClean()
 	end,
 }

@@ -183,8 +183,9 @@ function Features.Wings(kit: Kit.Kit, body: Anchor, wings: Wings, colors: Colors
 		return
 	end
 	local spread = wings.Spread or 38 -- degrees above the horizon
+	local pitch = if kind == "Moth" then 50 else 42 -- turns the flat side to the viewer
 	local function feather(length: number, width: number, elevation: number, back: number, c: Color3, name: string, glow: boolean?)
-		local r = CFrame.Angles(0, math.rad(-back), 0) * CFrame.Angles(0, 0, math.rad(elevation))
+		local r = CFrame.Angles(0, math.rad(-back), 0) * CFrame.Angles(0, 0, math.rad(elevation)) * CFrame.Angles(math.rad(pitch), 0, 0)
 		local rx, ry, rz = r:ToEulerAnglesXYZ()
 		kit:Pair("Wing*", v3(length, size.Y, width), base + r * v3(length * 0.46, 0, 0), c,
 			{ Name = name, Rot = v3(math.deg(rx), math.deg(ry), math.deg(rz)), Glow = glow })

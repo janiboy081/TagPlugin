@@ -38,7 +38,7 @@ end
 local function open(content: Frame, maid: any)
 	EconomyController.HeaderBalance(content, maid)
 
-	local pets = {}
+	local pets: { Catalog.Entry } = {}
 	for _, entry in Catalog.List("Pet") do
 		if entry.Price then
 			table.insert(pets, entry)

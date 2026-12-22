@@ -9,7 +9,7 @@ return {
 	Daily_Claim = { Kind = "Function", Args = {}, Rate = 1 },
 	-- (index in Economy.PlaytimeRewards) -> ok, { Rewards: {string} } | message
 	Daily_Playtime = { Kind = "Function", Args = { Check.integer(1, 20) }, Rate = 3 },
-	-- (giftItemId) -> ok, { Rewards: {string}, Chance: number } | message
+	-- (giftItemId) -> ok, {string} (plain-text list of the content) | message
 	Gift_Open = { Kind = "Function", Args = { Check.id }, Rate = 3 },
 	-- (code) -> ok, { Rewards: {string} } | message
 	Code_Redeem = { Kind = "Function", Args = { Check.string(40) }, Rate = 1 },

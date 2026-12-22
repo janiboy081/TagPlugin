@@ -153,16 +153,6 @@ function Kit.Ball(self: Kit, x: number, y: number, z: number, diameter: number, 
 	return part
 end
 
--- Ellipsoid (a block with a sphere mesh), decoration only.
-function Kit.Blob(self: Kit, x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, material: Enum.Material?, opts: Opts?): Part
-	local part = Kit.Box(self, x, y, z, w, h, d, color, material, opts)
-	part.CanCollide = false
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = part
-	return part
-end
-
 -- Wedge rising towards local +Z (before yaw).
 function Kit.Wedge(self: Kit, x: number, y: number, z: number, w: number, h: number, d: number, color: Color3, material: Enum.Material?, opts: Opts?): WedgePart
 	local part = Instance.new("WedgePart")
@@ -421,6 +411,33 @@ function Kit.Signpost(self: Kit, x: number, z: number, entries: { { Text: string
 		local color = Kit.Rainbow[(i - 1) % #Kit.Rainbow + 1]:Lerp(C.Dark, 0.3)
 		board:Sign(entry.Text, 3, 0, 0, 6, 1.15, 0, color, C.White, true)
 		board:Box(6, 0.17, 0, 0.8, 0.8, 0.36, color, nil, { Rot = CFrame.Angles(0, 0, math.rad(45)), Ghost = true })
+	end
+end
+
+-- Trodden path along points (local x, z in a Vector2 list) with round joints.
+function Kit.Path(self: Kit, points: { Vector2 }, width: number, color: Color3, material: Enum.Material?, y: number?)
+	local top = y or 0.15
+	for i, p in points do
+		self:Cyl(p.X, top - 1, p.Y, width / 2, 1, color, material, { Name = "Path", Shadow = false })
+		local q = points[i + 1]
+		if q then
+			self:Beam(Vector3.new(p.X, top - 0.53, p.Y), Vector3.new(q.X, top - 0.53, q.Y), width, 1, color, material, { Name = "Path", Shadow = false })
+		end
+	end
+end
+
+-- Fence with posts every ~6 studs between two local points on flat ground.
+function Kit.Fence(self: Kit, x1: number, z1: number, x2: number, z2: number, color: Color3, height: number?, y: number?)
+	local h, base = height or 3, y or 0
+	local a, b = Vector3.new(x1, base, z1), Vector3.new(x2, base, z2)
+	local count = math.max(1, math.round((b - a).Magnitude / 6))
+	for i = 0, count do
+		local p = a:Lerp(b, i / count)
+		self:Box(p.X, base, p.Z, 0.6, h + 0.4, 0.6, color, Mat.Wood)
+	end
+	for _, level in { 0.45, 0.9 } do
+		local up = Vector3.new(0, h * level, 0)
+		self:Beam(a + up, b + up, 0.3, 0.5, color, Mat.Wood, { Shadow = false })
 	end
 end
 

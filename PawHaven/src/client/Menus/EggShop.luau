@@ -6,6 +6,7 @@ local Client = script.Parent.Parent
 local Shared = ReplicatedStorage.Shared
 
 local ClientData = require(Client.ClientData)
+local EconomyController = require(Client.Controllers.EconomyController)
 local Eggs = require(Shared.Config.Eggs)
 local Format = require(Shared.Util.Format)
 local Live = require(Client.UI.Pet.Live)
@@ -13,6 +14,7 @@ local MenuController = require(Client.MenuController)
 local ModelPreview = require(Shared.Builders.ModelPreview)
 local PetCard = require(Client.UI.Pet.PetCard)
 local PetInfo = require(Client.UI.Pet.PetInfo)
+local PetRules = require(Shared.PetRules)
 local Rarities = require(Shared.Config.Rarities)
 local Theme = require(Client.UI.Theme)
 local Toast = require(Client.Toast)
@@ -132,7 +134,7 @@ local function buildChances(side: Instance, eggId: string)
 			TextWrapped = false,
 			TextColor3 = info.Color:Lerp(Theme.Colors.Text, 0.25),
 			TextXAlignment = Enum.TextXAlignment.Center,
-			Position = UDim2.fromOffset(cellX, 232),
+			Position = UDim2.fromOffset(cellX, 230),
 			Size = UDim2.fromOffset(column, 20),
 			Parent = side,
 		})
@@ -149,20 +151,20 @@ local function buildChances(side: Instance, eggId: string)
 	end
 
 	local journal = ClientData.Get().Journal
-	local scroll = UIKit.Scroll({ Name = "Chances", Position = UDim2.fromOffset(8, 294), Size = UDim2.fromOffset(SIDE - 12, 206), Parent = side })
-	UIKit.Grid(UDim2.fromOffset(203, 34), 6).Parent = scroll
+	local scroll = UIKit.Scroll({ Name = "Chances", Position = UDim2.fromOffset(8, 306), Size = UDim2.fromOffset(SIDE - 12, 200), Parent = side })
+	UIKit.Grid(UDim2.fromOffset(203, 32), 5).Parent = scroll
 	for i, drop in list do
 		local info = Rarities.Info[drop.Rarity]
 		local row = UIKit.Panel({ Name = "Chance_" .. drop.Id, BackgroundColor3 = info.Color:Lerp(WHITE, 0.82), Radius = 10, LayoutOrder = i, Parent = scroll })
-		UIKit.Panel({ BackgroundColor3 = info.Color, Position = UDim2.fromOffset(8, 11), Size = UDim2.fromOffset(12, 12), Radius = 6, Parent = row })
+		UIKit.Panel({ BackgroundColor3 = info.Color, Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(12, 12), Radius = 6, Parent = row })
 		UIKit.Text({
 			Text = drop.Name .. (if journal[drop.Id] then " ✓" else ""),
 			FontFace = Theme.Fonts.Bold,
 			TextSize = 14,
 			TextWrapped = false,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			Position = UDim2.fromOffset(26, 7),
-			Size = UDim2.fromOffset(118, 20),
+			Position = UDim2.fromOffset(26, 6),
+			Size = UDim2.fromOffset(115, 20),
 			Parent = row,
 		})
 		UIKit.Text({
@@ -170,8 +172,8 @@ local function buildChances(side: Instance, eggId: string)
 			TextSize = 14,
 			TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Right,
-			Position = UDim2.fromOffset(145, 7),
-			Size = UDim2.fromOffset(50, 20),
+			Position = UDim2.fromOffset(143, 6),
+			Size = UDim2.fromOffset(52, 20),
 			Parent = row,
 		})
 	end
@@ -201,14 +203,13 @@ local function buildSide(side: Frame, eggId: string, count: { Text: string }, on
 		Name = "Pity",
 		Style = "Small",
 		TextSize = 13,
-		TextWrapped = false,
 		Text = if not pity
 			then "Alle Tiere haben die gleiche Chance."
-			elseif pity == 1 then "🍀 Das nächste Ei ist garantiert legendär!"
-			else `🍀 Spätestens in {pity} Eiern dieser Sorte schlüpft ein legendäres Tier.`,
+			else `🍀 Garantie: Unter {PetRules.Pity[eggId]} Eiern dieser Sorte ist ein legendäres!\n`
+				.. (if pity == 1 then "Dein nächstes Ei ist garantiert legendär!" else `Für dich spätestens in {pity} Eiern.`),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(14, 272),
-		Size = UDim2.fromOffset(SIDE - 28, 20),
+		Position = UDim2.fromOffset(14, 270),
+		Size = UDim2.fromOffset(SIDE - 28, 34),
 		Parent = side,
 	})
 	buildChances(side, eggId)
@@ -262,7 +263,7 @@ local function open(content: Frame, maid: any, args: any?)
 			Toast.Show(if egg.Currency == "Gems" then "Dafür fehlen dir noch Edelsteine." else "Dafür reicht dein Geld noch nicht.", "info")
 			return
 		end
-		Toast.Call("Shop_Buy", selected, amount)
+		EconomyController.Buy(selected, amount)
 	end
 
 	local function render()
@@ -274,7 +275,7 @@ local function open(content: Frame, maid: any, args: any?)
 		end
 		local warming = data.Incubator ~= nil and data.Incubator.EggId == selected
 		buildSide(side, selected, {
-			Text = `🔥 {Eggs[selected].HatchTasks} Aufgaben · Du hast {data.Inventory[selected] or 0}` .. (if warming then " (+1 im Brutkasten)" else ""),
+			Text = `🔥 {Eggs[selected].HatchTasks} Aufgaben · Du hast {data.Inventory[selected] or 0}` .. (if warming then " (1 brütet)" else ""),
 		}, buy)
 	end
 

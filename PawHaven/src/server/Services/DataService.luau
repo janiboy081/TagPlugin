@@ -2,8 +2,9 @@
 --[[
 	DataService - owns all persistent player data.
 
-	* Session lock: only the server whose JobId is stored in the record may write it. This prevents the classic
-	  "join a second server before the first one saved" duplication.
+	* Session lock: only the session whose id is stored in the record may write it. This prevents the classic
+	  "join a second server before the first one saved" duplication. Ids are per session, not per server, so a
+	  quick rejoin on the same server also waits for the final save of the previous session.
 	* A profile whose load failed is never saved (the player is kicked instead of losing data).
 	* Saves of one profile are serialized; every DataStore call is retried with backoff.
 	* Mutate the table returned by Get() synchronously, then call MarkDirty to replicate it to the client.
@@ -21,13 +22,13 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local DataTemplate = require(script.Parent.Parent.DataTemplate)
 
 export type PlayerData = Types.PlayerData
-type Session = { Data: PlayerData, Saving: boolean, Released: boolean, LastSave: number }
+type Session = { LockId: string, Data: PlayerData, Saving: boolean, Released: boolean, LastSave: number }
 
 local STORE_NAME = "PlayerData_v1"
 local AUTOSAVE_INTERVAL = 120
 local LOCK_TIMEOUT = 600 -- a lock not refreshed for this long belongs to a crashed server
-local LOAD_ATTEMPTS = 8 -- waiting for another server to release the lock
-local LOCK_RETRY_DELAY = 5
+local LOAD_ATTEMPTS = 11 -- waiting for the previous session to release the lock (about 40 s in total)
+local MAX_LOCK_DELAY = 5
 local MAX_RETRIES = 4
 -- Server-only keys that are never sent to the client.
 local PRIVATE_KEYS = { Receipts = true, PendingTrade = true }
@@ -42,7 +43,6 @@ local releaseHooks: { (player: Player, data: PlayerData) -> () } = {}
 local dirty: { [Player]: { [string]: { [string]: boolean } | boolean } } = {}
 local flushScheduled = false
 local closing = false
-local lockId = if game.JobId ~= "" then game.JobId else HttpService:GenerateGUID(false)
 
 -- Store access ------------------------------------------------------------------------------------
 
@@ -104,8 +104,8 @@ end
 
 -- Loading -----------------------------------------------------------------------------------------
 
-local function acquire(player: Player): (PlayerData?, string?)
-	for _ = 1, LOAD_ATTEMPTS do
+local function acquire(player: Player, lockId: string): (PlayerData?, string?)
+	for attempt = 1, LOAD_ATTEMPTS do
 		local locked = false
 		local loaded: any = nil
 		local ok, err = withRetries("load " .. player.UserId, function()
@@ -134,9 +134,22 @@ local function acquire(player: Player): (PlayerData?, string?)
 		if not player.Parent then
 			return nil, "left"
 		end
-		task.wait(LOCK_RETRY_DELAY)
+		task.wait(math.min(attempt, MAX_LOCK_DELAY))
 	end
 	return nil, "locked"
+end
+
+-- Gives the lock back without touching the stored data.
+local function unlock(userId: number, lockId: string)
+	withRetries("unlock " .. userId, function()
+		return getStore():UpdateAsync(keyFor(userId), function(record: any): any
+			if not record or not record.Lock or record.Lock.Id ~= lockId then
+				return nil
+			end
+			record.Lock = nil
+			return record
+		end)
+	end)
 end
 
 -- Writes the profile. With release=true the lock is given up as well.
@@ -152,13 +165,13 @@ local function save(player: Player, session: Session, release: boolean): boolean
 	local ok = withRetries("save " .. player.UserId, function()
 		return getStore():UpdateAsync(keyFor(player.UserId), function(record: any): any
 			record = record or {}
-			if record.Lock and record.Lock.Id ~= lockId then
+			if not record.Lock or record.Lock.Id ~= session.LockId then
 				lostLock = true
 				return nil
 			end
 			lostLock = false
 			record.Data = session.Data
-			record.Lock = if release then nil else { Id = lockId, Time = os.time() }
+			record.Lock = if release then nil else { Id = session.LockId, Time = os.time() }
 			return record
 		end)
 	end)
@@ -184,7 +197,8 @@ local function onPlayerAdded(player: Player)
 	if sessions[player] or closing then
 		return
 	end
-	local data, reason = acquire(player)
+	local lockId = HttpService:GenerateGUID(false)
+	local data, reason = acquire(player, lockId)
 	if not data then
 		if player.Parent then
 			player:Kick(
@@ -201,7 +215,7 @@ local function onPlayerAdded(player: Player)
 	if inventory then
 		data.Inventory = inventory
 	end
-	local session: Session = { Data = data, Saving = false, Released = false, LastSave = os.clock() }
+	local session: Session = { LockId = lockId, Data = data, Saving = false, Released = false, LastSave = os.clock() }
 	for _, hook in loadHooks do
 		local ok, err = pcall(hook, player, data)
 		if not ok then
@@ -213,10 +227,11 @@ local function onPlayerAdded(player: Player)
 	end
 	if session.Data == nil then
 		player:Kick("Deine Spieldaten konnten nicht vorbereitet werden. Bitte versuche es später nochmal.")
+		unlock(player.UserId, lockId)
 		return
 	end
 	if not player.Parent then
-		save(player, session, true) -- left while loading: just give the lock back
+		save(player, session, true) -- left while loading: store what the hooks resolved, give the lock back
 		return
 	end
 	sessions[player] = session

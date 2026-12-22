@@ -26,7 +26,7 @@ local function sorted(source: any): { Offer }
 	for key, def in source do
 		table.insert(out, { Key = key, Def = def })
 	end
-	table.sort(out, function(a, b)
+	table.sort(out, function(a: Offer, b: Offer): boolean
 		return a.Def.Order < b.Def.Order
 	end)
 	return out
@@ -44,8 +44,8 @@ local function robuxButton(props: any, key: string, assetId: number, infoType: E
 		UIKit.SetEnabled(button, false)
 	else
 		task.spawn(function()
-			local ok, info = pcall(function()
-				return MarketplaceService:GetProductInfo(assetId, infoType)
+			local ok, info: any = pcall(function(): any
+				return MarketplaceService:GetProductInfoAsync(assetId, infoType)
 			end)
 			if ok and info.PriceInRobux and button.Parent and not button:GetAttribute("Disabled") then
 				button.Text = `R$ {Format.Number(info.PriceInRobux)}`

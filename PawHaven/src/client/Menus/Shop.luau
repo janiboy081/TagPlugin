@@ -14,7 +14,7 @@ local MenuController = require(Client.MenuController)
 local Theme = require(Client.UI.Theme)
 local UIKit = require(Client.UI.UIKit)
 
-local TABS = {
+local TABS: { any } = {
 	{ Id = "food", Text = "🍎 Essen", Category = "Food", Restores = "hungry" },
 	{ Id = "drink", Text = "🧃 Trinken", Category = "Food", Restores = "thirsty" },
 	{ Id = "toy", Text = "⚽ Spielzeug", Category = "Toy" },

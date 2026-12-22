@@ -166,7 +166,7 @@ local function buildTemplate(eggId: string): Model
 	top.Name, bottom.Name = "Top", "Bottom"
 	bottom.PrimaryPart = newPart(bottom, "Dome", "Sphere", v3(WIDTH, SEAM * 2, WIDTH), CFrame.new(0, SEAM, 0), look.Base)
 	-- a hair wider than the lower half, so the hidden caps never flicker
-	top.PrimaryPart = newPart(top, "Dome", "Sphere", v3(WIDTH + 0.01, TOP * 2 - (TOP - SEAM) * 1.5, WIDTH + 0.01), CFrame.new(0, SEAM, 0), look.Base)
+	top.PrimaryPart = newPart(top, "Dome", "Sphere", v3(WIDTH + 0.01, TOP * 2, WIDTH + 0.01), CFrame.new(0, SEAM, 0), look.Base)
 	top.Parent = model
 	bottom.Parent = model
 	local pattern = PATTERNS[look.Pattern] or PATTERNS.Dots

@@ -419,8 +419,8 @@ function NeedsController._sync()
 			end
 			for needId, bubble in group.Bubbles do
 				if not needs[needId] and not bubble.Celebrating then
-					bubble.Button:Destroy()
-					group.Bubbles[needId] = nil
+					bubble.Button:Destroy();
+					(group.Bubbles :: any)[needId] = nil
 				end
 			end
 			wanted[ownerKey] = next(group.Bubbles) ~= nil

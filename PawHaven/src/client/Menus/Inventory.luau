@@ -6,7 +6,9 @@ local Client = script.Parent.Parent
 local Shared = ReplicatedStorage.Shared
 
 local ClientData = require(Client.ClientData)
+local EconomyController = require(Client.Controllers.EconomyController)
 local Eggs = require(Shared.Config.Eggs)
+local HatchController = require(Client.Controllers.HatchController)
 local Items = require(Shared.Config.Items)
 local Live = require(Client.UI.Pet.Live)
 local Maid = require(Shared.Util.Maid)
@@ -72,6 +74,7 @@ local function emptyHint(parent: Instance, width: number, icon: string, text: st
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, 200),
+		ZIndex = 2,
 		Parent = parent,
 	})
 	UIKit.Text({ Text = icon, TextSize = 56, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 70), Parent = holder })
@@ -270,15 +273,6 @@ local function sideButton(parent: Instance, y: number, text: string, color: Colo
 	})
 end
 
-local function openGift(itemId: string)
-	local ok, rewards = Toast.Call("Gift_Open", itemId)
-	if ok and type(rewards) == "table" then
-		if #rewards > 0 then
-			Toast.Show("Im Geschenk war: " .. table.concat(rewards, ", "), "reward")
-		end
-	end
-end
-
 -- Buttons at the bottom of the side panel, depending on the item. Returns the used height.
 local function buildActions(side: Frame, category: string, itemId: string): number
 	local data = ClientData.Get()
@@ -323,7 +317,7 @@ local function buildActions(side: Frame, category: string, itemId: string): numb
 		return 8 + 52 * #equipped
 	elseif category == "Gift" then
 		sideButton(side, -60, "🎁 Öffnen!", Theme.Colors.Primary, function()
-			openGift(itemId)
+			EconomyController.OpenGift(itemId)
 		end)
 		return 60
 	end
@@ -382,7 +376,7 @@ local function buildIncubatorStrip(parent: Instance, width: number)
 		Parent = strip,
 		OnClick = function()
 			if incubator.Ready then
-				(require(Client.Controllers.HatchController) :: any).Hatch()
+				HatchController.Hatch()
 			else
 				PetActions.CancelEgg()
 			end

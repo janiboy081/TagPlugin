@@ -2,13 +2,13 @@
 -- Furniture recipes: { [furnitureId] = function(b: Kit.Builder, d: Furniture) }. See Kit for the coordinates.
 -- Everything must stay inside d.Size and below 20 parts (checked by tests/housing.spec.luau).
 local Kit = require(script.Parent.Kit)
-local C, Darker, Lighter = Kit.C, Kit.Darker, Kit.Lighter
+local C, Darker = Kit.C, Kit.Darker
 local M = Enum.Material
 type B = Kit.Builder
 type D = { Color: Color3 }
 
 return {
-	furn_wall_clock = function(b, d)
+	furn_wall_clock = function(b: B, d: D)
 		b.Disc(2.5, 0.3, 0, 0, 0.1, d.Color)
 		b.Disc(2.1, 0.1, 0, 0.2, -0.08, C.White)
 		b.Box(0.12, 0.8, 0.06, 0, 1.25, -0.15, C.Black)
@@ -19,7 +19,7 @@ return {
 			b.Ball(0.16, 0.16, 0.06, math.cos(a) * 0.85, 1.17 + math.sin(a) * 0.85, -0.14, C.Black)
 		end
 	end,
-	furn_wall_painting = function(b, d)
+	furn_wall_painting = function(b: B, d: D)
 		b.Box(4, 3, 0.3, 0, 0, 0.1, C.Gold, M.Wood)
 		b.Box(3.5, 2.5, 0.08, 0, 0.25, -0.08, d.Color)
 		b.Box(3.5, 0.7, 0.08, 0, 0.25, -0.11, C.Leaf)
@@ -28,7 +28,7 @@ return {
 		b.Disc(0.6, 0.08, 1, 1.9, -0.12, C.Yellow)
 		b.Ball(0.9, 0.35, 0.08, -0.7, 2, -0.12, C.White)
 	end,
-	furn_wall_shelf = function(b, d)
+	furn_wall_shelf = function(b: B, d: D)
 		b.Box(4, 0.25, 1.4, 0, 0.6, 0.05, d.Color, M.Wood)
 		b.Box(0.25, 0.6, 1, -1.5, 0, 0.2, Darker(d.Color), M.Wood)
 		b.Box(0.25, 0.6, 1, 1.5, 0, 0.2, Darker(d.Color), M.Wood)
@@ -39,7 +39,7 @@ return {
 		b.Ball(0.9, 0.9, 0.9, 1.2, 1.4, 0, C.Leaf, M.Grass)
 		b.Box(0.8, 0.9, 0.15, 0.1, 0.85, 0.2, C.Gold, nil, -8)
 	end,
-	furn_wall_board = function(b, d)
+	furn_wall_board = function(b: B, d: D)
 		b.Box(5, 4, 0.25, 0, 0, 0.12, C.Wood, M.Wood)
 		b.Box(4.5, 3.5, 0.1, 0, 0.25, -0.02, d.Color, M.Fabric)
 		for i, p in { { -1.4, 2.2, C.White, 6 }, { 0.1, 2, C.Yellow, -5 }, { 1.4, 2.3, C.Pink, 8 }, { -1.2, 0.6, C.Water, -7 }, { 0.9, 0.5, C.White, 4 } } do
@@ -47,7 +47,7 @@ return {
 			b.Ball(0.18, 0.18, 0.12, p[1] :: number, (p[2] :: number) + 0.85, -0.15, if i % 2 == 0 then C.Red else C.Blue)
 		end
 	end,
-	furn_wall_window = function(b, d)
+	furn_wall_window = function(b: B, d: D)
 		local sky = b.Box(4.4, 4, 0.1, 0, 0.6, 0.1, d.Color, M.Neon)
 		b.Ball(1.6, 0.6, 0.1, -0.9, 3.2, 0.04, C.White, M.Neon)
 		b.Box(4.4, 0.9, 0.1, 0, 0.6, 0.05, C.Green, M.Neon)
@@ -59,7 +59,7 @@ return {
 		b.Box(4.2, 0.2, 0.3, 0, 2.5, 0.05, C.White, M.Wood)
 		b.Light(sky, 14, 0.7, Color3.fromRGB(220, 238, 255))
 	end,
-	furn_wall_lamp = function(b, d)
+	furn_wall_lamp = function(b: B, d: D)
 		b.Box(0.7, 1.4, 0.2, 0, 0.3, 0.65, C.Gold, M.Metal)
 		b.Box(0.2, 0.2, 0.8, 0, 0.8, 0.2, C.Gold, M.Metal)
 		b.Cyl(0.5, 0.2, 0, 0.9, 0, C.Gold, M.Metal)
@@ -67,7 +67,7 @@ return {
 		b.Cyl(1.45, 0.1, 0, 2.38, 0, C.Gold, M.Metal)
 		b.Light(shade, 18, 1, d.Color)
 	end,
-	furn_wall_garland = function(b, d)
+	furn_wall_garland = function(b: B, d: D)
 		local colors = { d.Color, C.Yellow, C.Blue, C.Green, C.Pink, C.Purple, C.Red }
 		for i = -3, 3 do
 			local y = 1.45 - (9 - i * i) * 0.07
@@ -78,7 +78,7 @@ return {
 		b.Ball(0.3, 0.3, 0.3, -3.3, 1.6, 0.05, C.Gold, M.Metal)
 		b.Ball(0.3, 0.3, 0.3, 3.3, 1.6, 0.05, C.Gold, M.Metal)
 	end,
-	furn_wall_mirror = function(b, d)
+	furn_wall_mirror = function(b: B, d: D)
 		b.Box(3, 5, 0.3, 0, 0, 0.1, d.Color, M.Wood)
 		local glass = b.Box(2.5, 4.5, 0.08, 0, 0.25, -0.08, Color3.fromRGB(214, 232, 244), M.Glass)
 		glass.Reflectance = 0.35
@@ -90,7 +90,7 @@ return {
 			end
 		end
 	end,
-	furn_wall_neon = function(b, d)
+	furn_wall_neon = function(b: B, d: D)
 		b.Box(4, 4, 0.2, 0, 0, 0.15, C.Black)
 		local pad = b.Ball(1.8, 1.4, 0.25, 0, 0.6, 0, d.Color, M.Neon)
 		b.Ball(0.65, 0.9, 0.25, -1.3, 1.7, 0, d.Color, M.Neon)

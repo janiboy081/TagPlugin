@@ -25,11 +25,7 @@ function GiftService.Open(player: Player, giftId: string): (boolean, any)
 	for _, entry in loot do
 		if entry.Id == pick then
 			DataService.AddStat(player, "GiftsOpened", 1)
-			return true,
-				{
-					Rewards = RewardService.Grant(player, entry.Reward, "gift"),
-					Chance = entry.Weight / Weighted.Total(loot :: any),
-				}
+			return true, RewardService.Grant(player, entry.Reward, "gift")
 		end
 	end
 	error("unreachable")

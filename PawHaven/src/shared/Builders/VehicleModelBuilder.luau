@@ -44,12 +44,10 @@ function VehicleModelBuilder.Paint(model: Model, color: Color3)
 	end
 end
 
--- Physical version for the world; still anchored through the chassis.
-function VehicleModelBuilder.BuildPhysical(vehicleId: string, color: Color3?, at: CFrame): Model
-	local model = VehicleModelBuilder.Build(vehicleId, color)
+-- Turns a built model into a physical assembly at `at`; still anchored through the chassis.
+function VehicleModelBuilder.MakePhysical(model: Model, at: CFrame)
 	model:PivotTo(at)
 	Rig.Assemble(model)
-	return model
 end
 
 return VehicleModelBuilder

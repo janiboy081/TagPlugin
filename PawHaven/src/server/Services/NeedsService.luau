@@ -440,7 +440,7 @@ function NeedsService.Init()
 		end
 	end)
 
-	Net.OnFunction("Need_UseItem", function(player, itemId)
+	Net.OnFunction("Need_UseItem", function(player, itemId): (boolean, any)
 		local item = Items[itemId]
 		local needId = item and item.Restores
 		local data = DataService.Get(player)
@@ -476,7 +476,7 @@ function NeedsService.Start()
 		while true do
 			local dt = math.min(task.wait(TICK), 3)
 			for _, player in Players:GetPlayers() do
-				local ok, err = xpcall(NeedsService._update, debug.traceback, player, dt)
+				local ok, err = pcall(NeedsService._update, player, dt)
 				if not ok then
 					warn("[Needs]", err)
 				end

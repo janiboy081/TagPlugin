@@ -72,6 +72,9 @@ local function pair(Sim)
 	local Inventory = sim:Require("Services.InventoryService")
 	Inventory.Add(anna, "toy_ball", 5)
 	Inventory.Add(ben, "food_cake", 3)
+	for _, player in { anna, ben } do -- so that a crash falls back to these goods
+		assert(sim:Await(sim:Require("Services.DataService").SaveNow, player))
+	end
 	return sim, anna, ben, uids
 end
 
@@ -680,7 +683,7 @@ return {
 
 	["store outage at any moment of the commit: both or nobody"] = function(Sim)
 		local results = {}
-		for _, case in { { 0, 1.5 }, { 0, 12 }, { 0.06, 12 }, { 0.11, 1.5 }, { 0.11, 12 }, { 0.11, 60 }, { 0.16, 12 }, { 0.3, 12 } } do
+		for _, case in { { 0, 1.5 }, { 0, 12 }, { 0.07, 1.5 }, { 0.07, 60 }, { 0.12, 12 }, { 0.16, 12 }, { 0.3, 12 } } do
 			local from, length = case[1], case[2]
 			local label = `outage at {from}s for {length}s`
 			local sim, anna, ben, uids = pair(Sim)
@@ -705,7 +708,7 @@ return {
 			sim:AssertClean(STORE_WARNINGS)
 		end
 		assert(results["outage at 0s for 12s"] == "original", "failed save must roll back")
-		assert(results["outage at 0.11s for 60s"] == "swapped", "in-doubt trade must be finished")
+		assert(results["outage at 0.07s for 60s"] == "swapped", "in-doubt trade must be finished")
 	end,
 
 	["leaving at any moment of the commit: both or nobody"] = function(Sim)
@@ -743,7 +746,7 @@ return {
 		local before = liveDatas(sim, { anna, ben })
 		standardOffer(sim, anna, ben, uids)
 		fireLastConfirm(sim, anna, ben)
-		sim:Advance(0.11, 0.01)
+		sim:Advance(0.07, 0.01)
 		sim.StoreFail = true
 		sim:Advance(10)
 		sim:RemovePlayer(anna)
@@ -783,7 +786,7 @@ return {
 		local sim, anna, ben, uids = pair(Sim)
 		standardOffer(sim, anna, ben, uids)
 		fireLastConfirm(sim, anna, ben)
-		sim:Advance(0.11, 0.01)
+		sim:Advance(0.07, 0.01)
 		local data = deepCopy(sim.StoreData)
 		local sim2 = newSim(Sim, data)
 		local commit = sim2:Require("Trade.TradeLedger")
@@ -817,6 +820,118 @@ return {
 		assertSame(before, liveDatas(sim, { anna, ben }), "error")
 		assert(stage(sim, anna) == "Negotiating")
 		sim:AssertClean({ "[Trade] taking the goods failed" })
+	end,
+
+	-- Interface -----------------------------------------------------------------------------------
+
+	["interface: request, offer, accept, confirm, report and history by clicking"] = function(Sim)
+		local sim, anna, ben, uids = pair(Sim)
+		dataOf(sim, anna).Pets[uids.Kitten].Favorite = true
+		local clientA, clientB = sim:StartClient(anna), sim:StartClient(ben)
+		local menuA, menuB = clientA.Require("MenuController"), clientB.Require("MenuController")
+		local function gui(player, ...)
+			local node = player.PlayerGui
+			for _, name in { ... } do
+				node = assert(node:FindFirstChild(name, true), `{player.Name}: no {name}`)
+			end
+			return node
+		end
+		local function press(button)
+			button.Activated:Fire()
+			sim:Advance(0.4)
+		end
+
+		menuB.Open("TradeHistory") -- the request must reach a player who is in another menu
+		menuA.Open("Trade")
+		sim:Advance(1)
+		sim:Click(anna, "Anfragen", gui(anna, "Menu_Trade", "Player_" .. BEN))
+		assert(gui(anna, "Player_" .. BEN):FindFirstChildOfClass("TextButton").Text:find("Gefragt"))
+		sim:Click(ben, "Annehmen", gui(ben, "TradeRequest"))
+		sim:Advance(0.5)
+		assert(menuA.Current() == "Trade" and menuB.Current() == "Trade", "window did not open")
+		assert(not ben.PlayerGui:FindFirstChild("TradeRequest"), "popup left")
+
+		local picker = gui(anna, "Picker")
+		assert(not picker:FindFirstChild("Tile_" .. uids.Kitten, true), "favourite offered")
+		press(gui(anna, "Picker", "Tile_" .. uids.Puppy))
+		assert(gui(anna, "MyOffer", "Tile_" .. uids.Puppy) and gui(ben, "PartnerOffer", "Tile_" .. uids.Puppy))
+		assert(not picker:FindFirstChild("Tile_" .. uids.Puppy, true), "offered pet still in the picker")
+		assert(gui(anna, "Accept"):GetAttribute("Disabled"), "no lock after a change")
+		sim:Click(anna, "🧸", picker)
+		press(gui(anna, "Picker", "Tile_toy_ball"))
+		sim:Click(anna, "+1", gui(anna, "Details"))
+		sim:Click(anna, "Anbieten", gui(anna, "Details"))
+		sim:Advance(0.3)
+		local offer = call(sim, anna, "Trade_Get").You.Offer
+		assert(#offer == 2 and offer[2].Count == 2, "amount")
+		-- change the amount and take it out again
+		press(gui(anna, "MyOffer", "Tile_toy_ball"))
+		sim:Click(anna, "Herausnehmen", gui(anna, "Details"))
+		sim:Advance(0.3)
+		assert(#call(sim, anna, "Trade_Get").You.Offer == 1)
+		assert(gui(ben, "Banner").Text:find("entfernt"), "partner not warned")
+		-- details of the partner's pet
+		press(gui(ben, "PartnerOffer", "Tile_" .. uids.Puppy))
+		assert(gui(ben, "Details", "Facts").Text:find("Welpe"))
+		sim:Click(ben, "✕", gui(ben, "Details"))
+		press(gui(ben, "Picker", "Tile_" .. uids.Bunny))
+
+		-- closing the window keeps the trade alive
+		menuB.Close()
+		assert(gui(ben, "Resume").Visible)
+		press(gui(ben, "Resume"))
+		assert(menuB.Current() == "Trade" and not gui(ben, "Resume").Visible)
+
+		sim:Advance(3.5)
+		press(gui(anna, "Accept"))
+		assert(gui(ben, "PartnerOffer", "Status").Text:find("Angenommen"))
+		press(gui(ben, "Accept"))
+		assert(gui(anna, "Give", "Tile_" .. uids.Puppy) and gui(anna, "Get", "Tile_" .. uids.Bunny))
+		assert(gui(anna, "Confirm"):GetAttribute("Disabled"), "no countdown")
+		sim:Advance(5.5)
+		press(gui(anna, "Confirm"))
+		press(gui(ben, "Confirm"))
+		sim:Advance(1)
+		assert(dataOf(sim, anna).Pets[uids.Bunny] and dataOf(sim, ben).Pets[uids.Puppy], "not traded")
+		assert(gui(anna, "Received", "Tile_" .. uids.Bunny), "no report")
+		sim:Click(anna, "Verlauf", gui(anna, "Menu_Trade"))
+		assert(menuA.Current() == "TradeHistory")
+		assert(gui(anna, "Detail", "Received", "Tile_bunny") and gui(anna, "Detail", "Given", "Tile_puppy"))
+		sim:Click(ben, "Super!")
+		assert(menuB.Current() == nil)
+		menuB.Open("Trade")
+		sim:Advance(0.5)
+		assert(gui(ben, "PlayerList"), "report shown twice")
+		menuB.Close()
+		sim:AssertClean()
+	end,
+
+	["interface: decline, cancel, empty states"] = function(Sim)
+		local sim, anna, ben = pair(Sim)
+		local client = sim:StartClient(anna)
+		local menu = client.Require("MenuController")
+		menu.Open("TradeHistory")
+		assert(anna.PlayerGui:FindFirstChild("Menu_TradeHistory"):FindFirstChild("Empty", true).Visible)
+		call(sim, ben, "Trade_Request", ANNA)
+		sim:Click(anna, "Ablehnen")
+		assert(not anna.PlayerGui:FindFirstChild("TradeRequest"))
+		sim:Advance(16)
+		call(sim, ben, "Trade_Request", ANNA)
+		assert(anna.PlayerGui:FindFirstChild("TradeRequest"))
+		sim:Advance(22)
+		assert(not anna.PlayerGui:FindFirstChild("TradeRequest"), "expired popup left")
+		startTrade(sim, anna, ben)
+		sim:Advance(0.5)
+		for _, tab in { "🥚", "🧸", "🛋️", "🐾 Tiere", "Alle" } do
+			sim:Click(anna, tab, anna.PlayerGui:FindFirstChild("Picker", true))
+		end
+		sim:Click(anna, "Handel abbrechen")
+		sim:Advance(0.5)
+		assert(stage(sim, ben) == nil and anna.PlayerGui:FindFirstChild("PlayerList", true))
+		sim:RemovePlayer(ben)
+		sim:Advance(3)
+		assert(anna.PlayerGui:FindFirstChild("Menu_Trade"):FindFirstChild("Empty", true).Visible, "no empty state")
+		sim:AssertClean()
 	end,
 
 	-- Rules ---------------------------------------------------------------------------------------

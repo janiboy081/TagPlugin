@@ -32,6 +32,7 @@ type Board = {
 local FIRST_REFRESH = 10
 local REFRESH_INTERVAL = 180
 local STATS_INTERVAL = 2
+local LOG_INTERVAL = 1800
 local ROWS = 10
 local FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
 local WOOD = Color3.fromRGB(150, 104, 72)
@@ -137,6 +138,7 @@ end
 
 -- Rankings -----------------------------------------------------------------------------------------
 
+local lastLog = -math.huge
 local names: { [number]: string } = {}
 
 -- Yields for unknown ids.
@@ -224,7 +226,11 @@ local function refreshBoard(b: Board)
 	if ok then
 		show(b, result)
 	else
-		print(`[Leaderboard] {b.Id} not updated: {result}`)
+		-- expected without API access in Studio and during outages: one line per half hour is enough
+		if os.clock() - lastLog > LOG_INTERVAL then
+			lastLog = os.clock()
+			print("[Leaderboard] global ranking unavailable, showing this server:", result)
+		end
 		show(b, localRanking(b))
 	end
 end

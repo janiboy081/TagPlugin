@@ -61,8 +61,6 @@ local function bird(look: { [string]: any }): any
 	return out
 end
 
-local SMALL_NOSE = v3(0.3, 0.22, 0.2)
-
 -- STARTER -----------------------------------------------------------------------------------------
 
 PetLooks.puppy = quad({
@@ -194,7 +192,7 @@ PetLooks.starlight_pony = quad({
 	Scale = 1.12, Neon = rgb(0x7DB8FF), Aura = "Stars", Colors = colors({ Body = 0x4C4A9C, Belly = 0x7A78CF, Accent = 0xBFE4FF, Star = 0xFFF2A8, Hoof = 0xE6EEFF }),
 	Body = v3(1.5, 1.45, 2.1), Head = v3(1.5, 1.55, 1.45), HeadUp = 0.98, HeadForward = 0.5, Neck = 0.84,
 	Legs = { Length = 1.08, Width = 0.42, Paw = "Hoof", Glow = true },
-	Face = { Muzzle = v3(0.92, 0.74, 0.82), MuzzleY = -0.36, Nose = v3(0.36, 0.12, 0.12), EyeSize = 0.31, EyeX = 0.55, White = true },
+	Face = { Muzzle = v3(0.92, 0.74, 0.82), MuzzleY = -0.36, Nose = v3(0.36, 0.12, 0.12), EyeSize = 0.31, EyeX = 0.55, EyeColor = "Star" },
 	Ears = { Type = "Point", Size = v3(0.36, 0.66, 0.24), Inner = "Accent" },
 	Tail = { Type = "Hair", Size = v3(0.62, 0.62, 1.8), Color = "Accent", Tip = "Star", Glow = true },
 	Extras = {
@@ -460,7 +458,7 @@ PetLooks.peacock = bird({
 	Body = v3(1.4, 1.4, 1.8), Head = v3(1.2, 1.15, 1.15), NeckLength = 0.72, Neck = 0.62, LegLength = 0.5,
 	Face = { Beak = v3(0.28, 0.26, 0.46), EyeSize = 0.31, EyeX = 0.55, White = true },
 	Wings = { Type = "Fold", Size = v3(0.28, 0.85, 1.3), Color = "Wing" },
-	Tail = { Type = "Fan", Size = v3(0.72, 2.5, 0.16), Color = "Accent", Tip = "Spot", Rings = 7, Angle = 176, Glow = true },
+	Tail = { Type = "Fan", Size = v3(0.95, 2.5, 0.16), Color = "Accent", Tip = "Spot", Rings = 5, Angle = 170, Glow = true },
 	Extras = { extra("Head", v3(0, 1.4, 0.1), v3(0.09, 0.55, 0.09), "Accent"), extra("Head", v3(0, 1.86, 0.1), v3(0.24, 0.24, 0.24), "Spot", { Glow = true }), extra("Head", v3(0.3, 1.3, 0.1), v3(0.2, 0.2, 0.2), "Spot", { Pair = true, Glow = true }) },
 })
 PetLooks.corgi_knight = quad({

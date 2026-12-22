@@ -2,13 +2,13 @@
 -- Furniture recipes: { [furnitureId] = function(b: Kit.Builder, d: Furniture) }. See Kit for the coordinates.
 -- Everything must stay inside d.Size and below 20 parts (checked by tests/housing.spec.luau).
 local Kit = require(script.Parent.Kit)
-local C, Darker, Lighter = Kit.C, Kit.Darker, Kit.Lighter
+local C, Darker = Kit.C, Kit.Darker
 local M = Enum.Material
 type B = Kit.Builder
 type D = { Color: Color3 }
 
 return {
-	furn_toy_chest = function(b, d)
+	furn_toy_chest = function(b: B, d: D)
 		b.Box(4, 1.9, 2.4, 0, 0, 0, d.Color, M.Wood)
 		b.Box(4, 0.25, 0.1, 0, 1.6, -1.2, C.Yellow)
 		b.Box(4, 1.1, 0.25, 0, 1.9, 1.1, Darker(d.Color, 0.12), M.Wood)
@@ -20,7 +20,7 @@ return {
 		b.Box(0.8, 0.8, 0.8, 1.2, 1.6, 0, C.Green, nil, 0, 25)
 		b.Cyl(0.2, 1.2, 1.7, 1.7, 0.6, C.Purple)
 	end,
-	furn_train = function(b, d)
+	furn_train = function(b: B, d: D)
 		b.Cyl(6, 0.15, 0, 0, 0, C.Leaf, M.Grass)
 		b.Cyl(5.6, 0.12, 0, 0.08, 0, C.Stone)
 		b.Cyl(4.4, 0.14, 0, 0.09, 0, C.Leaf, M.Grass)
@@ -36,7 +36,7 @@ return {
 		b.Cyl(0.2, 0.4, 0.9, 0.2, 0.3, C.DarkWood)
 		b.Ball(0.9, 0.9, 0.9, 0.9, 0.55, 0.3, C.DarkLeaf, M.Grass)
 	end,
-	furn_tent = function(b, d)
+	furn_tent = function(b: B, d: D)
 		b.Cyl(5.6, 0.12, 0, 0, 0, C.Cream, M.Fabric)
 		for i = 0, 3 do
 			local a = math.rad(45 + i * 90)
@@ -54,7 +54,7 @@ return {
 		end
 		b.Ball(2.6, 0.7, 1.4, 0, 0.1, 0.8, C.Red, M.Fabric)
 	end,
-	furn_trampoline = function(b, d)
+	furn_trampoline = function(b: B, d: D)
 		for i = 0, 5 do
 			local a = i / 6 * math.pi * 2
 			b.Cyl(0.3, 1.6, math.cos(a) * 3, 0, math.sin(a) * 3, C.Metal, M.Metal)
@@ -66,7 +66,7 @@ return {
 		b.Box(0.2, 1.4, 0.2, 1.4, 1.5, 3.1, C.Metal, M.Metal)
 		b.Roll(0.3, 3.2, 0, 2.7, 3.1, C.Red)
 	end,
-	furn_ball_pit = function(b, d)
+	furn_ball_pit = function(b: B, d: D)
 		b.Box(7, 0.4, 7, 0, 0, 0, C.Blue)
 		b.Box(7, 2, 0.8, 0, 0.4, 3.1, d.Color, M.Fabric)
 		b.Box(7, 1.4, 0.8, 0, 0.4, -3.1, d.Color, M.Fabric)
@@ -80,7 +80,7 @@ return {
 			ball.CanCollide = false
 		end
 	end,
-	furn_slide = function(b, d)
+	furn_slide = function(b: B, d: D)
 		-- ladder at the back (+Z), slide runs to the front
 		for _, x in { -1.5, 1.5 } do
 			b.Box(0.3, 7, 0.3, x, 0, 4.2, C.Red)
@@ -96,7 +96,7 @@ return {
 		b.Box(0.25, 0.8, 6.6, 1.4, 2.4, -0.75, C.Orange, nil, 40)
 		b.Box(2.6, 0.25, 1.4, 0, 0.35, -3.75, d.Color)
 	end,
-	furn_arcade = function(b, d)
+	furn_arcade = function(b: B, d: D)
 		b.Box(2.8, 2.8, 2.6, 0, 0, 0.1, d.Color)
 		b.Box(2.8, 4, 1.4, 0, 2.8, 0.7, d.Color)
 		b.Box(0.2, 7, 2.9, -1.4, 0, 0, Darker(d.Color))

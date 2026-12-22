@@ -17,6 +17,8 @@ export type Furniture = {
 
 local Furniture: { [string]: Furniture } = {}
 
+type Opts = { Need: string?, Gems: boolean? }
+
 local function group(name: string, surface: string)
 	return function(
 		id: string,
@@ -26,7 +28,7 @@ local function group(name: string, surface: string)
 		size: { number },
 		color: { number },
 		description: string,
-		opts: { Need: string?, Gems: boolean? }?
+		opts: Opts?
 	)
 		assert(Furniture[id] == nil, "duplicate furniture " .. id)
 		Furniture[id] = {
@@ -44,8 +46,11 @@ local function group(name: string, surface: string)
 	end
 end
 
-local SLEEP, SHOWER, HUNGRY, THIRSTY, PLAY =
-	{ Need = "sleep" }, { Need = "shower" }, { Need = "hungry" }, { Need = "thirsty" }, { Need = "play" }
+local SLEEP: Opts = { Need = "sleep" }
+local SHOWER: Opts = { Need = "shower" }
+local HUNGRY: Opts = { Need = "hungry" }
+local THIRSTY: Opts = { Need = "thirsty" }
+local PLAY: Opts = { Need = "play" }
 
 local bed = group("Schlafen", "Floor")
 bed("furn_bed_basic", "Einfaches Bett", "Common", 120, { 5, 3, 8 }, { 120, 170, 240 }, "Bequem genug für süße Träume.", SLEEP)
