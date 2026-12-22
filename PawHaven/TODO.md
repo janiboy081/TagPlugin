@@ -38,6 +38,13 @@
 - [ ] Noppen: Sind sie auf Wiese, Bäumen und Häusern zu sehen (`Config/Studs.luau`, Style "Surface")? Wenn nicht, Style auf "Model" stellen
 - [ ] Block-Gelände: Bildrate auf einem Handy in Park und Wald messen (bis zu 20.000 Teile auf der Karte); wenn es ruckelt, `TREES` in `World/Nature.luau` oder `StreamingTargetRadius` senken
 
+## Handy-Ansicht in Studio prüfen (Geräte-Emulator und echtes Handy)
+- [ ] Fenster nutzen die ganze Höhe, liegen neben den Roblox-Knöpfen und nicht unter einer Kerbe (`MenuController._fit`)
+- [ ] Bei offenem Fenster verschwinden die übrigen Knöpfe und kommen beim Schließen zurück
+- [ ] Unsichtbare Tippfläche um das rote Kreuz, die Reiter und die Bedürfnisse (`UIKit.TouchArea`)
+- [ ] „Grafik automatisch“: schaltet unter 25 Bildern pro Sekunde nach etwa 25 Sekunden um; Schwelle in `DetailController`
+- [ ] Streaming mit Radius 384: tauchen Häuser oder der Höhlenberg beim Fahren störend spät auf? Speicher im Auge behalten (F9)
+
 ## Neue Oberfläche in Studio prüfen
 - [ ] Schnellleiste: Tasten 1–5, B für den Rucksack; stört die Roblox-Standardleiste nicht
 - [ ] Handy: Leiste und Knopfspalte liegen frei von Daumenstick und Sprungtaste, Rucksackfenster passt

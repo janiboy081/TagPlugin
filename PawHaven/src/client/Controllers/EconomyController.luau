@@ -40,7 +40,7 @@ function EconomyController.HeaderBalance(content: Frame, maid: Maid.Maid)
 		Name = "Balance",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -52, 0, -48),
+		Position = UDim2.new(1, -52, 0, -56),
 		Size = UDim2.fromOffset(360, 36),
 		Parent = content,
 	}, {

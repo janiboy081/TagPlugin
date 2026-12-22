@@ -65,7 +65,9 @@ function Ground.Build(map: Kit.Kit)
 	end
 
 	-- Land is made of studded blocks. The meadow leaves a square hole for the pond of the park.
-	local land = map:Sub("Land")
+	local land = map:Sub("Land");
+	-- always loaded: hills on the horizon and solid ground everywhere, however far the rest is streamed
+	(land.Parent :: Model).ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	local meadowEnd = 403
 	local pond = WorldLayout.Pond
 	local p, r = pond.Center, pond.Hole / 2

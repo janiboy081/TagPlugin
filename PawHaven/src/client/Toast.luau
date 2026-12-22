@@ -28,7 +28,7 @@ local function getHolder(): Frame
 	local frame = UIKit.New("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 118),
+		Position = UDim2.new(0.5, 0, 0, if UIKit.IsPhone() then 130 else 118),
 		Size = UDim2.fromOffset(460, 300),
 		Parent = root,
 	}, { UIKit.List({ HorizontalAlignment = Enum.HorizontalAlignment.Center }) }) :: Frame

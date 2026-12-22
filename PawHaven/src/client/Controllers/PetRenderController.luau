@@ -16,6 +16,7 @@ local Eggs = require(Shared.Config.Eggs)
 local PetLooks = require(Shared.Config.PetLooks)
 local Pets = require(Shared.Config.Pets)
 local ClientData = require(script.Parent.Parent.ClientData)
+local DetailController = require(script.Parent.DetailController)
 local Animator = require(script.Parent.Parent.PetRender.Animator)
 local Effects = require(script.Parent.Parent.PetRender.Effects)
 local Flight = require(script.Parent.Parent.PetRender.Flight)
@@ -573,7 +574,7 @@ end
 
 local function applySettings()
 	local settings: any = ClientData.Get().Settings or {}
-	lowDetail = settings.LowDetail == true
+	lowDetail = DetailController.IsLow()
 	showOthers = settings.ShowOtherPets ~= false
 	for _, pet in pets do
 		if pet.SetAura then
@@ -650,6 +651,7 @@ function PetRenderController.Start()
 	end
 
 	ClientData.OnChanged("Settings", applySettings)
+	DetailController.Changed:Connect(applySettings)
 	applySettings()
 	RunService.RenderStepped:Connect(step)
 	task.spawn(function()

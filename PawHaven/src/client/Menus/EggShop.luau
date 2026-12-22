@@ -255,6 +255,7 @@ local function open(content: Frame, maid: any, args: any?)
 	if type(args) == "table" and Eggs[args.Egg] then
 		selected = args.Egg
 	end
+	EconomyController.HeaderBalance(content, maid)
 	local side = UIKit.Panel({ Name = "Side", Position = UDim2.fromOffset(WIDTH - SIDE, 0), Size = UDim2.fromOffset(SIDE, HEIGHT), Parent = content })
 	local cards: { [string]: { Card: TextButton, Owned: TextLabel } } = {}
 

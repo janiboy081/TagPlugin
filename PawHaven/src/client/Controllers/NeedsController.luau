@@ -31,6 +31,7 @@ type Group = { Frame: Frame, Bubbles: { [string]: Bubble }, Look: string }
 
 local PLAYER = "player"
 local BUBBLE = 42
+local PHONE_SCALE = 1.2
 local POPUP_SECONDS = 12
 local MAX_ITEM_BUTTONS = 3
 -- Where to go when no station is known on this client (streaming only loads the surroundings).
@@ -162,7 +163,7 @@ local function openPopup(ownerKey: string, needId: string)
 	local card = UIKit.Panel({
 		Name = "NeedHint",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 112),
+		Position = UDim2.new(0.5, 0, 0, if UIKit.IsPhone() then 124 else 112),
 		Size = UDim2.fromOffset(440, height),
 		Stroke = need.Color,
 		Parent = rootFrame,
@@ -284,16 +285,21 @@ local function createBubble(group: Group, ownerKey: string, needId: string, prog
 		Visible = Settings.Read(ClientData.Get().Settings, "NeedRewards"), Parent = button,
 	})
 	UIKit.Corner(Theme.Corner.Pill).Parent = reward
-	UIKit.Interactive(button)
+	local area = if UIKit.IsTouch() then UIKit.TouchArea(button, 2, 10, 2, 12) else nil
+	UIKit.Interactive(button, area)
 	local scale = button:FindFirstChild("PressScale") :: UIScale
 	scale.Scale = 0.2
 	UIKit.Tween(scale, Theme.Tween.Bounce, { Scale = 1 })
 	local bubble: Bubble = { Button = button, Icon = icon, Fill = fill, Celebrating = false, Progress = progress }
-	button.Activated:Connect(function()
+	local function click()
 		if not bubble.Celebrating then
 			onBubble(ownerKey, needId)
 		end
-	end)
+	end
+	button.Activated:Connect(click)
+	if area then
+		area.Activated:Connect(click)
+	end
 	return bubble
 end
 
@@ -466,6 +472,7 @@ end
 function NeedsController.Start()
 	local _, root = UIKit.Screen("Needs", Theme.Layer.Hud)
 	rootFrame = root
+	local phone = UIKit.IsPhone()
 	row = UIKit.New("Frame", {
 		Name = "Row",
 		BackgroundTransparency = 1,
@@ -478,6 +485,7 @@ function NeedsController.Start()
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		}),
+		UIKit.New("UIScale", { Scale = if phone then PHONE_SCALE else 1 }),
 	})
 	guidePill = UIKit.Button({
 		Name = "Guide",
@@ -486,7 +494,7 @@ function NeedsController.Start()
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 72),
+		Position = UDim2.new(0.5, 0, 0, if phone then 84 else 72),
 		Size = UDim2.fromOffset(330, 40),
 		Visible = false,
 		Parent = root,
@@ -506,6 +514,9 @@ function NeedsController.Start()
 		NeedsController._scheduleSync()
 	end)
 	WaypointController.Changed:Connect(NeedsController._scheduleSync)
+	MenuController.Changed:Connect(function()
+		root.Visible = not MenuController.HidesHud()
+	end)
 	NeedsController._sync()
 end
 

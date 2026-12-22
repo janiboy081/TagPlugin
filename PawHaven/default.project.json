@@ -28,7 +28,8 @@
       "$properties": {
         "StreamingEnabled": true,
         "StreamingMinRadius": 128,
-        "StreamingTargetRadius": 512
+        "StreamingTargetRadius": 384,
+        "StreamOutBehavior": "Opportunistic"
       }
     },
     "Lighting": {

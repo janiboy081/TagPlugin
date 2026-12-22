@@ -93,7 +93,8 @@ local function layout(root, width, height)
 		local rects = {}
 		local children = {}
 		for _, c in parent:GetChildren() do
-			if c:IsA("GuiObject") and c.Visible then
+			-- the balance stands in the header above the content, see checkMenu
+			if c:IsA("GuiObject") and c.Visible and not (c.Name == "Balance" and parent == root) then
 				table.insert(children, c)
 			end
 		end
@@ -174,6 +175,15 @@ local function checkMenu(player, name)
 	local content = named(assert(gui(player, "Menu_" .. name), name .. " not open"), "Content")
 	local window = content.Parent
 	local problems = layout(content, window.Size.X.Offset - 40, window.Size.Y.Offset - 84)
+	local balance = content:FindFirstChild("Balance")
+	if balance then
+		local width, close = window.Size.X.Offset, window.Close
+		local top = content.Position.Y.Offset + balance.Position.Y.Offset
+		local right = content.Position.X.Offset + width - 40 + balance.Position.X.Offset
+		assert(top >= 0 and top + balance.Size.Y.Offset <= window.Header.Size.Y.Offset, "balance leaves the header")
+		assert(right <= width + close.Position.X.Offset - close.Size.X.Offset, "balance under the close button")
+		assert(right - balance.Size.X.Offset >= window.Title.Position.X.Offset + textWidth(window.Title), "balance covers the title")
+	end
 	assert(window.Size.X.Offset <= 1160 and window.Size.Y.Offset <= 660, "window too large")
 	assert(#problems == 0, name .. ":\n" .. table.concat(problems, "\n", 1, math.min(#problems, 25)))
 end

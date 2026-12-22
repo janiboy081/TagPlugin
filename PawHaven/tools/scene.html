@@ -10,7 +10,7 @@ canvas.world{position:absolute;inset:0}.n{position:absolute;flex:none}.in{positi
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
 <script type="module">
 import * as T from 'three';
-const q=new URLSearchParams(location.search),scene=q.get('scene'),withGui=q.get('gui')!=='0';
+const q=new URLSearchParams(location.search),scene=q.get('scene'),withGui=q.get('gui')!=='0',[VW,VH]=(q.get('view')||'1280x720').split('x').map(Number);document.body.style.width=VW+'px';document.body.style.height=VH+'px';
 const J=n=>fetch(n+'.json').then(r=>r.json()).then(fix);
 // Lua encodes empty lists as {}
 const fix=v=>{if(v&&typeof v==='object'){if(!Array.isArray(v)&&!Object.keys(v).length)return[];for(const k in v)v[k]=fix(v[k])}return v};
@@ -64,7 +64,7 @@ function avatar(cf,shirt,hair,run){const g=new T.Group(),M=c=>new T.MeshStandard
  g.matrixAutoUpdate=false;g.matrix=mat(cf);g.matrix.elements[13]-=0;return g}
 function light(s){s.add(new T.HemisphereLight('#dff1ff','#a9b98a',1.7));const d=new T.DirectionalLight('#fff1d6',2.7);s.add(d,d.target);return d}
 
-const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(2);R.setSize(1280,720);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.domElement.className='world';document.body.append(R.domElement);
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(2);R.setSize(VW,VH);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.domElement.className='world';document.body.append(R.domElement);
 await document.fonts.load('20px Title');await document.fonts.load('500 20px Body');await document.fonts.load('700 20px Body');
 const clip=scene.startsWith('clip'),gallery=clip||scene.startsWith('gallery'),none={parts:[],signs:[]};
 const [W,B,FL,D]=await Promise.all([gallery?none:J('world'),gallery?none:J('boards'),gallery?[]:J('fills'),J(scene)]);
@@ -75,7 +75,7 @@ S.add(terrain(FL),build(W.parts),signs(W.signs),build(B.parts),signs(B.signs));
 const A=D.actors;for(const k of['pets','vehicles','houses','show','rooms','knobs'])if(A?.[k])S.add(build(A[k].parts),signs(A[k].signs));
 if(!gallery)S.add(avatar(A.characters[0],'#ff7a59','#5b3a29',.45),avatar(A.characters[1],'#40b2bf','#e0a93b',0));
 if(gallery){S.background=new T.Color('#e9f3f7');S.fog=null}
-const cam=new T.PerspectiveCamera(+(q.get('fov')||60),1280/720,.5,2500);
+const cam=new T.PerspectiveCamera(+(q.get('fov')||60),VW/VH,.5,2500);
 const P=(q.get('cam')||'0,20,60').split(',').map(Number),L=(q.get('look')||'0,5,0').split(',').map(Number);
 if(q.get('lot')){const m=mat(D.lot);cam.position.set(...P).applyMatrix4(m);cam.lookAt(new T.Vector3(...L).applyMatrix4(m))}else{cam.position.set(...P);cam.lookAt(...L)}
 const d=light(S);if(gallery){const k=new T.DirectionalLight('#ffffff',1.6);k.position.set(10,14,-40);S.add(k)}const f=clip?new T.Vector3():new T.Vector3(A.characters[0][0],0,A.characters[0][2]);d.target.position.copy(f);d.position.copy(f).add(new T.Vector3(70,120,60));d.castShadow=true;d.shadow.mapSize.set(4096,4096);Object.assign(d.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:400});d.shadow.normalBias=.06;d.shadow.bias=-.0004;

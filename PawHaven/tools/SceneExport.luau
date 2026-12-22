@@ -1,6 +1,6 @@
 --[[
 	Exports a running game (town, pets, house, interface) from the simulator as JSON for tools/scene.html.
-	From PawHaven/: lune run tools/SceneExport.luau <folder>
+	From PawHaven/: lune run tools/SceneExport.luau <folder> [844x390]   (with a size: a phone with touch, add &view=844x390 to the query)
 	Then: copy scene.html into the folder, `npm i three@0.170 @fontsource/fredoka-one @fontsource/figtree` there,
 	and node tools/scene.js <folder> out.png 'scene=plaza&cam=-13,12,70&look=-1,5,24' (needs Playwright; also home, Inventory, EggShop, Housing, splash, start, loading)
 ]]
@@ -198,6 +198,16 @@ pet(friend, "starlight_pony", "Mega", MAX, true)
 sim.task.delay(1.2, function() -- StartClient runs for two seconds
 	save("start", { actors = { characters = { cframe(CF.new()), cframe(CF.new()) } }, gui = exportScreens(player) })
 end)
+local phoneX, phoneY = (process.args[2] or ""):match("^(%d+)x(%d+)$")
+if phoneX then
+	local camera = sim._create("Camera")
+	camera.Parent = sim.workspace
+	rawget(camera, "_raw").overrides = { ViewportSize = roblox.Vector2.new(tonumber(phoneX), tonumber(phoneY)) }
+	sim.workspace.CurrentCamera = camera
+	local input = rawget(sim._services.UserInputService, "_raw").overrides
+	rawget(sim._services.GuiService, "_raw").overrides.TopbarInset = roblox.Rect.new(164, 0, tonumber(phoneX), 58) -- menu, chat, voice
+	input.TouchEnabled, input.KeyboardEnabled, input.MouseEnabled = true, false, false
+end
 local client = sim:StartClient(player)
 -- first picture after joining (src/first), normally shown before the client starts
 sim.Methods.RemoveDefaultLoadingScreen = function() end

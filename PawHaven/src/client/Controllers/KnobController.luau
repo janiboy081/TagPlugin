@@ -9,8 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local StudConfig = require(ReplicatedStorage.Shared.Config.Studs)
-local Settings = require(ReplicatedStorage.Shared.Config.Settings)
-local ClientData = require(script.Parent.Parent.ClientData)
+local DetailController = require(script.Parent.DetailController)
 
 local TICK = 0.5
 local RANGE = 80
@@ -195,7 +194,7 @@ function KnobController.Start()
 	end
 	task.spawn(function()
 		while true do
-			enabled = not Settings.Read(ClientData.Get().Settings, "LowDetail")
+			enabled = not DetailController.IsLow()
 			KnobController._update()
 			task.wait(TICK)
 		end

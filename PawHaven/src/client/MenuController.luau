@@ -17,8 +17,11 @@
 	Bare = true:   no header; `content` is the whole window and the menu draws its own title and close button.
 	Bottom = fn:   the window stands at the bottom centre, fn() design pixels above the edge of the screen.
 	Backdrop = c:  fills the screen behind the window with this colour; the window itself becomes invisible.
+
+	Phones: windows are enlarged to the whole height of the screen and the other controls hide (HidesHud).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 
@@ -43,6 +46,7 @@ export type Menu = {
 local CLOSE_ACTION = "PawHavenCloseMenu"
 
 local HEADER = 62 -- height of the coloured strip
+local MAX_PHONE_SCALE = 1.35
 
 local MenuController = {}
 MenuController.Changed = Signal.new() -- (openMenuName?)
@@ -57,6 +61,43 @@ end
 
 function MenuController.Current(): string?
 	return current and current.Name
+end
+
+-- True while a window covers the screen of a phone; controls at the edges would only be in the way.
+function MenuController.HidesHud(): boolean
+	return current ~= nil and UIKit.IsPhone()
+end
+
+-- Pixels below the Roblox buttons and between the notches of a phone. The HUD fills exactly this area.
+local function safeArea(topBar: Vector2): Vector2
+	local hud = Players.LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild("Hud") :: ScreenGui?
+	if hud and hud.AbsoluteSize.X > 0 then
+		return hud.AbsoluteSize
+	end
+	local camera = workspace.CurrentCamera
+	return (if camera then camera.ViewportSize else Vector2.new(1280, 720)) - topBar
+end
+
+--[[
+	Scale of a window and the position of its centre relative to the middle of the area below the Roblox buttons, both
+	in design pixels. screen: that area, bar: height of the strip with the Roblox buttons, barLeft: where they end.
+]]
+function MenuController._fit(size: Vector2, bottom: number, screen: Vector2, phone: boolean, bar: number, barLeft: number): (number, Vector2)
+	local below = math.min((screen.X - 24) / size.X, (screen.Y - bottom - 16) / size.Y)
+	if not phone then
+		return math.min(1, below), Vector2.zero
+	end
+	below = math.min(MAX_PHONE_SCALE, below)
+	if bottom > 0 then
+		return below, Vector2.zero
+	end
+	-- beside the Roblox buttons the window may use the strip as well
+	local full = math.min(MAX_PHONE_SCALE, (screen.X - barLeft - 24) / size.X, (screen.Y + bar - 16) / size.Y)
+	if full <= below then
+		return below, Vector2.zero
+	end
+	local left = math.max((screen.X - size.X * full) / 2, barLeft + 12)
+	return full, Vector2.new(left + size.X * full / 2 - screen.X / 2, -bar / 2)
 end
 
 function MenuController.Close()
@@ -111,6 +152,11 @@ function MenuController.Open(name: string, args: any?)
 			Name = "Backdrop", Active = true, BackgroundColor3 = menu.Backdrop, BackgroundTransparency = 0.04,
 			Position = UDim2.fromScale(-0.5, -0.5), Size = UDim2.fromScale(2, 2), Parent = root,
 		})
+	elseif UIKit.IsPhone() and not menu.Bottom then
+		UIKit.New("Frame", {
+			Name = "Dim", BackgroundColor3 = Theme.Colors.Shade, BackgroundTransparency = 0.5,
+			Position = UDim2.fromScale(-0.5, -0.5), Size = UDim2.fromScale(2, 2), Parent = root,
+		})
 	end
 	local accent = Theme.Accents[name] or Theme.Colors.Secondary
 	local window = UIKit.Panel({
@@ -138,9 +184,9 @@ function MenuController.Open(name: string, args: any?)
 		UIKit.CloseButton({
 			Name = "Close",
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -14, 0, 11),
+			Position = UDim2.new(1, -14, 0, if UIKit.IsPhone() then 7 else 11),
 			ZIndex = 2,
-			Size = UDim2.fromOffset(44, 40),
+			Size = if UIKit.IsPhone() then UDim2.fromOffset(52, 47) else UDim2.fromOffset(44, 40),
 			Parent = window,
 			OnClick = MenuController.Close,
 		})
@@ -148,16 +194,16 @@ function MenuController.Open(name: string, args: any?)
 	local content = UIKit.New("Frame", {
 		Name = "Content",
 		BackgroundTransparency = 1,
-		Position = if menu.Bare then UDim2.new() else UDim2.fromOffset(20, 64),
+		Position = if menu.Bare then UDim2.new() else UDim2.fromOffset(20, 72),
 		Size = if menu.Bare then UDim2.fromScale(1, 1) else UDim2.new(1, -40, 1, -84),
 		Parent = window,
 	})
 	local scale = UIKit.New("UIScale", { Scale = 0.6, Parent = window })
-	-- phones have fewer design pixels in height: shrink the window until it fits
-	local camera = workspace.CurrentCamera
 	local topBar = GuiService:GetGuiInset()
-	local screen = ((if camera then camera.ViewportSize else Vector2.new(1280, 720)) - topBar) / UIKit.ScreenScale()
-	local fit = math.min(1, (screen.X - 24) / size.X, (screen.Y - bottom - 16) / size.Y)
+	local pixel = UIKit.ScreenScale()
+	local screen = safeArea(topBar) / pixel
+	local fit, shift = MenuController._fit(size, bottom, screen, UIKit.IsPhone(), topBar.Y / pixel, GuiService.TopbarInset.Min.X / pixel)
+	window.Position += UDim2.fromOffset(shift.X, shift.Y)
 	UIKit.Tween(scale, Theme.Tween.Bounce, { Scale = fit })
 
 	ContextActionService:BindAction(CLOSE_ACTION, function(_, state)

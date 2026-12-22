@@ -59,16 +59,22 @@ function TradeChat.Build(parent: Instance, props: { [string]: any }, onWish: () 
 	props.Name = "Chat"
 	props.Parent = parent
 	local panel = UIKit.Panel(props)
-	local list = UIKit.Scroll({ Name = "Log", Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -324, 1, -4), Parent = panel })
+	-- phone: two rows of tall buttons instead of three low ones
+	local columns, step = 2, 33
+	if UIKit.IsPhone() then
+		columns, step = 3, 50
+	end
+	local width = columns * 154 - 6
+	local list = UIKit.Scroll({ Name = "Log", Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -width - 22, 1, -4), Parent = panel })
 	UIKit.List({ Padding = UDim.new(0, 2) }).Parent = list
 	local empty = UIKit.Text({
 		Name = "Empty", Text = "Hier siehst du alles, was im Handel passiert.", TextColor3 = Theme.Colors.TextSoft, TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(20, 40), Size = UDim2.new(1, -364, 0, 50), Parent = panel,
+		Position = UDim2.fromOffset(20, 40), Size = UDim2.new(1, -width - 62, 0, 50), Parent = panel,
 	})
 	for i, phrase in TradeRules.Phrases do
 		UIKit.Button({
 			Name = "Say_" .. phrase.Id, Text = phrase.Text, TextSize = 13, TextWrapped = true, Color = Theme.Colors.SurfaceAlt, TextColor3 = Theme.Colors.Text,
-			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8 - (1 - (i - 1) % 2) * 154, 0, 7 + (i - 1) // 2 * 33), Size = UDim2.fromOffset(148, 29),
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8 - (columns - 1 - (i - 1) % columns) * 154, 0, 7 + (i - 1) // columns * step), Size = UDim2.fromOffset(148, step - 4),
 			Parent = panel, OnClick = function()
 				Toast.Call("Trade_Say", phrase.Id)
 			end,
@@ -76,7 +82,7 @@ function TradeChat.Build(parent: Instance, props: { [string]: any }, onWish: () 
 	end
 	UIKit.Button({
 		Name = "Wish", Text = "💭 Das hätte ich gern ...", TextSize = 15, Color = Theme.Colors.Gems, AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -8, 1, -7), Size = UDim2.fromOffset(302, 34), Parent = panel, OnClick = onWish,
+		Position = UDim2.new(1, -8, 1, -7), Size = UDim2.fromOffset(width, 34), Parent = panel, OnClick = onWish,
 	})
 
 	local seen = 0

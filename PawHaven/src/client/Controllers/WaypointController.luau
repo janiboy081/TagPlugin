@@ -81,7 +81,7 @@ local function buildPill(maid: Maid.Maid): TextLabel
 	local pill = UIKit.Panel({
 		Name = "Pill",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 62),
+		Position = UDim2.new(0.5, 0, 0, if UIKit.IsPhone() then 74 else 62),
 		Size = UDim2.fromOffset(330, 44),
 		Radius = Theme.Corner.Pill,
 		Stroke = COLOR,

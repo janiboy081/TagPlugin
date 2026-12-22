@@ -42,6 +42,6 @@ Inhalte erweitern: neue Einträge in `src/shared/Config` (`Pets` + `PetLooks`, `
 
 ## Tests
 
-`tools/check.sh` prüft alle Typen gegen die echte Roblox-API und führt die Tests aus (etwa eine halbe Minute). `tools/check.sh '<Typfilter>' trade` beschränkt den Lauf auf eine Spec. Benötigt werden `rojo`, `lune` und `luau-lsp` im PATH.
+`tools/check.sh` prüft alle Typen gegen die echte Roblox-API und führt die Tests aus (etwa eine halbe Minute). Bilder wie auf einem Handy: `tools/SceneExport.luau <Ordner> 844x390`. `tools/check.sh '<Typfilter>' trade` beschränkt den Lauf auf eine Spec. Benötigt werden `rojo`, `lune` und `luau-lsp` im PATH.
 
 Der Simulator führt den echten Server- und Client-Code mit virtueller Zeit aus. **Nicht** simuliert werden Physik, Rendering, Touch-Bedienung und das echte Roblox-Netzwerk. Dafür gibt es die Studio-Checkliste in `TODO.md`.

@@ -13,6 +13,7 @@ local Roles = require(ReplicatedStorage.Shared.Config.Roles)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Client = script.Parent.Parent
 local ClientData = require(Client.ClientData)
+local DetailController = require(Client.Controllers.DetailController)
 local MenuController = require(Client.MenuController)
 local PetRun = require(Client.Hud.PetRun)
 local Theme = require(Client.UI.Theme)
@@ -208,7 +209,7 @@ end
 function IntroController.Init()
 	localPlayer:SetAttribute("TitleScreen", true)
 	guarded(function()
-		title = Title.Build(not Settings.Read(ClientData.Get().Settings, "LowDetail"))
+		title = Title.Build(not DetailController.IsLow())
 	end)
 end
 

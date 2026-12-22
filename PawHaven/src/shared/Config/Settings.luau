@@ -34,6 +34,7 @@ Settings.Defs = {
 	Sfx = { Category = "General", Kind = "Number", Name = "Geräusche", Icon = "🔔", Hint = "Klicks, Belohnungen und Effekte", Default = 0.8 },
 	ShowOtherPets = { Category = "Graphics", Kind = "Boolean", Name = "Andere Tiere zeigen", Icon = "🐾", Hint = "Tiere anderer Spieler anzeigen", Default = true },
 	LowDetail = { Category = "Graphics", Kind = "Boolean", Name = "Einfache Grafik", Icon = "⚡", Hint = "Läuft flüssiger auf älteren Geräten", Default = false },
+	AutoDetail = { Category = "Graphics", Kind = "Boolean", Name = "Grafik automatisch", Icon = "📱", Hint = "Schaltet Effekte aus, wenn das Spiel ruckelt", Default = true },
 	NameTags = { Category = "Graphics", Kind = "Boolean", Name = "Namen anzeigen", Icon = "🏷️", Hint = "Name und Level über den Spielern", Default = true },
 	ItemTips = { Category = "Game", Kind = "Boolean", Name = "Info beim Zeigen", Icon = "💡", Hint = "Karte im Rucksack, wenn die Maus auf etwas zeigt", Default = true },
 	NeedRewards = { Category = "Game", Kind = "Boolean", Name = "Belohnung anzeigen", Icon = "💵", Hint = "Zeigt an den Bedürfnissen, was es dafür gibt", Default = true },

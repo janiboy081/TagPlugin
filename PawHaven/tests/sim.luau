@@ -156,9 +156,9 @@ function Sim:_runDue()
 	error("sim: scheduler did not settle (endless loop without waiting?)")
 end
 
--- Advances virtual time. Frame events (Heartbeat, ...) fire every `step` seconds (default 1/20).
+-- Advances virtual time. Frame events (Heartbeat, ...) fire every `step` seconds (default 1/30).
 function Sim:Advance(seconds, step)
-	step = step or 1 / 20
+	step = step or 1 / 30
 	local target = self.Time + seconds
 	self:_runDue()
 	while self.Time < target - 1e-9 do
@@ -880,7 +880,11 @@ function Sim:_buildInstances()
 				return Methods.GetMass(inst)
 			end
 		end
-		if key == "AbsoluteSize" then
+		if key == "AbsoluteSize" and inst:IsA("ScreenGui") then
+			local camera = self.workspace.CurrentCamera
+			local size = if camera then camera.ViewportSize else roblox.Vector2.new(1280, 720)
+			return if inst.IgnoreGuiInset then size else size - roblox.Vector2.new(0, 58)
+		elseif key == "AbsoluteSize" then
 			return roblox.Vector2.new(400, 300)
 		elseif key == "AbsolutePosition" or key == "CanvasPosition" or key == "AbsoluteContentSize" or key == "AbsoluteCanvasSize" or key == "AbsoluteWindowSize" then
 			return roblox.Vector2.new()

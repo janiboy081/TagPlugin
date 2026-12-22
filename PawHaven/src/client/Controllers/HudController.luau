@@ -4,13 +4,10 @@
 	Hidden while the LocalPlayer attribute "TitleScreen" is true; buttons and hotbar also while "Driving" or
 	"Decorating" is true, because those modes show their own controls there.
 ]]
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
-local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Client = script.Parent.Parent
 local Badges = require(Client.Hud.Badges)
 local ClientData = require(Client.ClientData)
@@ -53,15 +50,19 @@ function HudController.Start()
 	end)
 
 	local gui, root = UIKit.Screen("Hud", Theme.Layer.Hud)
-	Currency.Build(root)
+	local currency = Currency.Build(root)
 	local hotbar = Hotbar.Build(root)
 	local side, setBadge = SideBar.Build(root)
 
 	local function updateVisibility()
 		gui.Enabled = localPlayer:GetAttribute("TitleScreen") ~= true
-		hotbar.Visible = not busy()
-		side.Visible = not busy()
+		-- the backpack fills the slots, so it keeps the hotbar
+		local hidden = MenuController.HidesHud()
+		hotbar.Visible = not busy() and (not hidden or MenuController.Current() == "Backpack")
+		side.Visible = not busy() and not hidden
+		currency.Visible = not hidden
 	end
+	MenuController.Changed:Connect(updateVisibility)
 	for _, name in { "TitleScreen", "Driving", "Decorating" } do
 		localPlayer:GetAttributeChangedSignal(name):Connect(updateVisibility)
 	end
@@ -102,12 +103,6 @@ function HudController.Start()
 			Hotbar.Use(slot)
 		end
 	end)
-
-	local function applyDetail()
-		Lighting.GlobalShadows = not Settings.Read(ClientData.Get().Settings, "LowDetail")
-	end
-	applyDetail()
-	ClientData.OnChanged("Settings", applyDetail)
 end
 
 return HudController

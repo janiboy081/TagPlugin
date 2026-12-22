@@ -13,7 +13,7 @@ local UIKit = require(Client.UI.UIKit)
 local Widgets = require(Client.Hud.Widgets)
 
 local ORDER = {
-	"Music", "Sfx", "Role", "ItemTips", "NeedRewards", "JournalNews", "TradeRequests", "TradeSuggestions", "ShowOtherPets", "NameTags", "LowDetail",
+	"Music", "Sfx", "Role", "ItemTips", "NeedRewards", "JournalNews", "TradeRequests", "TradeSuggestions", "ShowOtherPets", "NameTags", "LowDetail", "AutoDetail",
 }
 local TOP = 54
 local ROW, GAP = 68, 8

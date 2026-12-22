@@ -1,4 +1,7 @@
 -- Geometry checks of the generated town plus secrets, rescue and the client-side ambience.
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+local PLACE = require("@lune/serde").decode("json", fs.readFile("default.project.json")) -- reading yields, so not inside a test
 local MAX_PARTS = 20000 -- trees, plants and props in the block look are about half of them
 
 -- Collision model: vertical columns through all solid parts and terrain fills. Enough for "can a player get there?".
@@ -690,6 +693,34 @@ tests["client: day, night, areas and low detail"] = function(Sim)
 	sim:Advance(1)
 	assert(part.InteractPrompt.Enabled == false, "crystal still usable")
 	sim:AssertClean()
+end
+
+tests["streaming: little is loaded around a phone player, hills and ground always"] = function(Sim)
+	local _, layout, sim = world(Sim)
+	local settings = PLACE.tree.Workspace["$properties"]
+	assert(settings.StreamingEnabled and settings.StreamOutBehavior == "Opportunistic")
+	local map = sim.workspace.Map
+	local land = map.Land
+	assert(land.ModelStreamingMode == roblox.Enum.ModelStreamingMode.Persistent)
+	local always, parts = 0, {}
+	for _, d in map:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d:IsDescendantOf(land) then
+				always += 1
+			else
+				table.insert(parts, d)
+			end
+		end
+	end
+	for name, area in layout.Areas do
+		local count = always
+		for _, part in parts do
+			if (part.Position - area.Center).Magnitude - part.Size.Magnitude / 2 < settings.StreamingTargetRadius then
+				count += 1
+			end
+		end
+		assert(count <= 12500, `{name}: {count} parts`)
+	end
 end
 
 return tests

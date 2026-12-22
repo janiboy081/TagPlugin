@@ -19,6 +19,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Secrets = require(ReplicatedStorage.Shared.Config.Secrets)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 local ClientData = require(script.Parent.Parent.ClientData)
+local DetailController = require(script.Parent.DetailController)
 
 local SLOW_TICK = 0.5
 local LIGHT_TICK = 0.1
@@ -512,7 +513,7 @@ function AmbienceController.State(): { Mood: string, Night: boolean, LowDetail: 
 end
 
 local function applySettings()
-	lowDetail = ClientData.Get().Settings.LowDetail == true
+	lowDetail = DetailController.IsLow()
 	effects.SunRays.Enabled = not lowDetail
 	effects.Bloom.Enabled = not lowDetail
 	effects.Clouds.Enabled = not lowDetail
@@ -522,7 +523,7 @@ end
 function AmbienceController.Start()
 	buildSky()
 	applySettings()
-	ClientData.OnChanged("Settings", function()
+	DetailController.Changed:Connect(function()
 		applySettings()
 		AmbienceController._slowUpdate()
 	end)

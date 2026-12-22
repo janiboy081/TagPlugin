@@ -23,9 +23,13 @@ local WIDTH = 210
 local CARD_HEIGHT = 98
 local EMPTY_HEIGHT = 58
 local GAP = 8
+local LEVEL_COLOR = Theme.Colors.Success:Lerp(Color3.new(1, 1, 1), 0.25)
 local PULSE = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 
 local PetHudController = {}
+
+-- phone: larger cards directly below the Roblox buttons, away from the thumbstick
+local PHONE_SCALE = 1.25
 
 local root: Frame
 local column: Frame
@@ -41,7 +45,7 @@ end
 
 local function showTricks(pet: Types.PetData)
 	hideTricks()
-	closeTricks = Popup.Tricks(root, pet, UDim2.new(0, 16 + WIDTH + 14 + 255, 0.5, 0), false, function()
+	closeTricks = Popup.Tricks(root, pet, UDim2.new(0, 16 + WIDTH * (if UIKit.IsPhone() then PHONE_SCALE else 1) + 14 + 255, 0.5, 0), false, function()
 		closeTricks = nil
 	end)
 end
@@ -49,9 +53,8 @@ end
 local function base(height: number): Frame
 	return UIKit.Panel({
 		BackgroundColor3 = Theme.Colors.Background,
-		BackgroundTransparency = 0.06,
 		Size = UDim2.fromOffset(WIDTH, height),
-	}, { UIKit.Stroke(Theme.Colors.Shade, 2, 0.88) })
+	}, { UIKit.Stroke(Theme.Colors.Ink, 3) }) -- the same outline as the currency
 end
 
 local function preview(parent: Instance, color: Color3, id: string, opts: any, onClick: () -> ())
@@ -91,15 +94,23 @@ local function petCard(uid: string, first: Types.PetData): (Frame, (any) -> ())
 	end
 	preview(card, PetInfo.Rarity(first.Id).Color, first.Id, { Kind = first.Kind, Age = PetMath.Age(first.Xp) }, details)
 	local name = title(card)
-	local third = (WIDTH - 72 - 8 - 6) / 3
-	UIKit.Button({ Name = "Details", Text = "🔍", TextSize = 20, Color = Theme.Colors.Secondary, Position = UDim2.fromOffset(72, 28), Size = UDim2.fromOffset(third, 40), Parent = card, OnClick = details })
+	-- phone: a tap on the picture opens the details, so two larger buttons are enough
+	local phone = UIKit.IsPhone()
+	local count = if phone then 2 else 3
+	local width = (WIDTH - 72 - 8 - 3 * (count - 1)) / count
+	local function place(fromRight: number): UDim2
+		return UDim2.fromOffset(WIDTH - 8 - width - fromRight * (width + 3), 28)
+	end
+	if not phone then
+		UIKit.Button({ Name = "Details", Text = "🔍", TextSize = 20, Color = Theme.Colors.Secondary, Position = place(2), Size = UDim2.fromOffset(width, 40), Parent = card, OnClick = details })
+	end
 	UIKit.Button({
 		Name = "Stroke",
 		Text = "🤚",
 		TextSize = 20,
 		Color = Theme.Colors.Primary,
-		Position = UDim2.fromOffset(72 + third + 3, 28),
-		Size = UDim2.fromOffset(third, 40),
+		Position = place(1),
+		Size = UDim2.fromOffset(width, 40),
 		Parent = card,
 		OnClick = function()
 			StrokeController.Stroke(uid)
@@ -110,8 +121,8 @@ local function petCard(uid: string, first: Types.PetData): (Frame, (any) -> ())
 		Text = "🎪",
 		TextSize = 20,
 		Color = Theme.Colors.Warning,
-		Position = UDim2.fromOffset(72 + (third + 3) * 2, 28),
-		Size = UDim2.fromOffset(third, 40),
+		Position = place(0),
+		Size = UDim2.fromOffset(width, 40),
 		Parent = card,
 		OnClick = function()
 			local pet = ClientData.Get().Pets[uid]
@@ -122,7 +133,8 @@ local function petCard(uid: string, first: Types.PetData): (Frame, (any) -> ())
 			end
 		end,
 	})
-	local _, set = UIKit.ProgressBar({ Name = "LevelBar", Color = Theme.Colors.Primary:Lerp(Color3.new(1, 1, 1), 0.25), Position = UDim2.fromOffset(8, 74), Size = UDim2.fromOffset(WIDTH - 16, 17), Parent = card })
+	local grown = PetMath.Level(first.Xp) >= PetMath.MAX_LEVEL
+	local _, set = UIKit.ProgressBar({ Name = "LevelBar", Color = if grown then Theme.Colors.Warning else LEVEL_COLOR, Position = UDim2.fromOffset(8, 74), Size = UDim2.fromOffset(WIDTH - 16, 17), Parent = card })
 	return card, function(pet: Types.PetData)
 		name.Text = PetInfo.DisplayName(pet)
 		local level = PetMath.Level(pet.Xp)
@@ -209,7 +221,7 @@ local function render()
 
 	local equipped = PetInfo.Equipped(data)
 	for _, pet in equipped do
-		put("pet_" .. pet.Uid, `{pet.Id}|{pet.Kind}|{PetMath.Age(pet.Xp)}`, pet, function()
+		put("pet_" .. pet.Uid, `{pet.Id}|{pet.Kind}|{PetMath.Age(pet.Xp)}|{PetMath.Level(pet.Xp) >= PetMath.MAX_LEVEL}`, pet, function()
 			return petCard(pet.Uid, pet)
 		end)
 	end
@@ -239,21 +251,23 @@ end
 function PetHudController.Start()
 	local _, screenRoot = UIKit.Screen("PetHud", Theme.Layer.Hud)
 	root = screenRoot
-	local touch = UIKit.IsTouch()
+	local touch, phone = UIKit.IsTouch(), UIKit.IsPhone()
 	column = UIKit.New("Frame", {
 		Name = "Column",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0, 0.5),
+		AnchorPoint = Vector2.new(0, if phone then 0 else 0.5),
 		-- on touch screens a little higher, away from the thumbstick
-		Position = UDim2.new(0, 16, if touch then 0.38 else 0.5, 0),
+		Position = if phone then UDim2.fromOffset(16, 6) else UDim2.new(0, 16, if touch then 0.38 else 0.5, 0),
 		Size = UDim2.fromOffset(WIDTH, CARD_HEIGHT * 3 + GAP * 2),
 		Parent = root,
-	}, { UIKit.List({ Padding = UDim.new(0, GAP), VerticalAlignment = Enum.VerticalAlignment.Center }) })
+	}, { UIKit.List({ Padding = UDim.new(0, GAP), VerticalAlignment = if phone then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Center }) })
+	UIKit.New("UIScale", { Scale = if phone then PHONE_SCALE else 1, Parent = column })
 	Live.Watch(Maid.new(), { "Pets", "EquippedPets", "Incubator" }, render)
 	MenuController.Changed:Connect(function(name)
 		if name then
 			hideTricks()
 		end
+		column.Visible = not MenuController.HidesHud()
 	end)
 	render()
 end

@@ -199,31 +199,43 @@ function UIKit.Panel(props: Props, children: { Instance }?): Frame
 end
 
 -- Hover/press feedback for any GuiButton. Every click plays the UI sound through the "UIClick" attribute.
-function UIKit.Interactive(button: GuiButton)
+-- area: larger invisible button around it (UIKit.TouchArea) that behaves the same.
+function UIKit.Interactive(button: GuiButton, area: GuiButton?)
 	local scale = New("UIScale", { Name = "PressScale", Parent = button })
 	local function to(value: number)
 		UIKit.Tween(scale, Theme.Tween.Fast, { Scale = value })
 	end
-	button.MouseEnter:Connect(function()
-		to(1.04)
-	end)
-	button.MouseLeave:Connect(function()
-		to(1)
-	end)
-	button.MouseButton1Down:Connect(function()
-		to(0.94)
-	end)
-	button.MouseButton1Up:Connect(function()
-		to(1)
-	end)
-	button.Activated:Connect(function()
-		local player = Players.LocalPlayer
-		player:SetAttribute("UIClick", ((player:GetAttribute("UIClick") :: number?) or 0) + 1)
-	end)
+	for _, source in { button, area } :: { GuiButton } do
+		source.MouseEnter:Connect(function()
+			to(1.04)
+		end)
+		source.MouseLeave:Connect(function()
+			to(1)
+		end)
+		source.MouseButton1Down:Connect(function()
+			to(0.94)
+		end)
+		source.MouseButton1Up:Connect(function()
+			to(1)
+		end)
+		source.Activated:Connect(function()
+			local player = Players.LocalPlayer
+			player:SetAttribute("UIClick", ((player:GetAttribute("UIClick") :: number?) or 0) + 1)
+		end)
+	end
+end
+
+-- Invisible button that reaches beyond the edges of a small one, so that fingers hit it.
+function UIKit.TouchArea(button: GuiButton, left: number, top: number, right: number, bottom: number): TextButton
+	return New("TextButton", {
+		Name = "TouchArea", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, ZIndex = 5,
+		Position = UDim2.fromOffset(-left, -top), Size = UDim2.new(1, left + right, 1, top + bottom), Parent = button,
+	})
 end
 
 -- props: Text, Color?, TextColor3?, Style?, OnClick (runs in its own thread; the button ignores clicks
--- while it is still running), plus any TextButton property.
+-- while it is still running), Touch? = { left, top, right, bottom } (extra touch area on touch screens), plus any
+-- TextButton property.
 function UIKit.Button(props: Props): TextButton
 	local color = props.Color or Theme.Colors.Primary
 	local all: Props = {
@@ -235,7 +247,7 @@ function UIKit.Button(props: Props): TextButton
 		Size = UDim2.fromOffset(160, 44),
 	}
 	for k, v in props do
-		if k ~= "Color" and k ~= "OnClick" and k ~= "Style" then
+		if k ~= "Color" and k ~= "OnClick" and k ~= "Style" and k ~= "Touch" then
 			all[k] = v
 		end
 	end
@@ -254,10 +266,12 @@ function UIKit.Button(props: Props): TextButton
 	if button.Text == "" then
 		Icons.Attach(button)
 	end
-	UIKit.Interactive(button)
+	local reach = props.Touch
+	local area = if reach and UIKit.IsTouch() then UIKit.TouchArea(button, reach[1], reach[2], reach[3], reach[4]) else nil
+	UIKit.Interactive(button, area)
 	if props.OnClick then
 		local busy = false
-		button.Activated:Connect(function()
+		local function click()
 			if busy or button:GetAttribute("Disabled") then
 				return
 			end
@@ -267,14 +281,21 @@ function UIKit.Button(props: Props): TextButton
 			if not ok then
 				warn("[UI]", err)
 			end
-		end)
+		end
+		button.Activated:Connect(click)
+		if area then
+			area.Activated:Connect(click)
+		end
 	end
 	return button
 end
 
 -- The same red close button for every window. props: Position, OnClick and any TextButton property.
 function UIKit.CloseButton(props: Props): TextButton
-	local all: Props = { Name = "Close", Text = "✕", TextSize = 18, Color = Theme.Colors.Danger, Size = UDim2.fromOffset(42, 42) }
+	local all: Props = {
+		Name = "Close", Text = "✕", TextSize = 18, Color = Theme.Colors.Danger, Size = UDim2.fromOffset(42, 42),
+		Touch = { 4, 20, 24, 20 }, -- little on the left, where other buttons may stand
+	}
 	for k, v in props do
 		all[k] = v
 	end
@@ -333,7 +354,7 @@ function UIKit.ProgressBar(props: Props): (Frame, (number, string?) -> ())
 		BackgroundColor3 = color,
 		Size = UDim2.fromScale(0, 1),
 		Parent = bar,
-	}, { UIKit.Corner(Theme.Corner.Pill) })
+	}, { UIKit.Corner(Theme.Corner.Pill), UIKit.Bevel(0.8) })
 	local label = UIKit.Text({
 		Style = "Small",
 		Size = UDim2.fromScale(1, 1),
@@ -377,6 +398,7 @@ function UIKit.Tabs(props: Props, tabs: { { Id: string, Text: string } }, onSele
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.new(0, 60, 1, 0),
 			LayoutOrder = i,
+			Touch = { 4, 10, 4, 8 },
 			Parent = frame,
 			OnClick = function()
 				select(tab.Id)
@@ -647,6 +669,12 @@ end
 
 function UIKit.IsTouch(): boolean
 	return game:GetService("UserInputService").TouchEnabled and not GuiService:IsTenFootInterface()
+end
+
+-- Small touch screen: windows take the whole height and hide the rest of the interface.
+function UIKit.IsPhone(): boolean
+	local camera = workspace.CurrentCamera
+	return UIKit.IsTouch() and camera ~= nil and math.min(camera.ViewportSize.X, camera.ViewportSize.Y) <= 500
 end
 
 return UIKit

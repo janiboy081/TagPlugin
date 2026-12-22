@@ -12,7 +12,7 @@ local RunService = game:GetService("RunService")
 
 local PetModelBuilder = require(ReplicatedStorage.Shared.Builders.PetModelBuilder)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
-local ClientData = require(script.Parent.Parent.ClientData)
+local DetailController = require(script.Parent.DetailController)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local SHOW_RANGE, SHOW_RANGE_LOW = 150, 80
@@ -518,9 +518,9 @@ function NpcController.Start()
 	folder = Instance.new("Folder")
 	folder.Name = "LocalNpcs"
 	folder.Parent = workspace
-	lowDetail = ClientData.Get().Settings.LowDetail == true
-	ClientData.OnChanged("Settings", function()
-		lowDetail = ClientData.Get().Settings.LowDetail == true
+	lowDetail = DetailController.IsLow()
+	DetailController.Changed:Connect(function(low: boolean)
+		lowDetail = low
 	end)
 
 	for _, tag in { "NpcSpot", "PetSpot" } do

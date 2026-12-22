@@ -170,13 +170,22 @@ end
 
 -- Helpers -------------------------------------------------------------------------------------------
 local FOREIGN = {}
+local ROBLOX_BUTTONS = 164 -- width of menu, chat and voice on a phone
 
-local function boot(Sim, setup)
+local function boot(Sim, setup, phone)
 	local sim = Sim.new()
 	sim:StartServer()
 	local player = sim:AddPlayer("Anna", 7)
 	if setup then
 		setup(sim, player)
+	end
+	if phone then
+		local camera = sim._create("Camera")
+		camera.Parent = sim.workspace
+		rawget(camera, "_raw").overrides = { ViewportSize = phone }
+		sim.workspace.CurrentCamera = camera
+		rawget(sim._services.UserInputService, "_raw").overrides.TouchEnabled = true
+		rawget(sim._services.GuiService, "_raw").overrides.TopbarInset = roblox.Rect.new(ROBLOX_BUTTONS, 0, phone.X, TOPBAR)
 	end
 	local client = sim:StartClient(player)
 	return sim, player, client
@@ -801,6 +810,89 @@ return {
 			assertLayout(wheel, v, wheel.Root.Holder)
 			client.Require("Controllers.EmoteController").Close()
 		end
+		sim:AssertClean(FOREIGN)
+	end,
+
+	["phone: windows use the whole height, the HUD makes room and close is easy to hit"] = function(Sim)
+		for _, v in { Vector2.new(667, 375), Vector2.new(844, 390), Vector2.new(932, 430) } do
+			local sim, player, client = boot(Sim, function(s, p)
+				local pets = s:Require("Services.PetService")
+				pets.Equip(p, pets.Create(p, "puppy", { Origin = "test" }).Uid)
+			end, v)
+			enterGame(sim, player, "Kind")
+			local Menus, gui = client.Require("MenuController"), player.PlayerGui
+			local hud = gui.Hud.Root
+			local function visible()
+				return hud.SideBar.Visible, hud.Currency.Visible, hud.Hotbar.Visible, gui.PetHud.Root.Column.Visible, gui.Needs.Root.Visible
+			end
+			local function expect(...)
+				local want, got = { ... }, { visible() }
+				for i, value in want do
+					assert(got[i] == value, `{Menus.Current()} at {v}: control {i} visible = {got[i]}`)
+				end
+			end
+			Menus.Close() -- the daily gift opens by itself
+			expect(true, true, true, true, true)
+			for _, name in { "Main", "Profile", "Settings", "Map", "EggShop", "Housing", "Premium", "Tasks", "Trade", "Backpack" } do
+				sim.task.spawn(Menus.Open, name)
+				sim:Advance(1)
+				local menu = gui["Menu_" .. name]
+				local rects = layout(menu, v)
+				local r = rects[menu.Root.Window]
+				assert(r.X >= 0 and r.X + r.W <= v.X and r.Y >= 0 and r.Y + r.H <= v.Y, `{name} leaves the screen at {v}`)
+				assert(not intersects(r, { X = 0, Y = 0, W = ROBLOX_BUTTONS, H = TOPBAR }), `{name} covers the Roblox buttons at {v}`)
+				if v.X > 700 and name ~= "Backpack" then
+					assert(r.H >= (v.Y - TOPBAR) * 0.85, `{name} is only {r.H} high at {v}`)
+				end
+				expect(false, false, name == "Backpack", false, false)
+				local area = find(menu, "Close").TouchArea
+				assert(math.min(rects[area].W, rects[area].H) >= 36, `{name}: close button {rects[area].W}x{rects[area].H} at {v}`)
+				area.Activated:Fire()
+				sim:Advance(0.2)
+				assert(Menus.Current() == nil, "touch area does not close")
+				expect(true, true, true, true, true)
+			end
+			local rects = layout(gui.PetHud, v)
+			for _, name in { "Stroke", "Trick" } do
+				local r = rects[find(gui.PetHud.Root.Column.PetCard, name)]
+				assert(r.W >= 36 and r.H >= 25, `{name}: {r.W}x{r.H}`)
+			end
+			local needs = layout(gui.Needs, v)
+			for _, bubble in gui.Needs.Root.Row:GetDescendants() do
+				if bubble.Name == "TouchArea" then
+					assert(needs[bubble].H >= 36, "need too small")
+				end
+			end
+			sim:AssertClean(FOREIGN)
+		end
+	end,
+
+	["simple graphics switch on when the game stutters, and only then"] = function(Sim)
+		local sim, player, client = boot(Sim)
+		local Detail = client.Require("Controllers.DetailController")
+		local lighting = sim._services.Lighting
+		sim:Advance(40, 1 / 12) -- title screen: still loading
+		assert(not Detail.IsLow(), "measured on the title screen")
+		enterGame(sim, player, "Kind")
+		sim:Advance(60)
+		assert(not Detail.IsLow() and lighting.GlobalShadows)
+		for _ = 1, 4 do -- short stutters and long pauses are normal
+			sim:Advance(6, 1 / 12)
+			sim:Advance(8, 2)
+			sim:Advance(10)
+		end
+		assert(not Detail.IsLow(), "too nervous")
+		sim:Advance(30, 1 / 12)
+		assert(Detail.IsLow() and not lighting.GlobalShadows)
+		assert(client.Require("Controllers.AmbienceController").State().LowDetail)
+		local saved = sim:Require("Services.DataService").Get(player).Settings
+		assert(saved.LowDetail == false, "the automatic choice must not be saved")
+		assert(sim:Call(player, "Settings_Set", "AutoDetail", false))
+		sim:Advance(0.5)
+		assert(not Detail.IsLow() and lighting.GlobalShadows, "cannot be switched off")
+		assert(sim:Call(player, "Settings_Set", "LowDetail", true))
+		sim:Advance(0.5)
+		assert(Detail.IsLow())
 		sim:AssertClean(FOREIGN)
 	end,
 
