@@ -1299,9 +1299,9 @@ function Sim:_buildTree()
 			return false
 		end,
 		GetGuiInset = function()
-			return roblox.Vector2.new(0, 36), roblox.Vector2.new()
+			return roblox.Vector2.new(0, 58), roblox.Vector2.new()
 		end,
-		TopbarInset = roblox.Rect.new(0, 0, 1280, 36),
+		TopbarInset = roblox.Rect.new(0, 0, 1280, 58),
 		GetScreenResolution = function()
 			return roblox.Vector2.new(1280, 720)
 		end,

@@ -16,6 +16,7 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 
 local Maid = require(ReplicatedStorage.Shared.Util.Maid)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -110,8 +111,9 @@ function MenuController.Open(name: string, args: any?)
 	local scale = UIKit.New("UIScale", { Scale = 0.6, Parent = window })
 	-- phones have fewer design pixels in height: shrink the window until it fits
 	local camera = workspace.CurrentCamera
-	local screen = (if camera then camera.ViewportSize else Vector2.new(1280, 720)) / UIKit.ScreenScale()
-	local fit = math.min(1, (screen.X - 24) / size.X, (screen.Y - 60) / size.Y)
+	local topBar = GuiService:GetGuiInset()
+	local screen = ((if camera then camera.ViewportSize else Vector2.new(1280, 720)) - topBar) / UIKit.ScreenScale()
+	local fit = math.min(1, (screen.X - 24) / size.X, (screen.Y - 16) / size.Y)
 	UIKit.Tween(scale, Theme.Tween.Bounce, { Scale = fit })
 
 	ContextActionService:BindAction(CLOSE_ACTION, function(_, state)
