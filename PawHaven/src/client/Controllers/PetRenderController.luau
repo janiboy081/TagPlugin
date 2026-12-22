@@ -18,6 +18,7 @@ local Pets = require(Shared.Config.Pets)
 local ClientData = require(script.Parent.Parent.ClientData)
 local Animator = require(script.Parent.Parent.PetRender.Animator)
 local Effects = require(script.Parent.Parent.PetRender.Effects)
+local Flight = require(script.Parent.Parent.PetRender.Flight)
 local Props = require(script.Parent.Parent.PetRender.Props)
 local Rig = require(script.Parent.Parent.PetRender.Rig)
 local SoundController = require(script.Parent.SoundController)
@@ -31,6 +32,8 @@ local GROUND_INTERVAL_IDLE = 0.6
 local MAX_DROP = 9 -- the pet stays at the owner's height if the ground is farther below (bridges, flying)
 local GROW_TIME = 0.5
 local MEGA_INTERVAL = 1 / 15
+local FLY_SPEED = 2.5 -- winged pets take off when they are faster and land when they slow down
+local LANDED = 0.12 -- flight height (0..1) at which actions start
 local STROKE_LEASH = 9 -- the pet stops being stroked when the hand is farther away
 
 type Pet = {
@@ -156,6 +159,7 @@ local function buildModel(pet: Pet, look: string)
 	pet.Anim.Height = rig.Height
 	pet.Pose = {}
 	if not pet.IsEgg then
+		pet.Anim.Flight = Flight.Read(rig, PetLooks[state:GetAttribute("PetId") :: string], pet.Anim.Flight)
 		pet.Anim.Reach, pet.Front = Props.Fit(rig, pet.Anim)
 	end
 	local height = rig.Height * (if pet.IsEgg then EGG_SCALE else 1)
@@ -320,7 +324,10 @@ local function follow(pet: Pet, root: BasePart, feet: number, dt: number, now: n
 		target = origin - right * 2.6 + flat * 0.2
 	else
 		-- vehicles are wide: keep more distance to larger assemblies
-		target = origin + right * (if pet.Slot == 2 then -3.2 else 3.2) - flat * 2.6
+		-- spread wings need room beside the owner
+		local flight = pet.Anim.Flight
+		local side = 3.2 + (if flight then math.max(0, flight.Span - 2) * flight.Open * 0.8 else 0)
+		target = origin + right * (if pet.Slot == 2 then -side else side) - flat * 2.6
 	end
 	target = Vector3.new(target.X, 0, target.Z)
 
@@ -391,6 +398,7 @@ end
 
 -- Frame -------------------------------------------------------------------------------------------
 
+-- Returns true as soon as the pet has something to do; flying pets land before they start.
 local function updateAction(pet: Pet, dt: number): boolean
 	local anim = pet.Anim
 	local now = workspace:GetServerTimeNow()
@@ -400,9 +408,10 @@ local function updateAction(pet: Pet, dt: number): boolean
 	elseif pet.Action ~= "Stroke" then
 		pet.StrokeSpot = nil
 	end
+	local requested = active
 	if active and anim.Action ~= pet.Action then
-		if anim.ActionWeight > 0.05 then
-			active = false -- fade out the old action first
+		if anim.ActionWeight > 0.05 or anim.Flight and anim.Flight.Air > LANDED then
+			active = false -- fade out the old action and land first
 		else
 			anim.Action = pet.Action
 			anim.ActionTime = 0
@@ -413,8 +422,10 @@ local function updateAction(pet: Pet, dt: number): boolean
 	anim.ActionWeight = math.clamp(anim.ActionWeight + (if active then dt else -dt) * 4, 0, 1)
 	if active or anim.ActionWeight > 0 then
 		anim.ActionTime += dt
+	else
+		anim.Action = ""
 	end
-	return active
+	return requested
 end
 
 -- Bowl, food or toy of the running action
@@ -443,6 +454,9 @@ local function stepPet(pet: Pet, rig: Rig.Rig, root: BasePart, feet: number, dt:
 	local acting = not pet.IsEgg and updateAction(pet, dt)
 	local speed = follow(pet, root, feet, dt, now, acting)
 	anim.Time += dt
+	if anim.Flight then
+		Flight.Step(anim.Flight, dt, speed > FLY_SPEED and not acting)
+	end
 	local move, run = math.clamp(speed / 7, 0, 1), math.clamp((speed - 9) / 5, 0, 1)
 	anim.Move += (move - anim.Move) * (1 - math.exp(-10 * dt))
 	anim.Run = (anim.Run or 0) + (run - (anim.Run or 0)) * (1 - math.exp(-6 * dt))

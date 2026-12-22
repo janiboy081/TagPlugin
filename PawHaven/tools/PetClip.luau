@@ -1,6 +1,7 @@
 --[[
 	Records the real pet animations from the simulator as frames for tools/scene.html + tools/clip.js.
-	From PawHaven/: lune run tools/PetClip.luau <folder> <walk|eat|drink|play|stroke|idle> <petId> [petId2] [itemId] [age]
+	From PawHaven/: lune run tools/PetClip.luau <folder> <walk|snack|eat|drink|play|stroke|idle> <petId> [petId2] [itemId] [age]
+	snack = walk, then eat at once (winged pets have to land first).
 	Writes <folder>/clip_<name>_<petId>.json, 24 frames per second.
 ]]
 local fs = require("@lune/fs")
@@ -104,14 +105,14 @@ local function record(focus)
 	table.insert(frames, { parts = parts, labels = labels, focus = { focus.X, 0, focus.Z } })
 end
 
-local seconds = ({ walk = 5, eat = 5, drink = 5, play = 5.4, stroke = 4.6, idle = 12 })[mode]
+local seconds = ({ walk = 6.4, snack = 8.6, eat = 5, drink = 5, play = 5.4, stroke = 4.6, idle = 12 })[mode]
 local Controller = client.Require("Controllers.PetRenderController")
 if mode == "stroke" then
 	player:SetAttribute("TitleScreen", nil)
 	sim.task.spawn(function()
 		client.Require("Controllers.StrokeController").Stroke(uids[1])
 	end)
-elseif mode ~= "walk" and mode ~= "idle" then
+elseif mode ~= "walk" and mode ~= "snack" and mode ~= "idle" then
 	local names = { eat = "Eat", drink = "Drink", play = "Play" }
 	for _, uid in uids do
 		PetService.SetAction(player, uid, names[mode], if mode == "play" then 10 else 4.4, if item ~= "" then item else nil)
@@ -122,7 +123,10 @@ for i = 0, math.floor(seconds * 24) do
 	for _, joint in joints do
 		joint.Transform = CF.new()
 	end
-	if mode == "walk" then
+	if mode == "snack" and i == 100 then
+		PetService.SetAction(player, uids[1], "Eat", 4.4)
+	end
+	if mode == "walk" or mode == "snack" then
 		local t = i / 24
 		local speed = math.clamp((t - 0.3) * 20, 0, 16) * math.clamp((4.2 - t) * 6, 0, 1)
 		yaw += (if t > 1.6 and t < 3.2 then 0.9 else 0) / 24

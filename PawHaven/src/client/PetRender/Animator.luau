@@ -3,7 +3,10 @@
 	Procedural animation: pure math, writes local joint transforms into a reused pose table.
 	Conventions (creature faces -Z): +X rotation = nose up / leg forward / tail down, wings: +Z lifts the right one.
 	All angles are radians, distances are fractions of the creature height.
+	Winged species fly while they move, see Flight.
 ]]
+local Flight = require(script.Parent.Flight)
+
 export type State = {
 	Gait: string,
 	Lazy: boolean,
@@ -24,6 +27,7 @@ export type State = {
 	Rest: number?, -- seconds of standing around; idle habits start after a while
 	Reach: number?, -- how far the head bends down to the bowl (radians), see Props.Fit
 	Fly: boolean?, -- plays with a toy that stays in the air
+	Flight: Flight.Flight?, -- species that flies
 }
 export type Pose = { [string]: CFrame }
 
@@ -122,7 +126,14 @@ function Animator.EyesClosed(s: State): boolean
 	return (s.Time + s.Seed * 5) % period < (if s.Lazy then 0.24 else 0.13)
 end
 
-local function wings(pose: Pose, lift: number, sweep: number)
+-- Wings on the ground; `open` unfolds those of flying species
+local function wings(s: State, pose: Pose, lift: number, sweep: number, open: number?)
+	if s.Flight then
+		if (open or 0) > 0 then
+			Flight.Wings(s.Flight, pose, max(open or 0, s.Flight.Open), max(0.05, lift), 0, sweep, 0)
+		end
+		return
+	end
 	pose.WingR = rot(0, -sweep, lift)
 	pose.WingL = rot(0, sweep, -lift)
 end
@@ -242,15 +253,17 @@ end
 
 -- Locomotion and idle; returns the root transform (without world position).
 local function base(s: State, pose: Pose): CFrame
-	local t, move, phase, h = s.Time + s.Seed * 10, s.Move, s.Phase, s.Height
-	local idle = 1 - move
+	local flight = s.Flight
+	local air = if flight then Flight.Weight(flight) else 0
+	local t, move, phase, h = s.Time + s.Seed * 10, s.Move * (1 - air), s.Phase, s.Height
+	local idle = (1 - s.Move) * (1 - air)
 	local slow = if s.Lazy then 0.6 else 1
 	local breath = sin(t * 2.2 * slow)
 	local gait = s.Gait
 	local bodyY = breath * 0.008 * h * idle
 	local bodyRot = CFrame.identity
 	local root = CFrame.identity
-	local run, bend = (s.Run or 0) * move, (s.Turn or 0) * move
+	local run, bend = (s.Run or 0) * move, (s.Turn or 0) * max(move, air)
 	-- busy pets do not look around
 	local calm = idle * (1 - s.ActionWeight)
 	local hover = s.Hover + (s.HoverMove - s.Hover) * move
@@ -264,7 +277,7 @@ local function base(s: State, pose: Pose): CFrame
 	local nod = breath * 0.025 * idle - (if s.Lazy then 0.07 * idle else 0)
 
 	legs(pose, move, run, phase, h)
-	chain(pose, TAIL, t * (if s.Lazy then 1.7 else 5.5) + phase * 0.3, (if s.Lazy then 0.16 else 0.26) + 0.1 * move)
+	chain(pose, TAIL, t * (if s.Lazy then 1.7 else 5.5) + phase * 0.3, ((if s.Lazy then 0.16 else 0.26) + 0.1 * move) * (1 - 0.7 * air))
 	local twitch = max(0, sin(t * 0.9 + 1) - 0.93) * sin(t * 38) * 5 * idle
 	local earFlop = abs(sin(phase)) * 0.16 * move
 	pose.EarR = rot(-earFlop - 0.25 * run, 0, twitch - earFlop * 0.6)
@@ -272,7 +285,7 @@ local function base(s: State, pose: Pose): CFrame
 	pose.Mouth = CFrame.identity
 	pose.Fin = rot(0, sin(t * 11) * 0.3, 0)
 	arms(pose, rot(sin(phase) * 0.6 * move, 0, breath * 0.05), rot(-sin(phase) * 0.6 * move, 0, -breath * 0.05))
-	wings(pose, breath * 0.05 + abs(sin(phase)) * 0.12 * move, 0)
+	wings(s, pose, breath * 0.05 + abs(sin(phase)) * 0.12 * move, 0)
 
 	if gait == "walk" then
 		-- trot bobs twice per stride, gallop leaps once and rocks from the back to the front legs
@@ -304,7 +317,7 @@ local function base(s: State, pose: Pose): CFrame
 		local stroke = t * 3 + phase * 0.7
 		chain(pose, TAIL, stroke, 0.2 + 0.2 * move, s.FlatFluke)
 		root = if s.FlatFluke then rot(sin(stroke) * 0.07 * (0.5 + move), 0, 0) else rot(0, sin(stroke + 1) * 0.08 * (0.5 + move), sin(t * 1.3) * 0.05)
-		wings(pose, sin(t * 3.1) * 0.3, move * 0.3)
+		wings(s, pose, sin(t * 3.1) * 0.3, move * 0.3)
 	elseif gait == "float" then
 		bodyRot = rot(-0.14 * move, 0, sin(t * 1.3) * 0.05)
 		arms(pose, rot(0, 0, sin(t * 2.2) * 0.35), rot(0, 0, -sin(t * 2.2 + 0.7) * 0.35))
@@ -315,25 +328,13 @@ local function base(s: State, pose: Pose): CFrame
 			pose["Arm" .. i] = CFrame.fromAxisAngle(Vector3.new(cos(a), 0, -sin(a)), -curl)
 		end
 		chain(pose, TAIL, t * 2.2, 0.2)
-	elseif gait == "fly" then
-		-- folded wings hang down: raise them for flapping only while in the air
-		wings(pose, move * (1.35 + sin(t * 15) * 0.6), 0)
-		bodyRot = rot(-0.3 * move, 0, 0)
-		pose.LegL, pose.LegR = rot(-0.9 * move, 0, 0), rot(-0.9 * move, 0, 0)
-		nod += 0.25 * move
-	elseif gait == "hover" then
-		local beat = sin(t * (7 + 3 * move))
-		wings(pose, beat * 0.55, 0.12)
-		root = shift(-beat * 0.03 * h)
-		bodyRot = rot(-0.2 * move, 0, 0)
-		pose.LegL, pose.LegR = rot(-0.6, 0, 0), rot(-0.6, 0, 0)
-		nod += 0.16 * move
 	end
 	pose.Body = shift(bodyY) * bodyRot
 	-- into the curve: the head looks ahead, the body leans, the tail swings out
 	pose.Head = rot(nod, glance + bend * 0.45, tilt)
 	add(pose, "Tail", rot(0, bend * 0.5, 0))
-	return shift(hover) * rot(0, 0, bend * 0.16) * root * habit(s, pose)
+	root = shift(hover) * rot(0, 0, bend * 0.16) * root * habit(s, pose)
+	return if flight then Flight.Apply(flight, pose, h, bend) * root else root
 end
 
 -- Adds the action on top. w fades in and out.
@@ -401,7 +402,7 @@ local function act(s: State, pose: Pose, w: number): CFrame
 		put("Mouth", rot(-0.6 * jump, 0, 0))
 		arms(pose, rot(0, 0, 0.9 * jump + sin(t * 9) * 0.3 * w), rot(0, 0, -0.9 * jump + sin(t * 9) * 0.3 * w))
 		if jump + proud > 0.01 then
-			wings(pose, (0.6 + sin(t * 16) * 0.5) * max(jump, proud), 0)
+			wings(s, pose, (0.6 + sin(t * 16) * 0.5) * max(jump, proud), 0, max(jump, proud))
 		end
 		local a = chase(t)
 		local up = jump * 0.5 * h + abs(sin(t * 8)) * 0.09 * h * proud
@@ -420,7 +421,7 @@ local function act(s: State, pose: Pose, w: number): CFrame
 			put("LegBR", rot((0.25 + sin(t * 24) * 0.2) * bump(t % 2.2, 0.8, 2) * w, 0, 0))
 		end
 		arms(pose, rot(0, 0, sin(t * 7) * 0.3 * w), rot(0, 0, -sin(t * 7) * 0.3 * w))
-		wings(pose, (0.12 + sin(t * 7) * 0.12) * w, 0)
+		wings(s, pose, (0.12 + sin(t * 7) * 0.12) * w, 0, (0.14 + sin(t * 7) * 0.08) * w)
 		return shift(landing * 0.6) * rot(0, 0, sway * 0.05 * w)
 	elseif action == "Sit" or action == "Trick_sit" then
 		if s.Gait == "walk" or s.Gait == "hop" then
@@ -440,7 +441,7 @@ local function act(s: State, pose: Pose, w: number): CFrame
 		local arc = if cycle < 1 then 4 * cycle * (1 - cycle) else 0
 		crouch(pose, 0, 0.5 * arc * w, -0.6 * arc * w)
 		put("Body", rot((0.5 - min(cycle, 1)) * 0.5 * arc * w, 0, 0))
-		wings(pose, 0.4 + sin(t * 18) * 0.5, 0)
+		wings(s, pose, 0.4 + sin(t * 18) * 0.5, 0, w)
 		return shift(arc * 0.55 * h * w)
 	elseif action == "Trick_spin" then
 		put("Tail", rot(0, -0.5 * w, 0))
@@ -458,7 +459,7 @@ local function act(s: State, pose: Pose, w: number): CFrame
 		put("LegFL", rot(max(0, sin(beat)) * 0.9 * w, 0, 0))
 		put("LegFR", rot(max(0, -sin(beat)) * 0.9 * w, 0, 0))
 		arms(pose, rot(0, 0, (0.6 + sin(beat) * 0.5) * w), rot(0, 0, (-0.6 + sin(beat) * 0.5) * w))
-		wings(pose, sin(beat * 2) * 0.5, 0)
+		wings(s, pose, sin(beat * 2) * 0.5, 0, 0.8 * w)
 		return shift(abs(sin(beat)) * 0.08 * h * w) * rot(0, sin(beat * 0.5) * 0.45 * w, sin(beat) * 0.12 * w)
 	end
 	return CFrame.identity

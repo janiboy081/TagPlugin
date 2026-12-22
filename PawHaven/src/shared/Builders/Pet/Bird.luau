@@ -32,7 +32,8 @@ return function(kit: Kit.Kit, look: any, colors: Features.Colors)
 	kit:Joint("Head", "Body", neckBase)
 	if neckLength > 0 then
 		local neck = look.Neck or 0.6
-		kit:Add("Head", v3(neck, neckLength + headSize.Y * 0.55, neck), neckBase + v3(0, neckLength * 0.42, -headSize.Z * 0.04), Features.Color(colors, look.NeckColor, "Body"), { Name = "Neck", Rot = v3(4, 0, 0) })
+		kit:Joint("Neck", "Head", neckBase) -- stretched forward in flight
+		kit:Add("Neck", v3(neck, neckLength + headSize.Y * 0.55, neck), neckBase + v3(0, neckLength * 0.42, -headSize.Z * 0.04), Features.Color(colors, look.NeckColor, "Body"), { Name = "Neck", Rot = v3(4, 0, 0) })
 	end
 	local head: Features.Anchor = { Center = headCenter, Size = headSize }
 	kit:Add("Head", headSize, headCenter, Features.Color(colors, look.HeadColor, "Body"), { Name = "Head" })
@@ -44,6 +45,6 @@ return function(kit: Kit.Kit, look: any, colors: Features.Colors)
 	if look.Tail then
 		Features.Tail(kit, body, look.Tail, colors)
 	end
-	Features.Wings(kit, body, look.Wings, colors)
+	Features.Wings(kit, body, look.Wings, colors, look.Flight ~= nil)
 	Features.Extras(kit, { Head = head, Body = body }, look.Extras, colors)
 end

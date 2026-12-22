@@ -89,7 +89,7 @@ function Props.Spot(rig: Rig.Rig, anim: Animator.State, reach: number): Vector3
 	local still = table.clone(anim)
 	still.Time, still.Seed, still.Phase, still.Move, still.Rest, still.Turn = 0, 0, 0, 0, 0, 0
 	still.Action, still.ActionWeight, still.ActionTime = "Eat", 1, Animator.MEAL_INTRO + Animator.BITE * 0.4
-	still.ActionLeft, still.Reach, still.Height = nil, reach, rig.Height
+	still.ActionLeft, still.Reach, still.Height, still.Flight = nil, reach, rig.Height, nil
 	local pose: Animator.Pose = {}
 	Rig.Solve(rig, Animator.Pose(still, pose), pose, 1, {}, {}, 0)
 	return Rig.Mouth(rig)

@@ -164,7 +164,7 @@ function Exotic.Moth(kit: Kit.Kit, look: any, colors: Features.Colors)
 	kit:Add("Head", headSize, headCenter, colors.Body, { Name = "Head" })
 	Features.Face(kit, head, look.Face, colors)
 	Features.Ears(kit, head, look.Ears, colors) -- feathered antennae
-	Features.Wings(kit, anchor, look.Wings, colors)
+	Features.Wings(kit, anchor, look.Wings, colors, look.Flight ~= nil)
 	-- small dangling feet
 	kit:Joint("LegFR", "Body", center + v3(0.28, -0.4, -0.2))
 	kit:Joint("LegFL", "Body", center + v3(-0.28, -0.4, -0.2))

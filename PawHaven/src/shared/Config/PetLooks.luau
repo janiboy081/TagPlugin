@@ -3,9 +3,11 @@
 	Appearance of every species (original PawHaven designs). Key = id in Config/Pets.
 	  Archetype  builder module (see Builders/PetModelBuilder)
 	  Gait       animation style used by client/PetRender/Animator:
-	             walk, hop, waddle, scuttle, slither, fly (walks/perches while idle), hover, swim, float
+	             walk, hop, waddle, scuttle, slither, swim, float
 	  Scale      size of the species, Neon = glow color of the Neon kind
 	  Hover      height above the ground while idle, HoverMove while following
+	  Flight     species that flies instead of walking when it follows (needs Wings): Height in studs, Beat = wing beats
+	             per second, Glide = 0 always flapping .. 1 long glides. Gait is used on the ground.
 	  Aura       permanent particles for special species: "Fire", "Stars", "Spark", "Leaf", "Shadow", "Frost"
 	Parts with Glow = true turn into neon for Neon and Mega pets. Extras are placed in half sizes of head/body.
 ]]
@@ -113,6 +115,7 @@ PetLooks.duckling = bird({
 	Head = v3(1.6, 1.5, 1.45), LegLength = 0.28,
 	Face = { Beak = v3(0.72, 0.28, 0.72), EyeSize = 0.26, EyeX = 0.52, Cheeks = true },
 	Wings = { Type = "Fold", Size = v3(0.3, 0.85, 1.05), Glow = true },
+	Flight = { Height = 1.9, Beat = 3.6, Glide = 0 },
 	Tail = { Type = "Stub", Size = v3(0.6, 0.5, 0.6), Glow = true },
 	Extras = { extra("Head", v3(0, 1.12, 0.05), v3(0.18, 0.5, 0.24), "Accent", { Rot = v3(30, 0, 0), Glow = true }), extra("Head", v3(0.12, 1.06, 0.25), v3(0.16, 0.42, 0.2), "Accent", { Rot = v3(56, 0, 0), Glow = true }) },
 })
@@ -173,6 +176,7 @@ PetLooks.goose = bird({
 	Body = v3(1.6, 1.5, 2.2), Head = v3(1.15, 1.1, 1.2), NeckLength = 1.15, Neck = 0.6, LegLength = 0.42, FootSize = 0.62,
 	Face = { Beak = v3(0.5, 0.34, 0.72), EyeSize = 0.3, EyeX = 0.6 },
 	Wings = { Type = "Fold", Size = v3(0.34, 0.95, 1.5), Tip = "Belly", Glow = true },
+	Flight = { Height = 2.1, Beat = 3, Glide = 0.35 },
 	Tail = { Type = "Straight", Size = v3(0.8, 0.4, 0.8), Angle = 26, Glow = true },
 	Extras = { extra("Head", v3(0, -1.35, 0.12), v3(0.86, 0.34, 0.9), "Scarf"), extra("Head", v3(0.42, -1.9, -0.5), v3(0.3, 0.74, 0.18), "Scarf", { Rot = v3(10, 0, 12) }) },
 })
@@ -262,10 +266,11 @@ PetLooks.deer = quad({
 	},
 })
 PetLooks.owl = bird({
-	Gait = "fly", HoverMove = 1.6, Neon = rgb(0xFFCF5A), Colors = colors({ Body = 0x9B7050, Belly = 0xF2DDB8, Accent = 0x6E4B36, Disc = 0xFFF1D6, Beak = 0xF2A53A }),
+	Neon = rgb(0xFFCF5A), Colors = colors({ Body = 0x9B7050, Belly = 0xF2DDB8, Accent = 0x6E4B36, Disc = 0xFFF1D6, Beak = 0xF2A53A }),
 	Body = v3(1.75, 1.9, 1.6), Head = v3(2.0, 1.6, 1.6), LegLength = 0.16,
 	Face = { Beak = v3(0.28, 0.44, 0.36), EyeSize = 0.32, EyeX = 0.4, EyeY = 0.08, MuzzleY = -0.14 },
 	Wings = { Type = "Fold", Size = v3(0.36, 1.45, 1.1), Glow = true },
+	Flight = { Height = 2, Beat = 2.6, Glide = 0.6 },
 	Tail = { Type = "Straight", Size = v3(0.7, 0.26, 0.7), Color = "Accent", Angle = -24 },
 	Ears = { Type = "Point", Size = v3(0.42, 0.62, 0.3), Color = "Accent", Tilt = -34, Glow = true },
 	Extras = {
@@ -312,6 +317,7 @@ PetLooks.moss_dragon = dragon({
 	Neon = rgb(0x8CFF6A), Aura = "Leaf", Colors = colors({ Body = 0x6E9A54, Belly = 0xE6E2B0, Accent = 0x8A6A46, Moss = 0x4C7A36, Leaf = 0xA6D25A, Cap = 0xE2604A, Eye = 0x3A2A1E }),
 	Ears = { Type = "Side", Size = v3(0.5, 0.95, 0.2), Color = "Leaf", Glow = true },
 	Wings = { Type = "Feather", Size = v3(1.7, 0.16, 0.8), Color = "Leaf", Tip = "Moss", Spread = 40, Glow = true },
+	Flight = { Height = 2, Beat = 2.3, Glide = 0.4 },
 	Extras = {
 		extra("Head", v3(0, 0.86, 0.1), v3(1.35, 0.5, 1.2), "Moss", { Glow = true }),
 		extra("Head", v3(0.42, 1.3, -0.1), v3(0.24, 0.72, 0.24), "Accent", { Pair = true, Rot = v3(12, 0, -20) }),
@@ -458,6 +464,7 @@ PetLooks.peacock = bird({
 	Body = v3(1.4, 1.4, 1.8), Head = v3(1.2, 1.15, 1.15), NeckLength = 0.72, Neck = 0.62, LegLength = 0.5,
 	Face = { Beak = v3(0.28, 0.26, 0.46), EyeSize = 0.31, EyeX = 0.55, White = true },
 	Wings = { Type = "Fold", Size = v3(0.28, 0.85, 1.3), Color = "Wing" },
+	Flight = { Height = 1.8, Beat = 3.2, Glide = 0.2 },
 	Tail = { Type = "Fan", Size = v3(0.95, 2.5, 0.16), Color = "Accent", Tip = "Spot", Rings = 5, Angle = 170, Glow = true },
 	Extras = { extra("Head", v3(0, 1.4, 0.1), v3(0.09, 0.55, 0.09), "Accent"), extra("Head", v3(0, 1.86, 0.1), v3(0.24, 0.24, 0.24), "Spot", { Glow = true }), extra("Head", v3(0.3, 1.3, 0.1), v3(0.2, 0.2, 0.2), "Spot", { Pair = true, Glow = true }) },
 })
@@ -480,6 +487,7 @@ PetLooks.swan = bird({
 	Body = v3(1.65, 1.35, 2.4), Head = v3(1.05, 1.0, 1.1), NeckLength = 1.5, Neck = 0.48, LegLength = 0.26,
 	Face = { Beak = v3(0.36, 0.28, 0.66), EyeSize = 0.29, EyeX = 0.6 },
 	Wings = { Type = "Feather", Size = v3(1.5, 0.18, 1.0), Color = "Belly", Tip = "Accent", Spread = 56, Glow = true },
+	Flight = { Height = 2.2, Beat = 2.4, Glide = 0.4 },
 	Tail = { Type = "Straight", Size = v3(0.72, 0.4, 0.95), Angle = 32, Glow = true },
 	Extras = {
 		extra("Head", v3(0, -0.02, -0.92), v3(0.34, 0.2, 0.2), "Mask"),
@@ -523,17 +531,19 @@ PetLooks.griffin = quad({
 	Ears = { Type = "Point", Size = v3(0.36, 0.72, 0.28), Color = "Accent", Tilt = -32 },
 	Tail = { Type = "Long", Size = v3(0.3, 0.3, 2.0), Tip = "Accent", Angle = 14 },
 	Wings = { Type = "Feather", Size = v3(2.3, 0.2, 1.05), Color = "Feather", Tip = "Accent", Spread = 36, Glow = true },
+	Flight = { Height = 2.2, Beat = 2.1, Glide = 0.7 },
 	Extras = {
 		extra("Body", v3(0, 0.4, -0.66), v3(1.7, 1.55, 1.0), "Feather", { Glow = true }),
 		extra("Head", v3(0, 0.95, 0.5), v3(0.3, 0.52, 0.9), "Accent", { Rot = v3(24, 0, 0), Glow = true }),
 	},
 })
 PetLooks.phoenix = bird({
-	Gait = "hover", Hover = 1.0, HoverMove = 1.7, Scale = 1.15, Neon = rgb(0xFF6A1E), Aura = "Fire",
+	Scale = 1.15, Neon = rgb(0xFF6A1E), Aura = "Fire",
 	Colors = colors({ Body = 0xE8472E, Belly = 0xFFB53D, Accent = 0xFF7F2A, Flame = 0xFFD84F, Beak = 0xFFE08A }),
 	Body = v3(1.4, 1.5, 1.7), Head = v3(1.45, 1.35, 1.35), NeckLength = 0.2, Neck = 0.8,
 	Face = { Beak = v3(0.32, 0.32, 0.56), EyeSize = 0.3, EyeX = 0.52, White = true },
 	Wings = { Type = "Feather", Size = v3(2.3, 0.18, 0.95), Color = "Body", Tip = "Flame", Spread = 34, Glow = true },
+	Flight = { Height = 2.2, Beat = 2.2, Glide = 0.7 },
 	Tail = { Type = "Fan", Size = v3(0.42, 2.1, 0.16), Color = "Accent", Tip = "Flame", Rings = 3, Angle = 80, Glow = true },
 	Extras = {
 		extra("Head", v3(0, 1.3, 0.1), v3(0.28, 0.95, 0.36), "Flame", { Rot = v3(14, 0, 0), Glow = true }),
@@ -545,11 +555,12 @@ PetLooks.phoenix = bird({
 -- LEGENDARY EGG -----------------------------------------------------------------------------------
 
 PetLooks.moon_moth = {
-	Archetype = "Moth", Gait = "hover", Hover = 1.3, HoverMove = 1.8, Scale = 1.05, Neon = rgb(0xB8A8FF), Aura = "Stars", Body = v3(1.2, 1.2, 1.3), Head = v3(1.4, 1.3, 1.2),
+	Archetype = "Moth", Gait = "waddle", Scale = 1.05, Neon = rgb(0xB8A8FF), Aura = "Stars", Body = v3(1.2, 1.2, 1.3), Head = v3(1.4, 1.3, 1.2),
 	Colors = colors({ Body = 0xE9E4FA, Belly = 0xFFFFFF, Accent = 0xB7A8E6, Wing = 0x8F86D8, Moon = 0xFFF1A8, Night = 0x5E57A8 }),
 	Face = { EyeSize = 0.34, EyeX = 0.48, Cheeks = true },
 	Ears = { Type = "Point", Size = v3(0.26, 0.95, 0.16), Color = "Accent", Tilt = -30, X = 0.36, Y = 0.8, Glow = true },
 	Wings = { Type = "Moth", Size = v3(2.2, 0.14, 1.6), Color = "Wing", Tip = "Night", Spread = 34, Glow = true },
+	Flight = { Height = 2, Beat = 2.8, Glide = 0.15 },
 	Extras = {
 		extra("WingR", v3(2.0, 1.55, -0.2), v3(0.62, 0.2, 0.62), "Moon", { Rot = v3(0, 14, 34) }),
 		extra("WingL", v3(-2.0, 1.55, -0.2), v3(0.62, 0.2, 0.62), "Moon", { Rot = v3(0, -14, -34) }),
@@ -578,6 +589,7 @@ PetLooks.pegasus = quad({
 	Ears = { Type = "Point", Size = v3(0.34, 0.62, 0.24), Inner = "Accent" },
 	Tail = { Type = "Hair", Size = v3(0.6, 0.6, 1.9), Color = "Accent", Tip = "Sky", Glow = true },
 	Wings = { Type = "Feather", Size = v3(2.6, 0.2, 1.0), Color = "Body", Tip = "Sky", Spread = 42, Glow = true },
+	Flight = { Height = 2.2, Beat = 2, Glide = 0.7 },
 	Extras = {
 		extra("Head", v3(0, 0.82, -0.5), v3(0.56, 0.62, 0.44), "Accent", { Rot = v3(-34, 0, 0), Glow = true }),
 		extra("Head", v3(0, 0.4, 0.98), v3(0.38, 1.2, 0.7), "Accent", { Glow = true }),
@@ -587,6 +599,7 @@ PetLooks.pegasus = quad({
 PetLooks.crystal_dragon = dragon({
 	Scale = 1.22, Neon = rgb(0x6AF0FF), Aura = "Frost", Colors = colors({ Body = 0x86B8F0, Belly = 0xEAF6FF, Accent = 0x5E8CDE, Crystal = 0xB4F2FF, Violet = 0xC6A6FF, Eye = 0x2A3A78 }),
 	Wings = { Type = "Bat", Size = v3(2.3, 0.14, 1.35), Color = "Accent", Tip = "Crystal", Spread = 34, Glow = true },
+	Flight = { Height = 2.2, Beat = 2, Glide = 0.7 },
 	Extras = {
 		extra("Head", v3(0.42, 1.24, 0.2), v3(0.3, 0.95, 0.3), "Crystal", { Shape = "Block", Pair = true, Rot = v3(26, 45, -18), Material = GLASS, Glow = true }),
 		extra("Head", v3(0, 1.0, -0.36), v3(0.24, 0.56, 0.24), "Violet", { Shape = "Block", Rot = v3(-10, 45, 0), Material = GLASS, Glow = true }),
@@ -623,12 +636,13 @@ PetLooks.celestial_fox = quad({
 	},
 })
 PetLooks.thunderbird = bird({
-	Gait = "hover", Hover = 1.1, HoverMove = 1.9, Scale = 1.2, Neon = rgb(0xFFE93A), Aura = "Spark",
+	Scale = 1.2, Neon = rgb(0xFFE93A), Aura = "Spark",
 	Colors = colors({ Body = 0x31549C, Belly = 0x7FB4F0, Accent = 0x223C78, Bolt = 0xFFDF3F, Beak = 0xFFC53A }),
 	Body = v3(1.6, 1.6, 1.8), Head = v3(1.55, 1.4, 1.45),
 	Face = { Beak = v3(0.42, 0.42, 0.62), EyeSize = 0.27, EyeX = 0.5, White = true },
 	Ears = { Type = "Point", Size = v3(0.34, 0.95, 0.26), Color = "Bolt", Tilt = -52, Glow = true },
 	Wings = { Type = "Bat", Size = v3(2.5, 0.18, 1.15), Color = "Accent", Tip = "Body", Spread = 36, Glow = true },
+	Flight = { Height = 2.3, Beat = 2.2, Glide = 0.75 },
 	Tail = { Type = "Fan", Size = v3(0.52, 1.5, 0.18), Color = "Accent", Tip = "Bolt", Rings = 3, Angle = 70, Glow = true },
 	Extras = { -- lightning on the chest
 		extra("Body", v3(0.1, 0.16, -0.99), v3(0.2, 0.52, 0.12), "Bolt", { Shape = "Block", Rot = v3(0, 0, -26), Glow = true }),
@@ -641,10 +655,11 @@ PetLooks.thunderbird = bird({
 -- SHOP --------------------------------------------------------------------------------------------
 
 PetLooks.parrot = bird({
-	Gait = "fly", HoverMove = 1.8, Scale = 0.9, Neon = rgb(0x4AFF7A), Colors = colors({ Body = 0x4DBB5A, Belly = 0xFFD94F, Accent = 0x2D8FE0, Red = 0xEE5148, Beak = 0x4A4450, Feet = 0x7A7480 }),
+	Scale = 0.9, Neon = rgb(0x4AFF7A), Colors = colors({ Body = 0x4DBB5A, Belly = 0xFFD94F, Accent = 0x2D8FE0, Red = 0xEE5148, Beak = 0x4A4450, Feet = 0x7A7480 }),
 	Body = v3(1.35, 1.7, 1.45), Head = v3(1.55, 1.45, 1.4), HeadColor = "Red",
 	Face = { Beak = v3(0.46, 0.56, 0.52), EyeSize = 0.26, White = true },
 	Wings = { Type = "Fold", Size = v3(0.32, 1.25, 1.1), Tip = "Belly", Glow = true },
+	Flight = { Height = 2, Beat = 3.6, Glide = 0.25 },
 	Tail = { Type = "Straight", Size = v3(0.42, 0.22, 1.9), Color = "Accent", Tip = "Red", Angle = -32, Glow = true },
 	Extras = { extra("Head", v3(0, 1.04, 0.2), v3(0.22, 0.62, 0.5), "Belly", { Rot = v3(26, 0, 0), Glow = true }) },
 })
@@ -798,13 +813,14 @@ PetLooks.pixel_crystal_lynx = voxel({
 	},
 })
 PetLooks.pixel_rainbow_dragon = voxel({
-	Neon = rgb(0x4DFFD2), Gait = "fly", Scale = 1.18, HoverMove = 2.4, Aura = "Stars", Body = v3(1.4, 1.25, 2),
+	Neon = rgb(0x4DFFD2), Scale = 1.18, Aura = "Stars", Body = v3(1.4, 1.25, 2),
 	Colors = colors({ Body = 0x35C3B4, Accent = 0xFFC54D, Dark = 0x1F7F86, Belly = 0xFFF1C9, Iris = 0xFF9A4D, R1 = 0xFF6B7A, R2 = 0xFFA04D, R3 = 0xFFDC57, R4 = 0x6CB8FF, R5 = 0xB48CFF }),
 	Legs = { Length = 0.52, Width = 0.48, Paw = "Accent" },
 	Ears = { Size = v3(0.34, 0.64, 0.34), Color = "Accent", Inner = "Belly", X = 0.6, Tilt = -14, Glow = true }, -- horns
 	Snout = { Size = v3(0.95, 0.55, 0.42), Color = "Belly" },
 	Tail = { Size = v3(0.46, 0.46, 0.85), Tip = "R5", Angle = 18, Glow = true },
-	Wings = { Size = v3(0.62, 0.34, 1.4), Color = "R4", Tip = "R5", Glow = true },
+	Wings = { Size = v3(0.86, 0.32, 1.4), Color = "R4", Tip = "R5", Glow = true },
+	Flight = { Height = 2.4, Beat = 2.3, Glide = 0.5 },
 	Extras = { -- rainbow crest from the head to the tail
 		extra("Head", v3(0, 1.12, -0.2), v3(0.3, 0.42, 0.42), "R1", { Glow = true }),
 		extra("Head", v3(0, 1, 0.6), v3(0.3, 0.42, 0.42), "R2", { Glow = true }),
