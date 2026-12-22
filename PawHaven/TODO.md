@@ -34,3 +34,4 @@
 - [ ] Briefkasten: Haus kaufen, gleich einziehen, Haus auf dem Grundstück wechselt
 - [ ] Haus betreten und verlassen: der Bildschirm ist schwarz, bevor die Figur versetzt wird (auch mit schlechter Verbindung)
 - [ ] Start: Splash (`src/first`) erscheint sofort und geht ohne Sprung in den Titelbildschirm über; das laufende Tier ruckelt nicht
+- [ ] Fliegende Tiere: Höhe, Flügelschlag und Landung mit echter Laufgeschwindigkeit ansehen; unter Brücken und in Läden prüfen
