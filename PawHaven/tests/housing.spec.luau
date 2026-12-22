@@ -1,5 +1,5 @@
 -- background errors of modules that are not part of housing
-local UNFINISHED = { "[World]", "WorldService", "World." }
+local UNFINISHED = {}
 
 local function setup(Sim, names)
 	local sim = Sim.new()

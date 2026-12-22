@@ -35,8 +35,8 @@ local function school(map: Kit.Kit)
 	for _, side in { -1, 1 } do
 		b:Wall(side * 12, -D / 2 + 1, side * 12, D / 2 - 1, FLOOR, H, 0.8, C.Cream, nil, { { C = 9, W = 7, Y0 = 0, Y1 = 9 } })
 	end
-	b:Sign("Klasse 1 · Pfotenkunde", -11.4, FLOOR + 9.4, -11.5, 7, 1.4, 90, C.Teal)
-	b:Sign("Klasse 2 · Kunst", 11.4, FLOOR + 9.4, -11.5, 7, 1.4, -90, C.Purple)
+	b:Sign("Klasse 1 · Pfotenkunde", -11.4, FLOOR + 9.4, -11.5, 7, 1.4, -90, C.Teal)
+	b:Sign("Klasse 2 · Kunst", 11.4, FLOOR + 9.4, -11.5, 7, 1.4, 90, C.Purple)
 	-- hall: lockers, notice board, trophy case, teacher
 	for i = 1, 6 do
 		b:Box(-10.6, FLOOR, -3 + i * 2.6, 1.8, 7, 2.4, Kit.Rainbow[i])
@@ -167,8 +167,8 @@ local function hospital(map: Kit.Kit)
 		end
 		Buildings.PlantPot(b, side * 11.6, 17.5)
 	end
-	b:Sign("🛏️ Station", -13.4, FLOOR + 9.4, -11.5, 6, 1.5, 90, C.Purple)
-	b:Sign("🩺 Behandlung", 13.4, FLOOR + 9.4, -11.5, 6.4, 1.5, -90, C.Coral)
+	b:Sign("🛏️ Station", -13.4, FLOOR + 9.4, -11.5, 6, 1.5, -90, C.Purple)
+	b:Sign("🩺 Behandlung", 13.4, FLOOR + 9.4, -11.5, 6.4, 1.5, 90, C.Coral)
 	-- ward: six beds
 	for i = 0, 2 do
 		bed(b, -20 - i * 8, 15.4, 0, Kit.Rainbow[i + 1])

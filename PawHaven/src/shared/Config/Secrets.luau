@@ -21,12 +21,12 @@ Secrets.List = {
 	camping = { Name = "Lagerfeuer-Funke", Hint = "Der Wohnwagen verdeckt etwas.", Position = v3(-506, 2, -398), Reward = { Cash = 150, Gems = 1 } },
 	clearing = { Name = "Feenherz", Hint = "Folge im Flüsterwald den leuchtenden Pilzen.", Position = v3(-504, 3.4, -150), Reward = { Cash = 300, Gems = 3 } },
 	hollow_tree = { Name = "Flüsterkern", Hint = "Der älteste Baum im Wald ist innen hohl.", Position = v3(-420, 2.2, 14), Reward = { Cash = 200, Gems = 2 } },
-	lighthouse = { Name = "Leuchtfeuer-Splitter", Hint = "Ganz oben auf dem Leuchtturm sieht man weit.", Position = v3(270, 34.4, 459), Reward = { Cash = 300, Gems = 3 } },
+	lighthouse = { Name = "Leuchtfeuer-Splitter", Hint = "Ganz oben auf dem Leuchtturm sieht man weit.", Position = v3(270, 33.6, 460), Reward = { Cash = 300, Gems = 3 } },
 	island = { Name = "Piratenschatz", Hint = "Jenseits des Stegs liegt eine Insel im Meer.", Position = v3(-186, 8, 634), Reward = { Cash = 500, Gems = 4, Items = { gift_big = 1 } } },
 	cave_heart = { Name = "Herz des Berges", Hint = "In der Kristallhöhle funkelt das größte Licht.", Position = v3(446, 3, -412), Reward = { Cash = 250, Gems = 2 } },
 	cave_niche = { Name = "Drachenauge", Hint = "Die Höhle hat eine dunkle Nische im Osten.", Position = v3(502, 3, -384), Reward = { Cash = 250, Gems = 2 } },
 	barn = { Name = "Heuhaufen-Nadel", Hint = "Eine Nadel im Heuhaufen? Etwas viel Besseres!", Position = v3(505, 2, -167), Reward = { Cash = 150, Gems = 1 } },
-	stargazer = { Name = "Sternensplitter", Hint = "Ein Hügel im Südwesten ist den Sternen am nächsten.", Position = v3(-520, 29.6, 320), Reward = { Cash = 400, Gems = 4 } },
+	stargazer = { Name = "Sternensplitter", Hint = "Ein Hügel im Südwesten ist den Sternen am nächsten.", Position = v3(-520, 29.2, 322), Reward = { Cash = 400, Gems = 4 } },
 } :: { [string]: Secret }
 
 Secrets.AllReward = { Cash = 5000, Gems = 50, Items = { gift_big = 3 } } :: Reward

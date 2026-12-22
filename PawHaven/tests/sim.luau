@@ -34,6 +34,23 @@ local SERVICES = { "Workspace", "Players", "Lighting", "ReplicatedStorage", "Ser
 	"PathfindingService", "MemoryStoreService", "TeleportService", "ContentProvider", "SocialService", "LocalizationService",
 	"HapticService", "Teams", "Chat", "MessagingService", "AnalyticsService", "ReplicatedFirst", "GamepadService" }
 
+-- File system calls yield in Lune, so all sources are read once up front.
+local function readTree(path)
+	local out = {}
+	for _, name in fs.readDir(path) do
+		local full = path .. "/" .. name
+		local entry = { name = name, path = full }
+		if fs.isDir(full) then
+			entry.children = readTree(full)
+		else
+			entry.source = fs.readFile(full)
+		end
+		table.insert(out, entry)
+	end
+	return out
+end
+local TREE = { ["src/shared"] = readTree("src/shared"), ["src/server"] = readTree("src/server"), ["src/client"] = readTree("src/client") }
+
 local Sim = {}
 Sim.__index = Sim
 
@@ -1351,14 +1368,14 @@ function Sim:_buildTree()
 	serviceMethods("Players", playersMethods)
 
 	-- source tree: mirrors default.project.json
-	local function addDir(path, parent)
-		for _, name in fs.readDir(path) do
-			local full = path .. "/" .. name
-			if fs.isDir(full) then
+	local function addDir(entries, parent)
+		for _, entry in entries do
+			local name, full = entry.name, entry.path
+			if entry.children then
 				local folder = self._create("Folder")
 				folder.Name = name
 				folder.Parent = parent
-				addDir(full, folder)
+				addDir(entry.children, folder)
 			elseif name:match("%.luau$") then
 				local class, base = "ModuleScript", name:gsub("%.luau$", "")
 				if base:match("%.server$") then
@@ -1368,7 +1385,7 @@ function Sim:_buildTree()
 				end
 				local s = self._create(class)
 				s.Name = base
-				self._sources[s] = { path = full, source = fs.readFile(full) }
+				self._sources[s] = { path = full, source = entry.source }
 				s.Parent = parent
 			end
 		end
@@ -1383,9 +1400,13 @@ function Sim:_buildTree()
 	self.Server = folder("Server", self._services.ServerScriptService)
 	local sps = folder("StarterPlayerScripts", self._services.StarterPlayer)
 	self.ClientFolder = folder("Client", sps)
-	addDir("src/shared", self.Shared)
-	addDir("src/server", self.Server)
-	addDir("src/client", self.ClientFolder)
+	addDir(TREE["src/shared"], self.Shared)
+	addDir(TREE["src/server"], self.Server)
+	addDir(TREE["src/client"], self.ClientFolder)
+	-- Specs that do not need the town skip its construction (set by run.luau, see NO_TOWN there).
+	if Sim.NoTown then
+		self._sources[self.Server.Services.WorldService].source = "return {}"
+	end
 end
 
 -- Script environments -----------------------------------------------------------------------------
@@ -1595,7 +1616,7 @@ end
 
 -- Public test API ---------------------------------------------------------------------------------
 
--- Boots the server (Main.server). World generation is included.
+-- Boots the server (Main.server), including the town unless Sim.NoTown is set.
 function Sim:StartServer()
 	self.ServerEnv = self:_environment("server")
 	self.task.spawn(function()

@@ -56,7 +56,7 @@ WorldLayout.Roads = {
 	{ Name = "Marktstraße", Axis = "X", At = 115, From = -272, To = 272, Width = 24, Walk = 6 },
 	{ Name = "Blumenweg", Axis = "X", At = 250, From = -350, To = 350, Width = 24, Walk = 6 },
 	{ Name = "Strandpromenade", Axis = "X", At = 385, From = -272, To = 272, Width = 22, Walk = 5 },
-	{ Name = "Autoallee", Axis = "X", At = 0, From = 105, To = 245, Width = 18, Walk = 5 },
+	{ Name = "Autoallee", Axis = "X", At = 0, From = 95, To = 245, Width = 18, Walk = 5 },
 	{ Name = "Waldstraße", Axis = "Z", At = -264, From = -265, To = 385, Width = 16, Walk = 3.5 },
 	{ Name = "Westring", Axis = "Z", At = -105, From = -120, To = 115, Width = 20, Walk = 5 },
 	{ Name = "Ostring", Axis = "Z", At = 105, From = -120, To = 115, Width = 20, Walk = 5 },
@@ -85,6 +85,23 @@ WorldLayout.VehicleSpawns = {
 	CFrame.lookAlong(Vector3.new(-120, 1, 390), Vector3.xAxis),
 	CFrame.lookAlong(Vector3.new(120, 1, 390), Vector3.xAxis),
 } :: { CFrame }
+
+-- Walks of the townspeople (NpcController). Loop = closed round, otherwise back and forth.
+export type NpcPath = { Loop: boolean, Points: { Vector3 } }
+
+WorldLayout.NpcPaths = {
+	plaza = { Loop = true, Points = { Vector3.new(93.4, 0.4, -106), Vector3.new(93.4, 0.4, 101), Vector3.new(-93.4, 0.4, 101), Vector3.new(-93.4, 0.4, -106) } },
+	fountain = { Loop = true, Points = { Vector3.new(23, 0.4, 0), Vector3.new(16, 0.4, 16), Vector3.new(0, 0.4, 23), Vector3.new(-16, 0.4, 16), Vector3.new(-23, 0.4, 0), Vector3.new(-16, 0.4, -16), Vector3.new(0, 0.4, -23), Vector3.new(16, 0.4, -16) } },
+	homes_north = { Loop = false, Points = { Vector3.new(14, 0.4, 236), Vector3.new(250, 0.4, 236) } },
+	homes_south = { Loop = false, Points = { Vector3.new(-14, 0.4, 264), Vector3.new(-250, 0.4, 264) } },
+	school = { Loop = false, Points = { Vector3.new(-250, 0.4, -134), Vector3.new(-92, 0.4, -134) } },
+	hospital = { Loop = false, Points = { Vector3.new(92, 0.4, -134), Vector3.new(200, 0.4, -134) } },
+	park = { Loop = true, Points = {
+		Vector3.new(0, 0.2, -308), Vector3.new(-24, 0.2, -318), Vector3.new(-62, 0.2, -318), Vector3.new(-92, 0.2, -346), Vector3.new(-74, 0.2, -388),
+		Vector3.new(-22, 0.2, -398), Vector3.new(30, 0.2, -400), Vector3.new(80, 0.2, -390), Vector3.new(94, 0.2, -350), Vector3.new(72, 0.2, -316), Vector3.new(24, 0.2, -316),
+	} },
+	promenade = { Loop = false, Points = { Vector3.new(-250, 0.5, 412), Vector3.new(250, 0.5, 412) } },
+} :: { [string]: NpcPath }
 
 -- Water surface of the sea and Z where the beach starts to slope into it.
 WorldLayout.SeaLevel = -2

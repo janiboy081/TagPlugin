@@ -78,6 +78,16 @@ local function open(content: Frame, maid: any)
 		setters[key] = set
 	end
 
+	UIKit.Button({
+		Text = "🧭 Ich stecke fest", Color = Theme.Colors.Secondary, AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, #ORDER * (ROW + GAP) + 2), Size = UDim2.fromOffset(240, 44), Parent = content,
+		OnClick = function()
+			if Toast.Call("World_Unstuck") then
+				MenuController.Close()
+			end
+		end,
+	})
+
 	maid:Add(ClientData.OnChanged("Settings", function(saved, key: string?)
 		if key and setters[key] and pending[key] == nil then
 			setters[key](Settings.Read(saved, key))
@@ -86,7 +96,7 @@ local function open(content: Frame, maid: any)
 end
 
 function Menu.Init()
-	MenuController.Register({ Name = "Settings", Title = "Einstellungen", Icon = "⚙️", Size = Vector2.new(820, 600), Open = open })
+	MenuController.Register({ Name = "Settings", Title = "Einstellungen", Icon = "⚙️", Size = Vector2.new(820, 648), Open = open })
 end
 
 return Menu

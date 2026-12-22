@@ -149,7 +149,7 @@ local function stalls(map: Kit.Kit)
 			end
 		end
 		if stall.Need then
-			s:Interact("Need", stall.Need, 0, 4, -2.8, { Prompt = PROMPTS[stall.Need], Object = stall.Object })
+			s:Interact("Need", stall.Need, 0, 4, -2.8, { Prompt = PROMPTS[stall.Need :: string], Object = stall.Object :: string })
 		end
 		if stall.Npc then
 			s:Npc(stall.Npc, 0, 0, 1.4, 0)

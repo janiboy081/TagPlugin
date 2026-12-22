@@ -50,11 +50,11 @@ local function eggShop(map: Kit.Kit)
 		return EggModelBuilder.Build("egg_basic")
 	end, 0, 15.4, 0, 0, Vector3.new(12, 15, 12))
 
-	local list = {}
-	for id, egg in Eggs do
+	local list: { { Id: string, Egg: any } } = {}
+	for id, egg in Eggs :: any do
 		table.insert(list, { Id = id, Egg = egg })
 	end
-	table.sort(list, function(x, y)
+	table.sort(list, function(x: any, y: any)
 		return x.Egg.Order < y.Egg.Order
 	end)
 	for i, entry in list do

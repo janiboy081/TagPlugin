@@ -65,6 +65,12 @@ Tags (CollectionService):
 
 Menünamen: `Main`, `Inventory` (Pets + Items), `PetDetails` (args `{Uid}`), `Journal`, `EggShop`, `Fusion`, `PetShop`, `Shop` (Supermarkt), `Premium`, `FurnitureShop`, `Housing`, `VehicleShop`, `Vehicles`, `Trade`, `TradeHistory`, `Tasks` (Aufgaben + Erfolge), `Daily`, `Profile`, `Settings`, `Map`.
 
+Attribute am `LocalPlayer`: `TitleScreen`, `Driving`, `Decorating` (HUD tritt zurück), `HomeLot`, `InHouseLot`, `CanDecorate` (vom Server gesetzt). Automatisch öffnende Fenster warten, bis `TitleScreen` nicht mehr true ist.
+
+Weitere Server-APIs: `VehicleService.Exit(player)` vor jedem Teleport, `HousingService.GetLot(player)`, `PetService.HasSpace/SetLocked/IsLocked`.
+
 ## Tests
+
+`tests/journey.spec.luau` spielt das ganze Spiel mit zwei Clients durch. Specs aus `NO_TOWN` in `tests/run.luau` laufen ohne Stadt, alle anderen mit.
 
 `tools/check.sh [typfilter] [testfilter]` prüft Typen gegen die echte Roblox-API und führt `tests/*.spec.luau` in einem Simulator aus (`tests/sim.luau`, virtuelle Zeit, mehrere Spieler, echte Server- und Client-Skripte). Jedes Modul bekommt eigene Specs.

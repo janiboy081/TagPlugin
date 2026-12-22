@@ -190,7 +190,7 @@ function Kit.Wall(self: Kit, x1: number, z1: number, x2: number, z2: number, y: 
 		end
 	end
 	local list = table.clone(openings or {})
-	table.sort(list, function(a, b)
+	table.sort(list, function(a: Opening, b: Opening)
 		return a.C < b.C
 	end)
 	local cursor = 0
@@ -335,7 +335,7 @@ function Kit.Pine(self: Kit, x: number, z: number, scale: number, rng: Random, y
 	local base = y or 0
 	local color = C.Pine:Lerp(C.LeafDark, rng:NextNumber(0, 0.7))
 	self:Cyl(x, base - 1, z, 0.7 * s, 5 * s + 1, C.DarkWood, Mat.Wood)
-	for i, radius in { 4.6, 3.4, 2.1 } do
+	for i, radius in { 4.6, 3.1, 1.5 } do
 		self:Cyl(x, base + (3 + (i - 1) * 3.2) * s, z, radius * s, 3.4 * s, color:Lerp(C.LeafLight, (i - 1) * 0.12), Mat.Grass, {
 			Ghost = true,
 			Shadow = i == 1,
@@ -446,6 +446,21 @@ end
 function Kit.FillBlock(cf: CFrame, size: Vector3, material: Enum.Material)
 	table.insert(Kit.Fills, { Kind = "Block", CFrame = cf, Size = size, Material = material })
 	workspace.Terrain:FillBlock(cf, size, material)
+end
+
+-- Height of the terrain hills recorded so far (balls on the flat ground); caves are ignored.
+function Kit.GroundHeight(x: number, z: number): number
+	local best = 0
+	for _, fill in Kit.Fills do
+		if fill.Kind == "Ball" and fill.Material ~= Mat.Air then
+			local center, radius = fill.CFrame.Position, fill.Size.X / 2
+			local d2 = (x - center.X) ^ 2 + (z - center.Z) ^ 2
+			if d2 < radius ^ 2 then
+				best = math.max(best, center.Y + math.sqrt(radius ^ 2 - d2))
+			end
+		end
+	end
+	return best
 end
 
 function Kit.FillBall(center: Vector3, radius: number, material: Enum.Material)

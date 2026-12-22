@@ -13,7 +13,7 @@ type Span = { number }
 
 -- [from, to] minus all holes
 local function subtract(from: number, to: number, holes: { Span }): { Span }
-	table.sort(holes, function(a, b)
+	table.sort(holes, function(a: Span, b: Span)
 		return a[1] < b[1]
 	end)
 	local out: { Span } = {}
@@ -182,12 +182,12 @@ function Roads.Build(map: Kit.Kit)
 	local posts = map:Sub("Signposts")
 	local A = WorldLayout.Areas
 	for _, post in {
-		{ 93, -98, { "plaza", "school", "hospital", "playground" } },
-		{ -93, 93, { "plaza", "residential", "beach", "furnitureshop" } },
-		{ 93, 93, { "market", "dealership", "residential", "beach" } },
+		{ 87, -95, { "plaza", "school", "hospital", "playground" } },
+		{ -87, 93.5, { "plaza", "residential", "beach", "furnitureshop" } },
+		{ 87, 93.5, { "market", "dealership", "residential", "beach" } },
 		{ -61, -248, { "park", "camping", "school", "playground" } },
 		{ 61, -248, { "park", "cave", "hospital", "sports" } },
-		{ -251, -100, { "forest", "camping", "eggshop", "lab" } },
+		{ -246, -100, { "forest", "camping", "eggshop", "lab" } },
 		{ 232, -100, { "farm", "sports", "dealership", "hospital" } },
 		{ 13.5, 366, { "beach", "residential", "plaza" } },
 	} do

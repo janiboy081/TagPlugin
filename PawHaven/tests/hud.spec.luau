@@ -158,7 +158,7 @@ local function assertLayout(gui, viewport, root)
 end
 
 -- Helpers -------------------------------------------------------------------------------------------
-local FOREIGN = { "[World]", "[Loader] require" } -- unfinished modules of other domains; core.spec checks the whole game
+local FOREIGN = {}
 
 local function boot(Sim, setup)
 	local sim = Sim.new()

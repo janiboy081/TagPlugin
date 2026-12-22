@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local splash = Instance.new("ScreenGui")
 splash.Name = "Splash"
 splash.IgnoreGuiInset = true
+splash.ResetOnSpawn = false
 splash.DisplayOrder = 1000
 local label = Instance.new("TextLabel")
 label.Size = UDim2.fromScale(1, 1)
@@ -27,6 +28,11 @@ end
 local Loader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Loader"))
 local ClientData = require(script.Parent:WaitForChild("ClientData"))
 ClientData.Load()
+
+-- Never let the splash block the game, even if a module hangs while starting.
+task.delay(10, function()
+	splash:Destroy()
+end)
 
 -- Menus register themselves with the MenuController in Init.
 Loader.Run({ script.Parent:WaitForChild("Controllers"), script.Parent:WaitForChild("Menus") })
