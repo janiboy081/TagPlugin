@@ -93,10 +93,10 @@ function Features.Face(kit: Kit.Kit, head: Anchor, face: Face, colors: Colors, p
 		local dark = Features.Color(colors, "Dark", "Eye")
 		kit:Joint("Mouth", group, center + v3(0, -m.Y * 0.1, m.Z * 0.2))
 		kit:Add(group, m, center, Features.Color(colors, face.MuzzleColor, "Belly"), { Name = "Muzzle", Glow = face.MuzzleGlow })
-		-- little tongue below the smile
-		kit:Add("Mouth", v3(m.X * 0.28, m.Y * 0.32, m.Z * 0.42), center + v3(0, -m.Y * 0.29, -m.Z * 0.24), colors.Mouth:Lerp(Color3.fromRGB(255, 150, 160), 0.6), { Name = "Mouth" })
-		-- two strokes that rise to the sides
-		kit:Pair(group, v3(m.X * 0.25, 0.055, 0.08), center + v3(m.X * 0.11, -m.Y * 0.14, -m.Z * 0.47), dark, { Name = "Smile", Rot = v3(0, -16, 13) })
+		-- a smile: the upper half of the open mouth is covered by a lip in the color of the muzzle
+		local at = center + v3(0, -m.Y * 0.2, -m.Z * 0.4)
+		kit:Add("Mouth", v3(m.X * 0.46, m.Y * 0.4, m.Z * 0.2), at, colors.Mouth:Lerp(dark, 0.25), { Name = "Mouth", Rot = v3(-22, 0, 0) })
+		kit:Add(group, v3(m.X * 0.56, m.Y * 0.38, m.Z * 0.24), at + v3(0, m.Y * 0.12, -m.Z * 0.012), Features.Color(colors, face.MuzzleColor, "Belly"), { Name = "Lip", Rot = v3(-14, 0, 0), Glow = face.MuzzleGlow })
 		if face.Nose then
 			local nose = face.Nose * 0.9
 			local up = if face.Snout then 0.1 else 0.26
