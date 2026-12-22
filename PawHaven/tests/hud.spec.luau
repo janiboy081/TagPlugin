@@ -415,8 +415,8 @@ return {
 		local rows = find(boards.cash, "Ranking")
 		assert(rows.Row1.Value.Text:find("1,0 Mio"), rows.Row1.Value.Text)
 		assert(rows.Row2.PlayerName.Text == "Anna", rows.Row2.PlayerName.Text)
-		assert(sim.StoreData.ordered_Ranking_v1_cash["7"] >= 500)
-		assert(player.leaderstats.Cash.Value >= 500 and player.leaderstats.Haustiere.Value == 0)
+		assert(sim.StoreData.ordered_Ranking_v1_cash["7"] >= 100)
+		assert(player.leaderstats.Cash.Value >= 100 and player.leaderstats.Haustiere.Value == 0)
 		-- value of a player who leaves right after a change is still written
 		sim:Require("Services.EconomyService").Add(player, "Cash", 5e6, "test")
 		sim:RemovePlayer(player)

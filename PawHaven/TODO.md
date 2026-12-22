@@ -1,0 +1,25 @@
+# TODO
+
+## In Roblox Studio prüfen (hier nicht testbar)
+- [ ] Fahrgefühl, Einsteigen, Kamera, Kollision mit Wänden, Sitzhöhen, Stehpose auf Rollern und Hoverboard
+- [ ] Pets: Folgen auf Hängen, in Häusern und hinter Fahrzeugen; Neon- und Mega-Leuchten; Größe der Namensschilder
+- [ ] Hatching und Neon-Labor: Kameraabstand, Risse, Aufplatzen des Eis
+- [ ] Welt: Licht, Streaming beim Teleport, Laufwege, Beleuchtung der Innenräume
+- [ ] Handy: Größe der Schaltflächen, Scrollen langer Pet-Listen, Abstand zu Joystick und Sprungtaste, Einrichten per Touch
+- [ ] Wegweiser-Strahl, Emotes, eingebaute Sounds, Körpergröße der Rolle „Kind“
+- [ ] Bildrate mit vollem Server (16 Spieler, 32 Pets)
+- [ ] Speichern und Handel mit echten DataStores (veröffentlichtes Spiel, zwei Accounts)
+- [ ] Spielbalance: Zeit bis zum ersten Basis-Ei (Ziel 10-15 Minuten), Einnahmen aus Aufgaben
+
+## Noch einzurichten
+- [ ] Robux-Produkt-IDs und Gamepässe
+- [ ] Musik (Audio-ID) und Motorgeräusche
+- [ ] Rechtslage für bezahlte Zufallsitems prüfen, bevor Gems für Robux verkauft werden
+- [ ] Eigenes Spiel-Icon und Thumbnails; Name auf Verfügbarkeit prüfen
+
+## Ideen für später
+- [ ] Fahrzeuge handeln und Gegenstände verkaufen
+- [ ] Möbel auf Tischen, Farben für Möbel, Einrichten mit Gamepad
+- [ ] Emojis durch eigene Icon-Grafiken und Part-Modelle durch Meshes ersetzen
+- [ ] Familien und Partys, Saison-Events und wechselnde Eier
+- [ ] Übersetzungen (Texte sind derzeit fest auf Deutsch)

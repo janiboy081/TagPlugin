@@ -2,7 +2,7 @@
 -- Default data of a new player. Missing keys are filled in for existing players on load.
 return {
 	Version = 1,
-	Cash = 500,
+	Cash = 100,
 	Gems = 10,
 	Pets = {},
 	EquippedPets = {},

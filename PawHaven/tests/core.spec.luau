@@ -6,7 +6,7 @@ return {
 		sim:StartServer()
 		local player = sim:AddPlayer("Anna")
 		local data = sim:Require("Services.DataService").Get(player)
-		assert(data and data.Cash >= 500, "no start cash")
+		assert(data and data.Cash >= 100, "no start cash")
 		sim:AssertClean()
 	end,
 
@@ -99,7 +99,7 @@ return {
 		sim:Shutdown()
 		for _, id in { 1, 2 } do
 			local record = sim.StoreData[STORE]["player_" .. id]
-			assert(record.Data.Cash >= 500 and record.Lock == nil)
+			assert(record.Data.Cash >= 100 and record.Lock == nil)
 		end
 	end,
 

@@ -81,6 +81,7 @@ return {
 	["buying stackables charges once and delivers"] = function(Sim)
 		local sim, player, data = boot(Sim)
 		local bought
+		data().Cash = 500
 		sim:Require("Bus").On("Purchased", function(_, info) bought = info end)
 		local before, apples = data().Cash, data().Inventory.food_apple
 		local ok, result = sim:Call(player, "Shop_Buy", "food_apple", 10)
