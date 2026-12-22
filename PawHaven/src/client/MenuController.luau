@@ -1,0 +1,142 @@
+--!strict
+--[[
+	MenuController - opens one window at a time. Menus live in Client/Menus and look like this:
+
+		local Menu = {}
+		function Menu.Init()
+			MenuController.Register({
+				Name = "Shop", Title = "Supermarkt", Icon = "🛒", Size = Vector2.new(860, 560),
+				Open = function(content: Frame, maid, args) ... end, -- build the UI; may be called many times
+			})
+		end
+		return Menu
+
+	`content` is empty on every open. Everything added to `maid` is cleaned when the window closes.
+	The body below the header is about Size.Y - 84 high and Size.X - 40 wide. Max. Size is 1160 x 660.
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContextActionService = game:GetService("ContextActionService")
+
+local Maid = require(ReplicatedStorage.Shared.Util.Maid)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+local Theme = require(script.Parent.UI.Theme)
+local UIKit = require(script.Parent.UI.UIKit)
+
+export type Menu = {
+	Name: string,
+	Title: string,
+	Icon: string,
+	Size: Vector2?,
+	Open: (content: Frame, maid: Maid.Maid, args: any?) -> (),
+}
+
+local CLOSE_ACTION = "PawHavenCloseMenu"
+
+local MenuController = {}
+MenuController.Changed = Signal.new() -- (openMenuName?)
+
+local menus: { [string]: Menu } = {}
+local current: { Name: string, Gui: ScreenGui, Maid: Maid.Maid }? = nil
+
+function MenuController.Register(menu: Menu)
+	assert(menus[menu.Name] == nil, "duplicate menu " .. menu.Name)
+	menus[menu.Name] = menu
+end
+
+function MenuController.Current(): string?
+	return current and current.Name
+end
+
+function MenuController.Close()
+	local open = current
+	if not open then
+		return
+	end
+	current = nil
+	ContextActionService:UnbindAction(CLOSE_ACTION)
+	open.Maid:Clean()
+	open.Gui:Destroy()
+	MenuController.Changed:Fire(nil)
+end
+
+function MenuController.Open(name: string, args: any?)
+	local menu = menus[name]
+	if not menu then
+		warn("[Menu] unknown menu", name)
+		return
+	end
+	MenuController.Close()
+
+	local gui, root = UIKit.Screen("Menu_" .. name, Theme.Layer.Menu)
+	local maid = Maid.new()
+	current = { Name = name, Gui = gui, Maid = maid }
+
+	local size = menu.Size or Vector2.new(860, 560)
+	local window = UIKit.Panel({
+		Name = "Window",
+		BackgroundColor3 = Theme.Colors.Background,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(size.X, size.Y),
+		Radius = Theme.Corner.Window,
+		Parent = root,
+	})
+	UIKit.Stroke(Theme.Colors.Shade, 3, 0.88).Parent = window
+	UIKit.Text({
+		Style = "Title",
+		Text = menu.Icon .. "  " .. menu.Title,
+		Position = UDim2.fromOffset(24, 14),
+		Size = UDim2.new(1, -110, 0, 40),
+		Parent = window,
+	})
+	UIKit.Button({
+		Name = "Close",
+		Text = "✕",
+		Color = Theme.Colors.Danger,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 14),
+		Size = UDim2.fromOffset(44, 40),
+		Parent = window,
+		OnClick = MenuController.Close,
+	})
+	local content = UIKit.New("Frame", {
+		Name = "Content",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(20, 64),
+		Size = UDim2.new(1, -40, 1, -84),
+		Parent = window,
+	})
+	local scale = UIKit.New("UIScale", { Scale = 0.85, Parent = window })
+	UIKit.Tween(scale, Theme.Tween.Bounce, { Scale = 1 })
+
+	ContextActionService:BindAction(CLOSE_ACTION, function(_, state)
+		if state == Enum.UserInputState.Begin then
+			MenuController.Close()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.ButtonB)
+
+	MenuController.Changed:Fire(name)
+	local ok, err = xpcall(function(): any
+		menu.Open(content, maid, args)
+		return nil
+	end, debug.traceback)
+	if not ok then
+		warn(`[Menu] {name} failed to open:\n{err}`)
+	end
+end
+
+function MenuController.Toggle(name: string, args: any?)
+	if MenuController.Current() == name then
+		MenuController.Close()
+	else
+		MenuController.Open(name, args)
+	end
+end
+
+Net.Listen("Menu_Open", function(name, args)
+	MenuController.Open(name, args)
+end)
+
+return MenuController

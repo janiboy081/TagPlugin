@@ -1,0 +1,4 @@
+sourcemap.json
+*.rbxl.lock
+*.rbxlx.lock
+tools/globalTypes.d.luau
