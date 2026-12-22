@@ -13,7 +13,7 @@ local UIKit = require(Client.UI.UIKit)
 local Widgets = require(Client.Hud.Widgets)
 
 local ORDER = { "Music", "Sfx", "ShowOtherPets", "LowDetail", "TradeRequests", "Role" }
-local ROW, GAP = 76, 9
+local ROW, GAP = 68, 8
 local SAVE_DELAY = 0.4
 
 local Menu = {}
@@ -52,9 +52,9 @@ local function open(content: Frame, maid: any)
 		local row = UIKit.Panel({
 			Name = key, Position = UDim2.fromOffset(0, (i - 1) * (ROW + GAP)), Size = UDim2.new(1, 0, 0, ROW), Parent = content,
 		})
-		Widgets.Disc(def.Icon, Theme.Colors.SurfaceAlt, 48, { Position = UDim2.fromOffset(14, 14), Parent = row })
-		UIKit.Text({ Style = "Heading", TextSize = 19, Text = def.Name, Position = UDim2.fromOffset(76, 14), Size = UDim2.new(1, -470, 0, 24), Parent = row })
-		UIKit.Text({ Style = "Small", Text = def.Hint, Position = UDim2.fromOffset(76, 40), Size = UDim2.new(1, -470, 0, 20), Parent = row })
+		Widgets.Disc(def.Icon, Theme.Colors.SurfaceAlt, 48, { Position = UDim2.fromOffset(14, 10), Parent = row })
+		UIKit.Text({ Style = "Heading", TextSize = 19, Text = def.Name, Position = UDim2.fromOffset(76, 10), Size = UDim2.new(1, -470, 0, 24), Parent = row })
+		UIKit.Text({ Style = "Small", Text = def.Hint, Position = UDim2.fromOffset(76, 36), Size = UDim2.new(1, -470, 0, 20), Parent = row })
 		local value = Settings.Read(ClientData.Get().Settings, key)
 		local place = { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Parent = row } :: { [string]: any }
 		local _, set: any
@@ -96,7 +96,7 @@ local function open(content: Frame, maid: any)
 end
 
 function Menu.Init()
-	MenuController.Register({ Name = "Settings", Title = "Einstellungen", Icon = "⚙️", Size = Vector2.new(820, 648), Open = open })
+	MenuController.Register({ Name = "Settings", Title = "Einstellungen", Icon = "⚙️", Size = Vector2.new(820, 596), Open = open })
 end
 
 return Menu
