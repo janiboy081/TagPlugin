@@ -55,7 +55,7 @@ return function(kit: Kit.Kit, look: any, colors: Features.Colors)
 		Features.Tail(kit, body, look.Tail, colors)
 	end
 	if look.Wings then
-		Features.Wings(kit, body, look.Wings, colors)
+		Features.Wings(kit, body, look.Wings, colors, look.Flight ~= nil)
 	end
 	Features.Extras(kit, { Head = head, Body = body }, look.Extras, colors)
 end

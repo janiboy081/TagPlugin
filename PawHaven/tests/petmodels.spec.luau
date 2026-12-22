@@ -291,6 +291,188 @@ return {
 		end
 	end,
 
+	["winged species take off, beat their wings without walking and land again"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local client = sim:StartClient(sim:AddPlayer("Anna"))
+		local Animator, Flight, Rig = client.Require("PetRender.Animator"), client.Require("PetRender.Flight"), client.Require("PetRender.Rig")
+		local Builder, Looks = client.Require("Shared.Builders.PetModelBuilder"), client.Require("Shared.Config.PetLooks")
+		local count = 0
+		for id, look in Looks do
+			assert((look.Flight ~= nil) == (look.Wings ~= nil and id ~= "penguin"), id .. ": wings without flying")
+			for _, age in if look.Flight then { 1, 6 } else {} do
+				count += 1
+				local where = `{id}/{age}`
+				local rig = Rig.Read(Builder.Build(id, "Normal", age))
+				local flight = Flight.Read(rig, look)
+				flight.Beat, flight.Glide = 0.6, 0 -- slow motion: every larger step is a jump in the pose
+				local h = rig.Height
+				local anim = { Gait = look.Gait, Lazy = false, FlatFluke = false, Hover = 0, HoverMove = 0, Height = h, Seed = 0, Time = 0,
+					Phase = 0, Move = 0, Action = "", ActionWeight = 0, ActionTime = 0, Run = 0, Turn = 0, Rest = 0, Flight = flight }
+				local pose, parts, cframes, last, rest = {}, {}, {}, nil, nil
+				local tip, high, low = nil, -math.huge, math.huge
+				local legs = {}
+				for i = 0, 600 do
+					local flying = i > 30 and i <= 360
+					Flight.Step(flight, 1 / 60, flying)
+					anim.Time += 1 / 60
+					anim.Move = math.clamp(anim.Move + (if flying then 0.08 else -0.08), 0, 1)
+					anim.Phase += anim.Move * 0.2
+					local root = Animator.Pose(anim, pose)
+					Rig.Solve(rig, root, pose, 1, parts, cframes, 0)
+					local lowest = math.huge
+					for k, cf in cframes do
+						assert(finite(cf), where)
+						lowest = math.min(lowest, cf.Position.Y)
+						local moved = if last then (cf.Position - last[k]).Magnitude else 0
+						local wing = parts[k]:GetAttribute("Group"):match("^Wing") or parts[k]:GetAttribute("Group"):match("^Hand") -- unfold quickly
+						assert(moved < (if wing then 0.3 else 0.08) * h, `{where}: {parts[k].Name} jumps {moved} at {i}`)
+						-- the tip of the right wing: the part farthest from the middle in a level wing
+						if i == 200 and parts[k]:GetAttribute("Group"):match("^%a+%d?R$") and (not tip or math.abs(cf.Position.X) > math.abs(cframes[tip].Position.X)) then
+							tip = k
+						end
+					end
+					assert(lowest > -0.02 * h, `{where}: {lowest} below the ground at {i}`)
+					last = {}
+					for k, cf in cframes do
+						last[k] = cf.Position
+					end
+					if i == 0 then
+						rest = last
+					elseif i >= 200 and i <= 360 then
+						assert(lowest > 0.6, `{where}: only {lowest} above the ground`)
+						local at = root:PointToObjectSpace(cframes[tip].Position)
+						local mirrored = math.huge
+						for _, cf in cframes do
+							mirrored = math.min(mirrored, (root:PointToObjectSpace(cf.Position) * client.Env.Vector3.new(-1, 1, 1) - at).Magnitude)
+						end
+						assert(mirrored < 0.01, where .. ": left and right wing differ")
+						local y = at.Y
+						high, low = math.max(high, y), math.min(low, y)
+						for _, name in { "LegR", "LegL", "LegFR", "LegBL" } do
+							if pose[name] and rig.Has[name] then
+								local x = pose[name]:ToOrientation()
+								legs[name] = legs[name] or x
+								assert(math.abs(x - legs[name]) < 0.02, where .. " walks in the air")
+							end
+						end
+					end
+				end
+				assert(high - low > 0.5 * flight.Span, `{where}: the wings move only {high - low}`)
+				assert(flight.Air == 0 and flight.Open == 0, where .. " did not land")
+				for k, position in last do
+					local wing = parts[k]:GetAttribute("Group"):match("^Wing") or parts[k]:GetAttribute("Group"):match("^Hand")
+					assert(not wing or flight.RestOpen > 0 or (position - rest[k]).Magnitude < 0.1 * h, `{where}: {parts[k].Name} is not folded`)
+				end
+			end
+		end
+		assert(count >= 28)
+	end,
+
+	["ducks fly after their owner, penguins waddle, meals wait for the landing"] = function(Sim)
+		local sim, player, client, Controller, PetService, uids = setup(Sim, { "duckling", "penguin" }, "Normal", 0)
+		local V3 = client.Env.Vector3
+		sim.Raycast = function(origin)
+			return { Position = V3.new(origin.X, 0, origin.Z), Material = client.Env.Enum.Material.Grass }
+		end
+		local root = player.Character.HumanoidRootPart
+		local function foot(uid)
+			local y = math.huge
+			for _, part in baseParts(Controller.GetModel(uid)) do
+				y = if part.Name == "Foot" then math.min(y, part.Position.Y) else y
+			end
+			return y
+		end
+		sim:Advance(1)
+		local still = foot(uids[1])
+		assert(still < 0.3, "duck starts at " .. still)
+		local function run(seconds)
+			root.AssemblyLinearVelocity = V3.new(16, 0, 0)
+			for _ = 1, seconds * 30 do
+				root.CFrame += V3.new(16 / 30, 0, 0)
+				sim:Advance(1 / 30, 1 / 30)
+				assert(foot(uids[2]) < 0.5, "penguin in the air")
+			end
+			root.AssemblyLinearVelocity = V3.zero
+		end
+		run(2)
+		assert(foot(uids[1]) > 1.2, "duck at " .. foot(uids[1]))
+		PetService.SetAction(player, uids[1], "Eat", 4.4)
+		sim:Advance(0.1, 1 / 30)
+		local model = Controller.GetModel(uids[1])
+		assert(not model:FindFirstChild("Prop"), "eats in the air")
+		sim:Advance(2)
+		assert(model:FindFirstChild("Prop") and foot(uids[1]) < 0.4, "does not eat on the ground")
+		sim:Advance(4)
+		run(2)
+		assert(foot(uids[1]) > 1.2, "no second take-off")
+		sim:Advance(3)
+		assert(math.abs(foot(uids[1]) - still) < 0.05, "did not land")
+		-- the same action again gets a new bowl
+		PetService.SetAction(player, uids[1], "Eat", 4.4)
+		sim:Advance(1)
+		assert(model:FindFirstChild("Prop"), "no second bowl")
+		sim:Advance(5)
+		-- out of the air into the bed and to the stroking hand
+		player:SetAttribute("TitleScreen", nil)
+		for name, start in {
+			Sleep = function()
+				PetService.SetAction(player, uids[1], "Sleep", 6)
+			end,
+			Stroke = function()
+				client.Require("Controllers.StrokeController").Stroke(uids[1])
+			end,
+		} do
+			run(2)
+			local before = model.PrimaryPart.Position
+			assert(foot(uids[1]) > 1.2 and Controller.Pick(before + V3.new(0, 5, 10), V3.new(0, -5, -10), 60) == uids[1], name .. ": tap misses the flying duck")
+			sim.workspace.CurrentCamera.CFrame = root.CFrame -- symbols are only drawn nearby
+			sim.task.spawn(start)
+			sim:Advance(2.2, 1 / 30)
+			assert(model:FindFirstChild("Emote") and foot(uids[1]) < 0.4, `{name} at {foot(uids[1])}`)
+			sim:Advance(6)
+		end
+		sim:AssertClean()
+	end,
+
+	["loading screens: winged companions fly over the paw prints, inside the picture"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local client = sim:StartClient(sim:AddPlayer("Anna"))
+		local PetRun, ClientData = client.Require("Hud.PetRun"), client.Require("ClientData")
+		local get = ClientData.Get
+		for id, look in client.Require("Shared.Config.PetLooks") do
+			if not look.Wings then
+				continue
+			end
+			ClientData.Get = function()
+				return { EquippedPets = { uid = true }, Pets = { uid = { Id = id, Kind = "Normal", Xp = 0 } } }
+			end
+			local run = PetRun.Build(440, false, {})
+			ClientData.Get = get
+			local camera, model = run.Frame.Pet.CurrentCamera.CFrame, run.Frame.Pet:FindFirstChildOfClass("Model")
+			local lowest, high, low = math.huge, -math.huge, math.huge
+			for _ = 1, 40 do
+				for _, part in baseParts(model) do
+					assert(finite(part.CFrame), id)
+					local at = camera:PointToObjectSpace(part.Position)
+					local edge = -at.Z * math.tan(math.rad(15))
+					assert(math.abs(at.X) < edge and math.abs(at.Y) < edge, `{id}: {part.Name} leaves the picture`)
+					lowest = if part.Name == "Foot" then math.min(lowest, part.Position.Y) else lowest
+					if part:GetAttribute("Group"):match("^Wing%d?R$") or part:GetAttribute("Group"):match("^Hand%d?R$") then
+						high, low = math.max(high, part.Position.Y), math.min(low, part.Position.Y)
+					end
+				end
+				sim:Advance(1 / 30, 1 / 30)
+			end
+			local height = model:GetAttribute("Height")
+			assert((lowest > 0.12 * height) == (look.Flight ~= nil), `{id}: feet at {lowest}`)
+			assert(high - low > 0.05 * height, id .. ": wings do not move")
+			run.Destroy()
+		end
+		sim:AssertClean()
+	end,
+
 	["food, toys: a model for every item, shown and cleaned up"] = function(Sim)
 		local sim, player, client, Controller, PetService, uids = setup(Sim, { "kitten" }, "Normal", 0)
 		local Models = client.Require("PetRender.PropModels")

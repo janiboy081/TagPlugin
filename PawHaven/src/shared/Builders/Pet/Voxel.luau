@@ -101,7 +101,14 @@ return function(kit: Kit.Kit, look: any, colors: Features.Colors)
 		-- stairs of blocks that rise outwards
 		for i = 0, 2 do
 			local step = v3(w.X * (i + 0.5), w.Y * i * 0.75, w.Z * 0.12 * i)
-			pair("Wing*", v3(w.X * 1.04, w.Y, w.Z * (1 - i * 0.24)), base + step, if i == 2 then color(wings.Tip, "Accent") else color(wings.Color, "Accent"), "Wing", i == 2 and wings.Glow)
+			local group = if i == 0 then "Wing" elseif i == 1 then "Hand" else "Hand2"
+			if i > 0 then
+				local pivot = base + step - v3(w.X * 0.5, 0, 0)
+				local parent = if i == 1 then "Wing" else "Hand"
+				kit:Joint(group .. "R", parent .. "R", pivot)
+				kit:Joint(group .. "L", parent .. "L", v3(-pivot.X, pivot.Y, pivot.Z))
+			end
+			pair(group .. "*", v3(w.X * 1.04, w.Y, w.Z * (1 - i * 0.24)), base + step, if i == 2 then color(wings.Tip, "Accent") else color(wings.Color, "Accent"), "Wing", i == 2 and wings.Glow)
 		end
 	end
 

@@ -200,7 +200,8 @@ end
 export type Wings = { Type: string, Size: Vector3, Color: string?, Tip: string?, Y: number?, Z: number?, Glow: boolean?, Spread: number? }
 
 -- Types: Feather (folded up like an angel wing), Bat (dragon: membrane + finger), Fold (bird at the side), Moth (upper + lower)
-function Features.Wings(kit: Kit.Kit, body: Anchor, wings: Wings, colors: Colors)
+-- flies: adds the joints and the hidden outer wing "Hand" for client/PetRender/Flight
+function Features.Wings(kit: Kit.Kit, body: Anchor, wings: Wings, colors: Colors, flies: boolean?)
 	local s, size = body.Size, wings.Size
 	local color = Features.Color(colors, wings.Color, "Accent")
 	local tip = Features.Color(colors, wings.Tip or wings.Color, "Accent")
@@ -208,29 +209,61 @@ function Features.Wings(kit: Kit.Kit, body: Anchor, wings: Wings, colors: Colors
 	local base = body.Center + v3(s.X * (if kind == "Moth" then 0.2 else 0.42), s.Y * (wings.Y or 0.2), s.Z * (wings.Z or -0.02))
 	kit:Joint("WingR", "Body", base)
 	kit:Joint("WingL", "Body", v3(-base.X, base.Y, base.Z))
+	-- lies in or on the arm and points back to the shoulder; wrist: distance from `from` along the arm axes `r`
+	local function hand(from: Vector3, r: CFrame, wrist: Vector3, stow: number, handSize: Vector3, c: Color3, name: string)
+		if not flies then
+			return
+		end
+		local pivot = from + r * wrist
+		if name == "WingHand" then
+			local arm = if kind == "Bat" then "Wing2" else "Wing"
+			kit:Joint("HandR", arm .. "R", pivot)
+			kit:Joint("HandL", arm .. "L", v3(-pivot.X, pivot.Y, pivot.Z))
+		end
+		local own = r * CFrame.Angles(0, -math.rad(stow), 0)
+		local rx, ry, rz = own:ToEulerAnglesXYZ()
+		kit:Pair("Hand*", handSize, pivot + own * v3(handSize.X * (if kind == "Fold" then 0.36 else 0.46), 0, 0), c, { Name = name, Rot = v3(math.deg(rx), math.deg(ry), math.deg(rz)) })
+	end
 	if kind == "Fold" then
 		kit:Pair("Wing*", size, base + v3(size.X * 0.25, -size.Y * 0.3, size.Z * 0.1), color, { Rot = v3(14, 0, 8), Glow = wings.Glow })
 		kit:Pair("Wing*", size * v3(0.8, 0.62, 0.7), base + v3(size.X * 0.35, -size.Y * 0.52, size.Z * 0.42), tip, { Name = "WingTip", Rot = v3(24, 0, 8), Glow = wings.Glow })
+		-- unfolded, the plate is the inner half of the wing
+		local center, r = base + v3(size.X * 0.25, -size.Y * 0.3, size.Z * 0.1), CFrame.Angles(math.rad(14), 0, math.rad(8 - 90))
+		-- tall plates hide the hand upright, long ones pointing back
+		local tall = size.Y > size.Z
+		local length = if tall then size.Y * 1.08 else size.Z * 1.4
+		local width = if tall then size.Z * 0.72 else size.Y * 0.85
+		local wrist = if tall then v3(size.Y * 0.4, 0, -size.Z * 0.12) else v3(size.Y * 0.16, 0, -size.Z * 0.2)
+		local stow = if tall then 170 else 100
+		hand(center, r, wrist, stow, v3(length, size.X * 0.5, width), color, "WingHand")
+		hand(center, r, wrist, stow + 14, v3(length * 0.84, size.X * 0.4, width * 0.8), tip, "WingQuill")
 		return
 	end
 	local spread = wings.Spread or 38 -- degrees above the horizon
 	local pitch = if kind == "Moth" then 50 else 42 -- turns the flat side to the viewer
-	local function feather(length: number, width: number, elevation: number, back: number, c: Color3, name: string, glow: boolean?)
+	local function feather(length: number, width: number, elevation: number, back: number, c: Color3, name: string, glow: boolean?, group: string?): CFrame
 		local r = CFrame.Angles(0, math.rad(-back), 0) * CFrame.Angles(0, 0, math.rad(elevation)) * CFrame.Angles(math.rad(pitch), 0, 0)
 		local rx, ry, rz = r:ToEulerAnglesXYZ()
-		kit:Pair("Wing*", v3(length, size.Y, width), base + r * v3(length * 0.46, 0, 0), c,
+		kit:Pair(if group and flies then group else "Wing*", v3(length, size.Y, width), base + r * v3(length * 0.46, 0, 0), c,
 			{ Name = name, Rot = v3(math.deg(rx), math.deg(ry), math.deg(rz)), Glow = glow })
+		return r
+	end
+	for i = 2, if not flies then 1 elseif kind == "Feather" then 3 else 2 do
+		kit:Joint(`Wing{i}R`, "Body", base)
+		kit:Joint(`Wing{i}L`, "Body", v3(-base.X, base.Y, base.Z))
 	end
 	if kind == "Moth" then
 		feather(size.X, size.Z, spread, -14, color, "WingUpper", wings.Glow)
-		feather(size.X * 0.7, size.Z * 0.8, spread - 52, 24, tip, "WingLower")
+		feather(size.X * 0.7, size.Z * 0.8, spread - 52, 24, tip, "WingLower", false, "Wing2*")
 	elseif kind == "Bat" then
 		feather(size.X, size.Z * 0.24, spread + 12, 8, color, "WingArm")
-		feather(size.X * 0.92, size.Z, spread - 6, 26, tip, "WingMembrane", wings.Glow)
+		local r = feather(size.X * 0.92, size.Z, spread - 6, 26, tip, "WingMembrane", wings.Glow, "Wing2*")
+		hand(base, r, v3(size.X * 0.64, 0, 0), 180, v3(size.X * 0.84, size.Y * 0.8, size.Z * 0.88), tip, "WingHand")
 	else
-		feather(size.X, size.Z, spread + 14, 14, color, "WingUpper")
-		feather(size.X * 0.86, size.Z * 0.8, spread - 10, 28, tip, "WingMiddle", wings.Glow)
-		feather(size.X * 0.62, size.Z * 0.66, spread - 32, 40, color, "WingLower")
+		local r = feather(size.X, size.Z, spread + 14, 14, color, "WingUpper")
+		hand(base, r, v3(size.X * 0.66, 0, 0), 180, v3(size.X * 0.84, size.Y * 0.8, size.Z * 0.88), color, "WingHand")
+		feather(size.X * 0.86, size.Z * 0.8, spread - 10, 28, tip, "WingMiddle", wings.Glow, "Wing2*")
+		feather(size.X * 0.62, size.Z * 0.66, spread - 32, 40, color, "WingLower", false, "Wing3*")
 	end
 end
 
