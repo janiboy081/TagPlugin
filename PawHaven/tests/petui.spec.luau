@@ -160,7 +160,10 @@ local function layout(root, width, height)
 				end
 			end
 			table.insert(rects, { Gui = c, X = x, Y = y, W = cw, H = ch })
-			visit(c, cw, ch)
+			-- the shapes of a symbol (UI/Icons) overlap on purpose
+			if c.Name ~= "IconRow" and c.Name:sub(1, 5) ~= "Icon_" then
+				visit(c, cw, ch)
+			end
 		end
 	end
 	visit(root, width, height)

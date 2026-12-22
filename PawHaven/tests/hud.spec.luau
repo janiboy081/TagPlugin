@@ -115,12 +115,23 @@ local function interesting(node)
 	return node:IsA("TextButton") or (node:IsA("TextLabel") and node.Text ~= "")
 end
 
+-- Shapes of a symbol (UI/Icons) and the row that replaces an emoji text.
+local function drawing(node)
+	while node do
+		if node.Name:sub(1, 5) == "Icon_" or node.Name == "IconRow" or node.Name == "Header" then
+			return true
+		end
+		node = node.Parent
+	end
+	return false
+end
+
 -- Siblings with text or buttons must not cover each other, children stay inside of their parent, text fits.
 local function assertLayout(gui, viewport, root)
 	local rects, screen = layout(gui, viewport)
 	local problems = {}
 	for node, r in rects do
-		if node:IsDescendantOf(root) then
+		if node:IsDescendantOf(root) and not drawing(node) then
 			local p = rects[node.Parent]
 			local scrolls = node.Parent:IsA("ScrollingFrame") or node:FindFirstAncestorWhichIsA("ScrollingFrame") ~= nil
 			if p and node.Name ~= "Badge" and node.Name ~= "Knob" and not scrolls and (r.X < p.X - 2 or r.Y < p.Y - 2 or r.X + r.W > p.X + p.W + 2 or r.Y + r.H > p.Y + p.H + 2) then
@@ -663,6 +674,33 @@ return {
 		content.Search.Text = "gibtesnicht"
 		sim:Advance(0.3)
 		assert(content.Empty.Visible)
+		sim:AssertClean(FOREIGN)
+	end,
+
+	["symbols replace emojis and follow the text"] = function(Sim)
+		local sim, player, client = boot(Sim)
+		local Icons, UIKit = client.Require("UI.Icons"), client.Require("UI.UIKit")
+		local _, root = UIKit.Screen("Test", 1)
+		for _, name in Icons.Names() do
+			assert(#Icons.Create(name, { Parent = root }):GetChildren() > 0, name)
+		end
+		local function parts(text)
+			local out = {}
+			for _, part in Icons.Split(text) or {} do
+				table.insert(out, part.Icon or part.Text)
+			end
+			return table.concat(out, "|")
+		end
+		assert(parts("💵 1.200") == "coin|1.200" and parts("für 💎 10 Gems") == "für|gem|10 Gems" and parts("🛍️  Shop") == "bag|Shop")
+		assert(parts("Äpfel") == "" and parts("🦊 Fuchs") == "" and parts("\255\254") == "" and parts("❤️‍🔥 heiß") == "")
+		local button = UIKit.Button({ Text = "💵 5", Parent = root })
+		assert(button.TextTransparency == 1 and button.IconRow:FindFirstChild("Icon_coin") and button.Text == "💵 5")
+		button.TextColor3 = roblox.Color3.new(1, 0, 0)
+		assert(button.IconRow:FindFirstChildOfClass("TextLabel").TextColor3 == button.TextColor3)
+		button.Text = "Kaufen"
+		assert(button.TextTransparency == 0 and not button:FindFirstChild("IconRow"))
+		button.Text = "✔ Im Besitz"
+		assert(button.TextTransparency == 1 and button.IconRow:FindFirstChild("Icon_check"))
 		sim:AssertClean(FOREIGN)
 	end,
 

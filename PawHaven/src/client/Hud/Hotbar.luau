@@ -174,8 +174,8 @@ function Hotbar.Build(root: Frame): Frame
 			})
 		end
 		if info and editing then
-			UIKit.Button({
-				Name = "Remove", Text = "✕", TextSize = 14, Color = Theme.Colors.Danger, AnchorPoint = Vector2.new(0.5, 0.5),
+			UIKit.CloseButton({
+				Name = "Remove", TextSize = 14, AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(26, 26), ZIndex = 6, Parent = holder,
 				OnClick = function()
 					Toast.Call("Hotbar_Clear", i)

@@ -57,7 +57,7 @@ function EconomyController.HeaderBalance(content: Frame, maid: Maid.Maid)
 			TextColor3 = Theme.Colors.TextOnColor,
 			TextWrapped = false,
 			BackgroundTransparency = 0,
-			BackgroundColor3 = EconomyController.CurrencyColor(currency),
+			BackgroundColor3 = Theme.Colors.Ink,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, 36),
 			LayoutOrder = order,

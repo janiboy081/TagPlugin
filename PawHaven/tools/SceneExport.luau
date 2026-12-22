@@ -147,7 +147,10 @@ local function exportGui(node)
 		elseif k == "UIAspectRatioConstraint" then
 			g.ratio = c.AspectRatio
 		elseif k == "UIGradient" then
-			g.grad = { hex(c.Color.Keypoints[1].Value), hex(c.Color.Keypoints[#c.Color.Keypoints].Value), c.Rotation }
+			g.grad = { hex(c.Color.Keypoints[1].Value), hex(c.Color.Keypoints[#c.Color.Keypoints].Value), c.Rotation, {} }
+			for _, key in c.Color.Keypoints do
+				table.insert(g.grad[4], `{hex(key.Value)} {key.Time * 100}%`)
+			end
 		end
 	end
 	return g
@@ -213,6 +216,18 @@ sim:Advance(8)
 local Menus = client.Require("MenuController")
 Menus.Close()
 sim:Advance(5) -- toasts fade
+do -- all symbols on one sheet
+	local Icons, UIKit = client.Require("UI.Icons"), client.Require("UI.UIKit")
+	local gui, root = UIKit.Screen("IconSheet", 90)
+	UIKit.New("Frame", { Name = "Back", BackgroundColor3 = client.Require("UI.Theme").Colors.Background, Size = roblox.UDim2.fromOffset(1280, 720), Parent = root })
+	for i, name in Icons.Names() do
+		local x, y = (i - 1) % 10 * 122 + 40, (i - 1) // 10 * 128 + 14
+		Icons.Create(name, { Position = roblox.UDim2.fromOffset(x, y), Size = roblox.UDim2.fromOffset(88, 88), Parent = root })
+		UIKit.Text({ Text = name, Style = "Small", Position = roblox.UDim2.fromOffset(x, y + 92), Size = roblox.UDim2.fromOffset(110, 20), Parent = root })
+	end
+	save("icons", { actors = { characters = { cframe(CF.new()), cframe(CF.new()) } }, gui = exportScreens(player) })
+	gui:Destroy()
+end
 save("world", exportParts(sim.workspace.Map))
 save("boards", exportParts(sim.workspace:FindFirstChild("Leaderboards")))
 -- every plant and prop in one row each, high above the town (camera: lot=1)

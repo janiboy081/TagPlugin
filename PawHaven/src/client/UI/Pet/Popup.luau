@@ -89,11 +89,8 @@ function Popup.Open(config: Config): () -> ()
 		Size = UDim2.new(1, -80, 0, 40),
 		Parent = panel,
 	})
-	UIKit.Button({
+	UIKit.CloseButton({
 		Name = "ClosePopup",
-		Text = "✕",
-		Color = Theme.Colors.SurfaceAlt,
-		TextColor3 = Theme.Colors.Text,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 14),
 		Size = UDim2.fromOffset(40, 40),

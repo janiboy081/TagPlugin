@@ -19,7 +19,18 @@ local Theme = {
 		Mega = Color3.fromRGB(255, 96, 208),
 		Disabled = Color3.fromRGB(196, 189, 201),
 		Shade = Color3.fromRGB(38, 26, 50),
+		Ink = Color3.fromRGB(58, 42, 76), -- outline of windows and symbols
 	},
+	-- header colour of each window; everything else uses Secondary
+	Accents = {
+		Inventory = Color3.fromRGB(255, 122, 89), Backpack = Color3.fromRGB(255, 122, 89), PetDetails = Color3.fromRGB(255, 122, 89),
+		PetShop = Color3.fromRGB(255, 122, 89), Journal = Color3.fromRGB(255, 122, 89), Fusion = Color3.fromRGB(233, 92, 190),
+		Main = Color3.fromRGB(255, 104, 160), Shop = Color3.fromRGB(255, 104, 160), Daily = Color3.fromRGB(245, 160, 40),
+		Tasks = Color3.fromRGB(245, 160, 40), EggShop = Color3.fromRGB(245, 160, 40), Housing = Color3.fromRGB(66, 178, 100),
+		FurnitureShop = Color3.fromRGB(66, 178, 100), Trade = Color3.fromRGB(140, 96, 232), Album = Color3.fromRGB(140, 96, 232),
+		TradeHistory = Color3.fromRGB(140, 96, 232), Vehicles = Color3.fromRGB(66, 146, 240), VehicleShop = Color3.fromRGB(66, 146, 240),
+		Profile = Color3.fromRGB(66, 146, 240), Settings = Color3.fromRGB(116, 104, 140),
+	} :: { [string]: Color3 },
 	Fonts = {
 		Title = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular),
 		Bold = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold),

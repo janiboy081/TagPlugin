@@ -52,8 +52,8 @@ function PickPopup.Open(parent: Instance, config: Config): () -> ()
 	local input = UIKit.TextInput({
 		Name = "Search", PlaceholderText = "Suchen ...", Position = UDim2.fromOffset(330, 14), Size = UDim2.fromOffset(212, 40), Parent = panel,
 	})
-	UIKit.Button({
-		Name = "ClosePick", Text = "✕", Color = Theme.Colors.Danger, Position = UDim2.fromOffset(556, 14), Size = UDim2.fromOffset(48, 40),
+	UIKit.CloseButton({
+		Name = "ClosePick", Position = UDim2.fromOffset(556, 14), Size = UDim2.fromOffset(48, 40),
 		Parent = panel, OnClick = close,
 	})
 	local empty = UIKit.Text({

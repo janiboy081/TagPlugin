@@ -38,6 +38,7 @@ function Widgets.Disc(icon: string, color: Color3, size: number, props: Props?):
 	end
 	return New("Frame", all, {
 		UIKit.Corner(Theme.Corner.Pill),
+		UIKit.Bevel(0.9),
 		UIKit.Text({
 			Text = icon,
 			TextSize = math.floor(size * 0.52),

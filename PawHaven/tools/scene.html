@@ -97,7 +97,7 @@ function viewport(g,w,h){const s=new T.Scene();s.add(new T.AmbientLight('#fff',1
  const c=new T.PerspectiveCamera(g.fov,w/h,.05,500);mat(g.cam).decompose(c.position,c.quaternion,c.scale);c.updateMatrixWorld();VR.setSize(w,h);VR.render(s,c);return VR.domElement.toDataURL()}
 const rgba=(h,a)=>`rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`;
 const dim=(s,o)=>s===0?o+'px':`calc(${s*100}% + ${o}px)`,AL={Left:'flex-start',Center:'center',Right:'flex-end',Top:'flex-start',Bottom:'flex-end'};
-const views=[];
+const views=[],round=[];
 function el(g,flow,cell){const e=document.createElement('div');e.className='n';const s=e.style,sz=cell||g.size;
  const ax=g.auto.includes('X'),ay=g.auto.includes('Y');
  if(ax){s.minWidth=dim(sz[0],sz[1]);s.width='max-content'}else s.width=dim(sz[0],sz[1]);
@@ -107,8 +107,8 @@ function el(g,flow,cell){const e=document.createElement('div');e.className='n';c
  else{s.left=dim(g.pos[0],g.pos[1]);s.top=dim(g.pos[2],g.pos[3]);s.transform=`translate(${-g.a[0]*100}%,${-g.a[1]*100}%) rotate(${g.rot}deg) scale(${sc})`;s.transformOrigin=`${g.a[0]*100}% ${g.a[1]*100}%`}
  s.zIndex=g.z;if(g.ratio)s.aspectRatio=g.ratio;
  if(g.bt<1)s.backgroundColor=rgba(g.bg,1-g.bt);
- if(g.grad&&g.bt<1)s.backgroundImage=`linear-gradient(${90+g.grad[2]}deg,${g.grad[0]},${g.grad[1]})`,s.backgroundBlendMode='multiply';
- if(g.corner)s.borderRadius=g.corner[0]>=.5?'50%':g.corner[1]+'px';
+ if(g.grad&&g.bt<1)s.backgroundImage=`linear-gradient(${90+g.grad[2]}deg,${g.grad[3].join(",")})`,s.backgroundBlendMode='multiply';
+ if(g.corner)s.borderRadius=g.corner[0]>=.5?'9999px':g.corner[1]+'px',g.corner[0]>0&&g.corner[0]<.5&&round.push([e,g.corner[0]]);
  if(g.stroke&&!g.stroke[3])s.boxShadow=`0 0 0 ${g.stroke[1]}px ${rgba(g.stroke[0],1-g.stroke[2])}`;
  if(g.clip)s.overflow='hidden';
  const p=g.pad||[0,0,0,0];
@@ -116,13 +116,15 @@ function el(g,flow,cell){const e=document.createElement('div');e.className='n';c
   Object.assign(t.style,{color:rgba(g.tc,1-g.tt),fontSize:g.ts*(g.title?.92:.95)+'px',fontWeight:g.bold?700:500,justifyContent:AL[g.tx],textAlign:g.tx.toLowerCase(),alignItems:AL[g.ty],padding:`${p[0]}px ${p[1]}px ${p[2]}px ${p[3]}px`});
   if(g.stroke?.[3]){t.style.webkitTextStroke=`${g.stroke[1]*2}px ${rgba(g.stroke[0],1-g.stroke[2])}`;t.style.paintOrder='stroke fill'}if(g.title)t.style.fontFamily='Title,"Noto Color Emoji"';if(!g.wrap)t.style.whiteSpace='nowrap';t.textContent=g.text;e.append(t)}
  if(g.model?.length&&g.cam)views.push([e,g]);
- if(g.kids.length){const i=document.createElement('div');i.className='in';
+ if(g.kids.length){const own=k=>k.name==='IconRow',late=g.kids.filter(own);const i=document.createElement('div');i.className='in';
   if(ax||ay){i.style.position='relative';i.style.height=ay?'auto':'100%';i.style.padding=`${p[0]}px ${p[1]}px ${p[2]}px ${p[3]}px`}else i.style.inset=`${p[0]}px ${p[1]}px ${p[2]}px ${p[3]}px`;
   let c;if(g.list){const h=g.list[0]==='Horizontal';Object.assign(i.style,{display:'flex',flexDirection:h?'row':'column',gap:g.list[1]+'px',justifyContent:AL[g.list[h?2:3]],alignItems:AL[g.list[h?3:2]]})}
   if(g.grid){c=g.grid.cell;Object.assign(i.style,{display:'flex',flexWrap:'wrap',alignContent:'flex-start',gap:`${g.grid.gap[1]}px ${g.grid.gap[0]}px`,justifyContent:AL[g.grid.h]})}
-  for(const k of[...g.kids].sort((a,b)=>a.o-b.o))i.append(el(k,!!(g.list||g.grid),c));e.append(i)}
+  for(const k of late){const w=document.createElement('div');w.className='in';w.style.inset=`${p[0]}px ${p[1]}px ${p[2]}px ${p[3]}px`;w.append(el(k));e.append(w)}
+  for(const k of g.kids.filter(k=>!own(k)).sort((a,b)=>a.o-b.o))i.append(el(k,!!(g.list||g.grid),c));e.append(i)}
  return e}
 if(withGui&&!clip){for(const s of D.gui.sort((a,b)=>a.order-b.order)){const r=document.createElement('div');r.style.cssText=`position:absolute;left:0;right:0;bottom:0;top:${s.inset?0:58}px`;for(const k of s.kids)r.append(el(k));document.body.append(r)}
+ for(const [e,r] of round)e.style.borderRadius=r*Math.min(e.offsetWidth,e.offsetHeight)+'px';
  for(const [e,g] of views){const w=e.offsetWidth,h=e.offsetHeight;if(w>4&&h>4&&g.model.length){e.style.backgroundImage=`url(${viewport(g,w*2,h*2)})`;e.style.backgroundSize='100% 100%'}}}
 await new Promise(r=>setTimeout(r,300));document.title='ready';
 </script>

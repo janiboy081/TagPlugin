@@ -184,11 +184,8 @@ local function openPopup(ownerKey: string, needId: string)
 		Size = UDim2.new(1, -76, 0, 40),
 		Parent = card,
 	})
-	UIKit.Button({
+	UIKit.CloseButton({
 		Name = "CloseHint",
-		Text = "✕",
-		Color = Theme.Colors.SurfaceAlt,
-		TextColor3 = Theme.Colors.Text,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -8, 0, 8),
 		Size = UDim2.fromOffset(42, 40),

@@ -118,8 +118,8 @@ local function open(content: Frame, maid: Maid.Maid, args: any?)
 	local grid: VirtualGrid.Grid
 
 	-- header
-	UIKit.Text({
-		Name = "Title", Style = "Heading", Text = if forSlot then `Platz {forSlot} füllen` else "Rucksack", TextWrapped = false,
+	UIKit.Headline({
+		Name = "Title", TextSize = 22, Text = if forSlot then `Platz {forSlot} füllen` else "Rucksack",
 		Position = UDim2.fromOffset(18, 14), Size = UDim2.fromOffset(140, 36), Parent = content,
 	})
 	local rarityButton: TextButton
@@ -152,8 +152,8 @@ local function open(content: Frame, maid: Maid.Maid, args: any?)
 			MenuController.Open(category.Big.Menu, category.Big.Args)
 		end,
 	})
-	UIKit.Button({
-		Name = "Close", Text = "✕", Color = Theme.Colors.Danger, Position = UDim2.fromOffset(644, 12), Size = UDim2.fromOffset(44, 40),
+	UIKit.CloseButton({
+		Name = "Close", Position = UDim2.fromOffset(644, 12), Size = UDim2.fromOffset(44, 40),
 		Parent = content, OnClick = MenuController.Close,
 	})
 

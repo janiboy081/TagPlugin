@@ -27,6 +27,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Theme = require(script.Parent.UI.Theme)
 local UIKit = require(script.Parent.UI.UIKit)
+local Widgets = require(script.Parent.Hud.Widgets)
 
 export type Menu = {
 	Name: string,
@@ -40,6 +41,8 @@ export type Menu = {
 }
 
 local CLOSE_ACTION = "PawHavenCloseMenu"
+
+local HEADER = 62 -- height of the coloured strip
 
 local MenuController = {}
 MenuController.Changed = Signal.new() -- (openMenuName?)
@@ -68,6 +71,27 @@ function MenuController.Close()
 	MenuController.Changed:Fire(nil)
 end
 
+-- Coloured strip with paw prints behind the title.
+local function buildHeader(window: Frame, color: Color3)
+	local header = UIKit.New("Frame", {
+		Name = "Header", BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, HEADER), Parent = window,
+	})
+	-- taller than the strip, so that only the upper corners are round
+	UIKit.New("Frame", { Name = "Fill", BackgroundColor3 = color, Size = UDim2.new(1, 0, 0, HEADER * 2), Parent = header }, {
+		UIKit.Corner(Theme.Corner.Window),
+		UIKit.New("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 184, 208)), Rotation = 90 }),
+	})
+	for i = 1, 7 do
+		Widgets.Paw(if i % 2 == 0 then 34 else 44, Color3.new(1, 1, 1), 0.82, {
+			Name = "Paw", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new((i - 0.4) / 7, 0, 0, if i % 2 == 0 then 44 else 18),
+			Rotation = if i % 2 == 0 then 18 else -16, Parent = header,
+		})
+	end
+	UIKit.New("Frame", {
+		Name = "Line", BackgroundColor3 = Theme.Colors.Ink, Position = UDim2.new(0, 0, 1, -4), Size = UDim2.new(1, 0, 0, 4), Parent = header,
+	})
+end
+
 function MenuController.Open(name: string, args: any?)
 	local menu = menus[name]
 	if not menu then
@@ -88,9 +112,10 @@ function MenuController.Open(name: string, args: any?)
 			Position = UDim2.fromScale(-0.5, -0.5), Size = UDim2.fromScale(2, 2), Parent = root,
 		})
 	end
+	local accent = Theme.Accents[name] or Theme.Colors.Secondary
 	local window = UIKit.Panel({
 		Name = "Window",
-		BackgroundColor3 = Theme.Colors.Background,
+		BackgroundColor3 = accent:Lerp(Theme.Colors.Background, 0.84),
 		BackgroundTransparency = if menu.Backdrop then 1 else 0,
 		AnchorPoint = if menu.Bottom then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
 		Position = if menu.Bottom then UDim2.new(0.5, 0, 1, -bottom) else UDim2.fromScale(0.5, 0.5),
@@ -99,23 +124,22 @@ function MenuController.Open(name: string, args: any?)
 		Parent = root,
 	})
 	if not menu.Backdrop then
-		UIKit.Stroke(Theme.Colors.Shade, 3, 0.88).Parent = window
+		UIKit.Stroke(Theme.Colors.Ink, 4).Parent = window
+		buildHeader(window, accent)
 	end
 	if not menu.Bare then
 		UIKit.Text({
-			Style = "Title",
-			Text = menu.Icon .. "  " .. menu.Title,
-			TextColor3 = if menu.Backdrop then Theme.Colors.TextOnColor else Theme.Colors.Text,
-			Position = UDim2.fromOffset(24, 14),
-			Size = UDim2.new(1, -110, 0, 40),
-			Parent = window,
+			Name = "TitleIcon", Text = menu.Icon, TextSize = 34, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(16, 9), Size = UDim2.fromOffset(46, 46), ZIndex = 2, Parent = window,
 		})
-		UIKit.Button({
+		UIKit.Headline({
+			Name = "Title", Text = menu.Title, TextSize = 30, Position = UDim2.fromOffset(72, 12), Size = UDim2.new(1, -160, 0, 40), ZIndex = 2, Parent = window,
+		})
+		UIKit.CloseButton({
 			Name = "Close",
-			Text = "✕",
-			Color = Theme.Colors.Danger,
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -16, 0, 14),
+			Position = UDim2.new(1, -14, 0, 11),
+			ZIndex = 2,
 			Size = UDim2.fromOffset(44, 40),
 			Parent = window,
 			OnClick = MenuController.Close,

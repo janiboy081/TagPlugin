@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local ModelPreview = require(ReplicatedStorage.Shared.Builders.ModelPreview)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
+local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 
 type Props = { [string]: any }
@@ -34,6 +35,9 @@ function UIKit.New(className: string, props: Props?, children: { Instance }?): a
 	end
 	for _, child in children or {} do
 		child.Parent = instance
+	end
+	if (className == "TextLabel" or className == "TextButton") and instance.Text ~= "" then
+		Icons.Attach(instance)
 	end
 	if parent then
 		instance.Parent = parent
@@ -59,6 +63,30 @@ function UIKit.Stroke(color: Color3, thickness: number?, transparency: number?):
 		Transparency = transparency or 0,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	})
+end
+
+-- Makes a coloured shape look like a thick button: soft shading and a dark lower edge from `edge` (0..1) on.
+function UIKit.Bevel(edge: number): UIGradient
+	local lip = Color3.fromRGB(186, 172, 200)
+	return New("UIGradient", {
+		Name = "Bevel",
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(edge - 0.01, Color3.fromRGB(240, 234, 244)),
+			ColorSequenceKeypoint.new(edge, lip), ColorSequenceKeypoint.new(1, lip),
+		}),
+	})
+end
+
+-- White letters with a dark outline, for coloured backgrounds. props as for UIKit.Text (no emojis).
+function UIKit.Headline(props: Props): TextLabel
+	local all: Props = { Style = "Title", TextColor3 = Theme.Colors.TextOnColor, TextWrapped = false }
+	for k, v in props do
+		all[k] = v
+	end
+	local label = UIKit.Text(all)
+	New("UIStroke", { Color = Theme.Colors.Ink, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Round, Parent = label })
+	return label
 end
 
 function UIKit.Padding(all: number, horizontal: number?): UIPadding
@@ -147,7 +175,11 @@ function UIKit.Text(props: Props): TextLabel
 			all[k] = v
 		end
 	end
-	return New("TextLabel", all)
+	local label = New("TextLabel", all)
+	if label.Text == "" then
+		Icons.Attach(label) -- gets its text later
+	end
+	return label
 end
 
 -- Rounded plain frame. props: any Frame property plus Radius, Stroke (Color3)
@@ -214,10 +246,14 @@ function UIKit.Button(props: Props): TextButton
 		Name = "Edge",
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Color = Theme.Colors.Shade,
-		Transparency = 0.86,
-		Thickness = 2,
+		Transparency = 0.45,
+		Thickness = 2.5,
 		Parent = button,
 	})
+	UIKit.Bevel(0.86).Parent = button
+	if button.Text == "" then
+		Icons.Attach(button)
+	end
 	UIKit.Interactive(button)
 	if props.OnClick then
 		local busy = false
@@ -233,6 +269,20 @@ function UIKit.Button(props: Props): TextButton
 			end
 		end)
 	end
+	return button
+end
+
+-- The same red close button for every window. props: Position, OnClick and any TextButton property.
+function UIKit.CloseButton(props: Props): TextButton
+	local all: Props = { Name = "Close", Text = "✕", TextSize = 18, Color = Theme.Colors.Danger, Size = UDim2.fromOffset(42, 42) }
+	for k, v in props do
+		all[k] = v
+	end
+	local button = UIKit.Button(all)
+	local edge = button:FindFirstChild("Edge") :: UIStroke
+	edge.Color = Theme.Colors.Surface
+	edge.Transparency = 0
+	edge.Thickness = 3
 	return button
 end
 

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local ClientData = require(script.Parent.Parent.ClientData)
 local MenuController = require(script.Parent.Parent.MenuController)
+local Icons = require(script.Parent.Parent.UI.Icons)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 local Widgets = require(script.Parent.Widgets)
@@ -25,12 +26,13 @@ local function buildPill(parent: Frame, key: string, icon: string, color: Color3
 		Position = UDim2.fromOffset(x, 0),
 		Size = UDim2.fromOffset(WIDTH, HEIGHT),
 		Parent = parent,
-	}, { UIKit.Corner(Theme.Corner.Pill), UIKit.Stroke(color, 3) })
+	}, { UIKit.Corner(Theme.Corner.Pill), UIKit.Stroke(Theme.Colors.Ink, 3) })
 	UIKit.Interactive(pill)
 	pill.Activated:Connect(function()
 		MenuController.Toggle("Premium")
 	end)
-	Widgets.Disc(icon, Widgets.Tint(color, 0.7), 36, { Position = UDim2.fromOffset(5, 5), Parent = pill })
+	UIKit.New("UIGradient", { Color = ColorSequence.new(Theme.Colors.Surface, Widgets.Tint(color, 0.72)), Rotation = 90, Parent = pill })
+	Icons.Create(icon, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(44, 44), Parent = pill })
 	local label = UIKit.Text({
 		Name = "Amount",
 		FontFace = Theme.Fonts.Title,
@@ -43,7 +45,7 @@ local function buildPill(parent: Frame, key: string, icon: string, color: Color3
 		Parent = pill,
 	})
 	local plus = UIKit.Text({
-		Text = "+",
+		Text = "",
 		FontFace = Theme.Fonts.Title,
 		TextSize = 20,
 		TextColor3 = Theme.Colors.TextOnColor,
@@ -56,6 +58,9 @@ local function buildPill(parent: Frame, key: string, icon: string, color: Color3
 		Parent = pill,
 	})
 	UIKit.Corner(Theme.Corner.Pill).Parent = plus
+	Icons.Create("plus", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), Parent = plus,
+	}, Theme.Colors.TextOnColor)
 
 	local shown = UIKit.New("NumberValue", { Name = "Shown", Parent = pill }) :: NumberValue
 	local function render()
@@ -106,8 +111,8 @@ function Currency.Build(root: Frame): Frame
 		Size = UDim2.fromOffset(WIDTH * 2 + GAP, HEIGHT),
 		Parent = root,
 	}) :: Frame
-	buildPill(holder, "Cash", "💵", Theme.Colors.Cash, 0)
-	buildPill(holder, "Gems", "💎", Theme.Colors.Gems, WIDTH + GAP)
+	buildPill(holder, "Cash", "coin", Theme.Colors.Cash, 0)
+	buildPill(holder, "Gems", "gem", Theme.Colors.Gems, WIDTH + GAP)
 	return holder
 end
 

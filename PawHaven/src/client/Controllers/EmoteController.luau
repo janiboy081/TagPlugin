@@ -103,8 +103,8 @@ function EmoteController.Open()
 			chooseEmote(emote)
 		end)
 	end
-	UIKit.Button({
-		Name = "CloseWheel", Text = "✕", TextSize = 24, Color = Theme.Colors.Danger, AnchorPoint = Vector2.new(0.5, 0.5),
+	UIKit.CloseButton({
+		Name = "CloseWheel", TextSize = 24, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(64, 64), Parent = wheel, OnClick = EmoteController.Close,
 	})
 

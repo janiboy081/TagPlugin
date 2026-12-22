@@ -43,3 +43,4 @@
 - [ ] Handy: Leiste und Knopfspalte liegen frei von Daumenstick und Sprungtaste, Rucksackfenster passt
 - [ ] Rucksack: Info-Karte steht neben der Kachel (Maus) und bleibt beim Scrollen im Fenster
 - [ ] Handel mit zwei Spielern: Sätze, Wünsche mit „Dazulegen“, Tauschalbum des anderen ansehen
+- [ ] Symbole (`UI/Icons.luau`): Umrisse, Dächer und Edelstein in Studio ansehen (abgeschnittene, gedrehte Rahmen); eigene PNGs dort in `IMAGES` eintragen

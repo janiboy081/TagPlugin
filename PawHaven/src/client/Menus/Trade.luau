@@ -218,11 +218,8 @@ function Trade.Details(parent: Instance, item: TradeItem, quantity: Quantity?, r
 			Parent = art,
 		})
 	end
-	UIKit.Button({
+	UIKit.CloseButton({
 		Name = "CloseDetails",
-		Text = "✕",
-		Color = Theme.Colors.SurfaceAlt,
-		TextColor3 = Theme.Colors.Text,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.fromOffset(44, 40),
