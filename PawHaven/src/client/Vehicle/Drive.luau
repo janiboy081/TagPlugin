@@ -18,6 +18,7 @@ export type Drive = {
 
 local MAX_STEP = 1.7 -- higher edges are walls, not ground
 local MAX_DROP = 3
+local RAY_START = 3.5 -- above the chassis centre: high enough for a 45 degree ramp ahead, below bridges
 local WATER_SINK = 0.9 -- wheels dip into the water
 local LEAN = { Ride = 0.0035, Scooter = 0.003, Stand = 0.003 } :: { [string]: number }
 
@@ -101,8 +102,8 @@ function Drive._ground(self: any): Dynamics.Ground?
 	local base = position.Y - self._ride
 	local highest = base + MAX_STEP + self._hover
 	local water, count, sum = false, 0, 0
-	local top = Vector3.new(0, 1.5, 0)
-	local down = Vector3.new(0, -(1.5 + self._ride + MAX_DROP), 0)
+	local top = Vector3.new(0, RAY_START, 0)
+	local down = Vector3.new(0, -(RAY_START + self._ride + MAX_DROP), 0)
 	local fallback: number? = nil
 	for i = 1, 4 do
 		local z = if i <= 2 then zFront else zBack
@@ -117,7 +118,10 @@ function Drive._ground(self: any): Dynamics.Ground?
 					y -= WATER_SINK
 				end
 			end
-			if y <= highest then
+			-- a ramp may be higher at the far end of the look-ahead than a kerb
+			local n = hit.Normal.Y
+			local rise = math.sqrt(math.max(0, 1 - n * n)) / n * math.abs(z) * 1.2
+			if y <= highest + rise then
 				corner[i] = y
 				count += 1
 				sum += y

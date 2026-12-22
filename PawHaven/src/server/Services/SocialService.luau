@@ -160,6 +160,20 @@ end
 
 -- Fast travel --------------------------------------------------------------------------------------
 
+-- Moves a point off the asphalt onto the sidewalk, to the side on which the area lies.
+local function offRoad(point: Vector3, center: Vector3): Vector3
+	for _, road in WorldLayout.Roads do
+		local alongX = road.Axis == "X"
+		local along, across, target = if alongX then point.X else point.Z, if alongX then point.Z else point.X, if alongX then center.Z else center.X
+		if along >= road.From and along <= road.To and math.abs(across - road.At) < road.Width / 2 + 1 then
+			local side = if target < road.At then -1 else 1
+			local new = road.At + side * (road.Width / 2 + math.max(2, road.Walk / 2))
+			return if alongX then Vector3.new(point.X, 0, new) else Vector3.new(new, 0, point.Z)
+		end
+	end
+	return point
+end
+
 -- Point just outside the area on the side that faces the plaza; areas are never entered through a wall.
 function SocialService.ArrivalPoint(areaId: string): CFrame
 	local area = WorldLayout.Areas[areaId]
@@ -171,7 +185,7 @@ function SocialService.ArrivalPoint(areaId: string): CFrame
 	local dir = flat.Unit
 	local tx = if math.abs(dir.X) > 1e-3 then area.Size.X / 2 / math.abs(dir.X) else math.huge
 	local tz = if math.abs(dir.Z) > 1e-3 then area.Size.Y / 2 / math.abs(dir.Z) else math.huge
-	local point = center + dir * (math.min(tx, tz) + 8)
+	local point = offRoad(center + dir * (math.min(tx, tz) + 3), center)
 	local height = 0
 	local hit = workspace:Raycast(point + Vector3.new(0, 12, 0), Vector3.new(0, -40, 0))
 	if hit then
@@ -187,9 +201,6 @@ local function travelProblem(player: Player): (string?, Model?)
 	if not character or not humanoid or humanoid.Health <= 0 or not character:FindFirstChild("HumanoidRootPart") then
 		return "Das geht gerade nicht.", nil
 	end
-	if humanoid.SeatPart then
-		return "Steig zuerst aus.", nil
-	end
 	local wait = Settings.Travel.Cooldown - (os.clock() - (lastTravel[player] or -math.huge))
 	if wait > 0 then
 		return `Die nächste Schnellreise geht in {math.ceil(wait)} Sekunden.`, nil
@@ -198,6 +209,24 @@ local function travelProblem(player: Player): (string?, Model?)
 		return "Dafür hast du nicht genug Geld.", nil
 	end
 	return nil, character
+end
+
+-- Teleporting somebody who is still welded to a seat would drag the whole vehicle along.
+local function standUp(player: Player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.SeatPart then
+		local module = script.Parent:FindFirstChild("VehicleService")
+		if module then
+			(require :: any)(module).Exit(player)
+		end
+		humanoid.Sit = false -- benches and other seats
+	end
+end
+
+local function isSeated(character: Model): boolean
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.SeatPart ~= nil
 end
 
 function SocialService.Travel(player: Player, areaId: string): (boolean, any)
@@ -213,13 +242,18 @@ function SocialService.Travel(player: Player, areaId: string): (boolean, any)
 	end
 	local target = SocialService.ArrivalPoint(areaId)
 	travelling[player] = true
+	pcall(standUp, player)
 	pcall(function()
 		player:RequestStreamAroundAsync(target.Position, 3) -- yields
 	end)
+	task.wait(0.1) -- lets the seat weld disappear
 	travelling[player] = nil
 	local problemNow, character = travelProblem(player)
 	if problemNow or not character then
 		return false, problemNow or "Das geht gerade nicht."
+	end
+	if isSeated(character) then
+		return false, "Steh zuerst auf."
 	end
 	if not EconomyService.TrySpend(player, "Cash", Settings.Travel.Cost, "travel") then
 		return false, "Dafür hast du nicht genug Geld."

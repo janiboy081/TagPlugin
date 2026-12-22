@@ -109,14 +109,30 @@ local function exitCFrame(house: House): CFrame
 	return ExteriorBuilder.ExitCFrame(house.Lot, house.Exterior)
 end
 
--- Moves somebody out immediately (no yield), e.g. because the room is about to disappear.
-local function eject(player: Player, target: CFrame, text: string?)
-	setInside(player, nil)
+local function leaveVehicle(player: Player)
+	-- lazy: same layer as this service
+	local ok, err = pcall(function()
+		(require :: any)((script.Parent :: any).VehicleService).Exit(player)
+	end)
+	if not ok then
+		warn(`[Housing] could not leave the vehicle: {err}`)
+	end
+end
+
+-- The only place that teleports characters. A seated character would drag its vehicle along.
+local function moveCharacter(player: Player, target: CFrame)
 	local character, humanoid = aliveCharacter(player)
 	if character and humanoid then
+		leaveVehicle(player)
 		humanoid.Sit = false
 		character:PivotTo(target)
 	end
+end
+
+-- Moves somebody out immediately (no yield), e.g. because the room is about to disappear.
+local function eject(player: Player, target: CFrame, text: string?)
+	setInside(player, nil)
+	moveCharacter(player, target)
 	if text then
 		NotifyService.Send(player, text, "info")
 	end
@@ -270,6 +286,7 @@ local function prepareTeleport(player: Player, target: Vector3): boolean
 		return false
 	end
 	if humanoid.SeatPart then
+		leaveVehicle(player)
 		humanoid.Sit = false
 		task.wait(0.2)
 	end
@@ -317,8 +334,7 @@ function HousingService.Enter(player: Player, house: House): (boolean, string?)
 		if not isCurrent(house) or not ensureInterior(house) then
 			return false, "Dieses Haus ist gerade nicht erreichbar."
 		end
-		local character = player.Character :: Model
-		character:PivotTo(InteriorBuilder.EntryCFrame(house.Lot, house.HouseId))
+		moveCharacter(player, InteriorBuilder.EntryCFrame(house.Lot, house.HouseId))
 		setInside(player, house)
 		if player ~= house.Owner then
 			Bus.Fire("HouseVisited", player, { OwnerId = house.Owner.UserId })
@@ -367,7 +383,7 @@ function HousingService._watch()
 				local offset = entry:PointToObjectSpace(position)
 				strikes[player] = (strikes[player] or 0) + 1
 				if offset.Y < -6 and offset.Y > -400 and Vector2.new(offset.X, offset.Z).Magnitude < 150 then
-					character:PivotTo(entry)
+					moveCharacter(player, entry)
 				elseif strikes[player] >= 2 then
 					setInside(player, nil)
 				end

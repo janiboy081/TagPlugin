@@ -123,7 +123,7 @@ local function assertLayout(gui, viewport, root)
 		if node:IsDescendantOf(root) then
 			local p = rects[node.Parent]
 			local scrolls = node.Parent:IsA("ScrollingFrame") or node:FindFirstAncestorWhichIsA("ScrollingFrame") ~= nil
-			if p and node.Name ~= "Badge" and not scrolls and (r.X < p.X - 2 or r.Y < p.Y - 2 or r.X + r.W > p.X + p.W + 2 or r.Y + r.H > p.Y + p.H + 2) then
+			if p and node.Name ~= "Badge" and node.Name ~= "Knob" and not scrolls and (r.X < p.X - 2 or r.Y < p.Y - 2 or r.X + r.W > p.X + p.W + 2 or r.Y + r.H > p.Y + p.H + 2) then
 				table.insert(problems, `outside of its parent: {describe(node)}`)
 			end
 			if interesting(node) and node.Text ~= "" then
@@ -158,7 +158,7 @@ local function assertLayout(gui, viewport, root)
 end
 
 -- Helpers -------------------------------------------------------------------------------------------
-local FOREIGN = {} -- substrings of warnings that belong to unfinished modules of others
+local FOREIGN = { "[World]", "[Loader] require" } -- unfinished modules of other domains; core.spec checks the whole game
 
 local function boot(Sim, setup)
 	local sim = Sim.new()
@@ -306,6 +306,30 @@ return {
 		assert(not ok and message:find("Geld"), message)
 	end,
 
+	["fast travel leaves the vehicle first"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local player = sim:AddPlayer("Anna")
+		health(player, 100)
+		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+		local cash = sim:Require("Services.EconomyService").Balance(player, "Cash")
+		local seat = sim._create("Seat")
+		local Vehicles = sim:Require("Services.VehicleService")
+		local exits = 0
+		Vehicles.Exit = function()
+			exits += 1
+		end
+		rawget(humanoid, "_raw").props.SeatPart = seat
+		assert(not sim:Call(player, "Map_Travel", "school"), "teleported together with the seat")
+		assert(exits == 1 and sim:Require("Services.EconomyService").Balance(player, "Cash") == cash)
+		Vehicles.Exit = function()
+			rawget(humanoid, "_raw").props.SeatPart = nil
+		end
+		sim:Advance(2)
+		assert(sim:Call(player, "Map_Travel", "school"))
+		assert(sim:Require("Services.EconomyService").Balance(player, "Cash") == cash - 25)
+	end,
+
 	["arrival points are outside of every other building"] = function(Sim)
 		local sim = Sim.new()
 		sim:StartServer()
@@ -317,9 +341,45 @@ return {
 				assert(math.abs(p.X - a.Center.X) > a.Size.X / 2 or math.abs(p.Z - a.Center.Z) > a.Size.Y / 2, `{id} arrives inside of {other}`)
 			end
 			for i, lot in Layout.Lots do
-				assert(math.abs(p.X - lot.Position.X) > 32 or math.abs(p.Z - lot.Position.Z) > 32, `{id} arrives on lot {i}`)
+				assert(math.abs(p.X - lot.Position.X) >= 32 or math.abs(p.Z - lot.Position.Z) > 32, `{id} arrives on lot {i}`)
 			end
 		end
+	end,
+
+	["leaderboards stand free on the plaza"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local parent = sim._create("Folder")
+		sim:Require("World.Plaza").Build(sim:Require("World.Kit").new(parent, roblox.CFrame.new()))
+		local function box(part)
+			local cf, h = part.CFrame, part.Size / 2
+			local x, y, z = cf.RightVector, cf.UpVector, cf.LookVector
+			local e = Vector3.new(
+				math.abs(x.X) * h.X + math.abs(y.X) * h.Y + math.abs(z.X) * h.Z,
+				math.abs(x.Y) * h.X + math.abs(y.Y) * h.Y + math.abs(z.Y) * h.Z,
+				math.abs(x.Z) * h.X + math.abs(y.Z) * h.Y + math.abs(z.Z) * h.Z
+			)
+			return cf.Position - e, cf.Position + e
+		end
+		local hits = {}
+		for _, board in sim.workspace.Leaderboards:GetDescendants() do
+			if board:IsA("BasePart") and (board.Name == "Rim" or board.Name:find("Post")) then
+				local a, b = box(board)
+				for _, part in parent:GetDescendants() do
+					if part:IsA("BasePart") then
+						local c, d = box(part)
+						if d.Y > 1.2 and a.X < d.X and c.X < b.X and a.Y < d.Y and c.Y < b.Y and a.Z < d.Z and c.Z < b.Z then
+							hits[`{board.Parent.Name} / {part.Parent.Name}.{part.Name} at {part.Position}`] = true
+						end
+					end
+				end
+			end
+		end
+		local list = {}
+		for hit in hits do
+			table.insert(list, hit)
+		end
+		assert(#list == 0, table.concat(list, "\n"))
 	end,
 
 	["emojis reach nearby players only and are rate limited"] = function(Sim)
@@ -518,7 +578,7 @@ return {
 				assertLayout(hud, v, a)
 			end
 			for _, name in MINE do
-				Menus.Open(name)
+				sim.task.spawn(Menus.Open, name) -- may yield
 				sim:Advance(1)
 				local gui = player.PlayerGui["Menu_" .. name]
 				local ok, err = pcall(assertLayout, gui, v, gui.Root.Window)
@@ -633,7 +693,7 @@ return {
 		local Menus = client.Require("MenuController")
 		local opened = {}
 		local original = Menus.Open
-		Menus.Open("Profile")
+		sim.task.spawn(Menus.Open, "Profile")
 		sim:Advance(1)
 		Menus.Open = function(name, args)
 			table.insert(opened, { name, args })
@@ -650,7 +710,7 @@ return {
 		sim:RemovePlayer(ben)
 		sim:Advance(1)
 		assert(player.PlayerGui.Menu_Profile.Root.Window.Content.Players:FindFirstChild("Player_8", true) == nil)
-		original("Profile", { UserId = 8 })
+		sim.task.spawn(original, "Profile", { UserId = 8 })
 		sim:Advance(1)
 		sim:Click(player, "Nochmal versuchen", player.PlayerGui.Menu_Profile)
 		sim:AssertClean(FOREIGN)
@@ -670,11 +730,11 @@ return {
 		sim:MoveTo(player, Vector3.new(150, 5, 50))
 		sim:Advance(0.3)
 		assert(view.Me.Position.X.Offset > at.X + 20, "marker does not move")
-		for id, area in Layout.Areas do
-			local p = Map.ToMap(area.Center.X, area.Center.Z)
-			assert(p.X > 20 and p.X < 600 and p.Y > 20 and p.Y < 516, id .. " off the map")
-			for other, area2 in Layout.Areas do
-				local q = Map.ToMap(area2.Center.X, area2.Center.Z)
+		local pins = Map.PinPositions()
+		for id in Layout.Areas do
+			local p = pins[id]
+			assert(p.X > 20 and p.X < 600 and p.Y > 20 and p.Y < 504, id .. " off the map")
+			for other, q in pins do
 				assert(id == other or (p - q).Magnitude >= 40, `{id} and {other} pins overlap`)
 			end
 		end

@@ -151,8 +151,8 @@ function styles.Tree(b)
 	local bark, plank = rgb(134, 94, 64), C.LightWood
 	local base = b.Cyl(26, 0.5, 0, 0, 0, C.Green, M.Grass)
 	b.Cyl(13, 18, 0, 0.4, 0, bark, M.Wood)
-	for i = 0, 5 do
-		local a = i / 6 * math.pi * 2 + math.pi / 6
+	for _, degrees in { 0, 62, 118, 242, 298 } do -- 180 = front, stays free for the door
+		local a = math.rad(degrees)
 		b.Ball(7, 6, 7, math.sin(a) * 6.5, -2, math.cos(a) * 6.5, Darker(bark, 0.08), M.Wood)
 	end
 	door(b, 0, -6.6, rgb(112, 204, 124), Darker(bark, 0.3))
@@ -261,8 +261,8 @@ function styles.Mushroom(b)
 	b.Ball(8, 10, 2, 0, -0.4, -10.4, C.DarkWood, M.Wood)
 	door(b, 0, -11, rgb(120, 200, 110), C.DarkWood)
 	for _, s in { -1, 1 } do
-		b.Cyl(4.4, 1, s * 7.2, 4, -7.6, C.DarkWood, M.Wood, 90, s * -43)
-		b.Cyl(3.4, 1.2, s * 7.2, 4.5, -7.6, C.Yellow, M.Neon, 90, s * -43)
+		b.Cyl(4.4, 1, s * 7.2, 4, -7.6, C.DarkWood, M.Wood, 90, 0, s * 43)
+		b.Cyl(3.4, 1.2, s * 7.2, 4.5, -7.6, C.Yellow, M.Neon, 90, 0, s * 43)
 	end
 	b.Cyl(2.4, 7, 9, 26, 5, C.Stone, M.Cobblestone)
 	-- little neighbours

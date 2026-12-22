@@ -199,8 +199,8 @@ function Kit.CarWheels(self: Kit, x: number, front: number, rear: number, radius
 		for _, axle in { { "F", front }, { "B", rear } } :: { { any } } do
 			local pos = Vector3.new(side * x, radius, axle[2])
 			self:Wheel("Wheel" .. axle[1] .. s, pos, radius, width, style or "Car", axle[1] == "F", rim)
-			if style ~= "Wood" then
-				self:Cyl(width * 0.7, radius * 2 + 0.6, pos - Vector3.new(side * width * 0.45, -0.1, 0), "X", { C = Kit.DARK })
+			if not style then
+				self:Cyl(width * 0.7, radius * 2 + 0.25, pos - Vector3.new(side * width * 0.45, 0, 0), "X", { C = Kit.DARK })
 			end
 		end
 	end

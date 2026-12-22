@@ -84,14 +84,14 @@ end
 
 local function petRow(body: Frame, profile: any, isOwn: boolean)
 	local panel = UIKit.Panel({ Name = "Pets", Position = UDim2.fromOffset(0, 192), Size = UDim2.new(1, 0, 0, 206), Parent = body })
-	UIKit.Text({ Style = "Heading", TextSize = 17, Text = "Unterwegs mit und Lieblinge", Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 22), Parent = panel })
+	UIKit.Text({ Style = "Heading", TextSize = 17, Text = "🐾 Mit dabei   ⭐ Lieblinge", Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 22), Parent = panel })
 	local shown: { any } = {}
 	for _, pet in profile.Equipped do
-		table.insert(shown, { Pet = pet, Tag = "🐾 dabei" })
+		table.insert(shown, { Pet = pet, Tag = "🐾" })
 	end
 	for _, pet in profile.Favorites do
 		if #shown < MAX_CARDS then
-			table.insert(shown, { Pet = pet, Tag = "⭐ Liebling" })
+			table.insert(shown, { Pet = pet, Tag = "⭐" })
 		end
 	end
 	if #shown == 0 then
@@ -107,7 +107,7 @@ local function petRow(body: Frame, profile: any, isOwn: boolean)
 		local pet = entry.Pet
 		if Catalog.Get(pet.Id) then
 			UIKit.ItemCard({
-				Id = pet.Id, Kind = pet.Kind, Age = pet.Age, Title = pet.Name, Subtitle = `{entry.Tag} · Lv. {pet.Level}`,
+				Id = pet.Id, Kind = pet.Kind, Age = pet.Age, Title = pet.Name, Subtitle = `{entry.Tag} Level {pet.Level}`,
 				Props = { Name = "Card" .. i, Position = UDim2.fromOffset(14 + (i - 1) * (CARD.X + 10), 36), Size = UDim2.fromOffset(CARD.X, CARD.Y), Parent = panel },
 			})
 		end
@@ -262,7 +262,7 @@ local function open(content: Frame, maid: any, args: any?)
 end
 
 function Menu.Init()
-	MenuController.Register({ Name = "Profile", Title = "Profil", Icon = "👤", Size = Vector2.new(1062, 620), Open = open })
+	MenuController.Register({ Name = "Profile", Title = "Profil", Icon = "👤", Size = Vector2.new(1062, 608), Open = open })
 end
 
 return Menu

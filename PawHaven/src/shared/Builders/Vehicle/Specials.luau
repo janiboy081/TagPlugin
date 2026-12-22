@@ -201,7 +201,7 @@ end
 
 function Specials.veh_goldkart(k)
 	k:Chassis(V(5, 1.5, 7.6), 0.6, 45)
-	k:CarWheels(2.7, -2.9, 2.6, 0.95, 1, nil, GOLD)
+	k:CarWheels(2.7, -2.9, 2.6, 0.95, 1, "Kart", GOLD)
 	k:Box(V(4, 0.4, 7), V(0, 0.8, 0), { M = METAL })
 	k:Wedge(V(3.4, 1, 2.4), V(0, 1.4, -3.2), { M = METAL })
 	k:Box(V(5.4, 0.35, 0.7), V(0, 0.75, -4.4), { P = -0.2, M = METAL })

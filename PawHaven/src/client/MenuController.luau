@@ -107,8 +107,12 @@ function MenuController.Open(name: string, args: any?)
 		Size = UDim2.new(1, -40, 1, -84),
 		Parent = window,
 	})
-	local scale = UIKit.New("UIScale", { Scale = 0.85, Parent = window })
-	UIKit.Tween(scale, Theme.Tween.Bounce, { Scale = 1 })
+	local scale = UIKit.New("UIScale", { Scale = 0.6, Parent = window })
+	-- phones have fewer design pixels in height: shrink the window until it fits
+	local camera = workspace.CurrentCamera
+	local screen = (if camera then camera.ViewportSize else Vector2.new(1280, 720)) / UIKit.ScreenScale()
+	local fit = math.min(1, (screen.X - 24) / size.X, (screen.Y - 60) / size.Y)
+	UIKit.Tween(scale, Theme.Tween.Bounce, { Scale = fit })
 
 	ContextActionService:BindAction(CLOSE_ACTION, function(_, state)
 		if state == Enum.UserInputState.Begin then

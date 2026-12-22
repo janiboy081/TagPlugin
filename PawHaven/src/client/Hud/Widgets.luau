@@ -192,6 +192,7 @@ function Widgets.Slider(props: Props, maid: Maid.Maid, initial: number, onChange
 	}, { UIKit.Corner(Theme.Corner.Pill) })
 	local fill = New("Frame", { BackgroundColor3 = Theme.Colors.Secondary, Parent = rail }, { UIKit.Corner(Theme.Corner.Pill) })
 	local knob = New("Frame", {
+		Name = "Knob",
 		BackgroundColor3 = Theme.Colors.Surface,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromOffset(28, 28),

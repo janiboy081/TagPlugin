@@ -1,6 +1,6 @@
 --!strict
 --[[
-	City map drawn from WorldLayout: areas, roads (if the layout has any) and house lots, with live positions of all
+	City map drawn from WorldLayout: areas, roads and house lots, with live positions of all
 	players that are streamed in. Choosing a place offers a waypoint or fast travel.
 	World -> map: X to the right, Z downwards (north = -Z is up).
 ]]
@@ -17,7 +17,7 @@ local Toast = require(Client.Toast)
 local UIKit = require(Client.UI.UIKit)
 local Widgets = require(Client.Hud.Widgets)
 
-local MAP = Vector2.new(620, 536)
+local MAP = Vector2.new(620, 524)
 local MARGIN = 45 -- studs around the outermost area
 local PIN = 42
 local TICK = 0.1
@@ -39,6 +39,9 @@ local STYLE: { [string]: { Color: Color3, Text: string } } = {
 	forest = { Color = Color3.fromRGB(98, 172, 110), Text = "Man sagt, die Bäume flüstern hier." },
 	beach = { Color = SAND, Text = "Sonne, Sand und Meer." },
 	cave = { Color = Color3.fromRGB(176, 158, 224), Text = "Es glitzert im Dunkeln ..." },
+	lab = { Color = Color3.fromRGB(196, 240, 250), Text = "Aus vier Tieren wird ein leuchtendes." },
+	sports = { Color = Color3.fromRGB(180, 228, 190), Text = "Fußball, Laufen und Training." },
+	farm = { Color = Color3.fromRGB(240, 220, 130), Text = "Felder, Tiere und frische Luft." },
 	residential = { Color = Color3.fromRGB(202, 234, 170), Text = "Hier stehen die Häuser der Spieler." },
 }
 local FALLBACK = { Color = Color3.fromRGB(220, 220, 220), Text = "" }
@@ -66,6 +69,38 @@ function Menu.ToMap(x: number, z: number): Vector2
 	return Vector2.new(MAP.X / 2 + (x - MIDDLE.X) * SCALE, MAP.Y / 2 + (z - MIDDLE.Y) * SCALE)
 end
 
+-- Pins sit on the centre of their area, but neighbours push each other apart until every pin can be tapped.
+function Menu.PinPositions(): { [string]: Vector2 }
+	local ids: { string } = {}
+	local at: { [string]: Vector2 } = {}
+	for id, area in WorldLayout.Areas do
+		table.insert(ids, id)
+		at[id] = Menu.ToMap(area.Center.X, area.Center.Z)
+	end
+	table.sort(ids)
+	local gap = PIN + 1
+	for _ = 1, 200 do
+		local moved = false
+		for i, a in ids do
+			for j = i + 1, #ids do
+				local b = ids[j]
+				local delta = at[b] - at[a]
+				if delta.Magnitude < gap then
+					local dir = if delta.Magnitude > 0.01 then delta.Unit else Vector2.new(1, 0)
+					local push = dir * ((gap - delta.Magnitude) / 2 + 0.05)
+					at[a] -= push
+					at[b] += push
+					moved = true
+				end
+			end
+		end
+		if not moved then
+			break
+		end
+	end
+	return at
+end
+
 local function rect(parent: Instance, x: number, z: number, sizeX: number, sizeZ: number, color: Color3, radius: number, zIndex: number): Frame
 	local at = Menu.ToMap(x, z)
 	return UIKit.New("Frame", {
@@ -75,18 +110,14 @@ local function rect(parent: Instance, x: number, z: number, sizeX: number, sizeZ
 end
 
 local function drawTerrain(map: Frame)
-	local beach = WorldLayout.Areas.beach
-	local sea = Menu.ToMap(0, beach.Center.Z + beach.Size.Y * 0.2).Y
-	UIKit.New("Frame", { Name = "Sea", BackgroundColor3 = WATER, Position = UDim2.fromOffset(0, sea), Size = UDim2.new(1, 0, 1, -sea), Parent = map }, { UIKit.Corner(18) })
-	-- optional: { Axis = "X"|"Z", At, From, To, Width }
-	for _, road in ((WorldLayout :: any).Roads or {}) :: { any } do
-		if type(road) == "table" and type(road.At) == "number" and type(road.From) == "number" and type(road.To) == "number" then
-			local middle, length, width = (road.From + road.To) / 2, math.abs(road.To - road.From), road.Width or 16
-			if road.Axis == "X" then
-				rect(map, middle, road.At, length, width, ASPHALT, 3, 3)
-			else
-				rect(map, road.At, middle, width, length, ASPHALT, 3, 3)
-			end
+	local sea = Menu.ToMap(0, WorldLayout.ShoreZ + 15).Y
+	UIKit.New("Frame", { Name = "Sea", BackgroundColor3 = WATER, ZIndex = 5, Position = UDim2.fromOffset(0, sea), Size = UDim2.new(1, 0, 1, -sea), Parent = map }, { UIKit.Corner(18) })
+	for _, road in WorldLayout.Roads do
+		local middle, length = (road.From + road.To) / 2, road.To - road.From
+		if road.Axis == "X" then
+			rect(map, middle, road.At, length, road.Width, ASPHALT, 3, 3)
+		else
+			rect(map, road.At, middle, road.Width, length, ASPHALT, 3, 3)
 		end
 	end
 	for id, area in WorldLayout.Areas do
@@ -250,11 +281,12 @@ local function open(content: Frame, maid: any)
 		updateDistance()
 	end
 
-	local scroll = UIKit.Scroll({ Name = "Places", Position = UDim2.fromOffset(-6, 226), Size = UDim2.new(1, 6, 1, -226), Parent = side })
+	local scroll = UIKit.Scroll({ Name = "Places", Position = UDim2.fromOffset(0, 226), Size = UDim2.new(1, 0, 1, -226), Parent = side })
 	UIKit.List({ Padding = UDim.new(0, 6) }).Parent = scroll
+	local positions = Menu.PinPositions()
 	for i, id in ids do
 		local area = WorldLayout.Areas[id]
-		local at = Menu.ToMap(area.Center.X, area.Center.Z)
+		local at = positions[id]
 		pins[id] = UIKit.New("TextButton", {
 			Name = "Pin_" .. id, Text = area.Icon, TextSize = 24, FontFace = Theme.Fonts.Body, TextColor3 = Theme.Colors.Text, AutoButtonColor = false,
 			BackgroundColor3 = Theme.Colors.Surface, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(at.X, at.Y), Size = UDim2.fromOffset(PIN, PIN), ZIndex = 6, Parent = map,
@@ -277,7 +309,7 @@ local function open(content: Frame, maid: any)
 end
 
 function Menu.Init()
-	MenuController.Register({ Name = "Map", Title = "Stadtplan", Icon = "🗺️", Size = Vector2.new(1010, 620), Open = open })
+	MenuController.Register({ Name = "Map", Title = "Stadtplan", Icon = "🗺️", Size = Vector2.new(1010, 608), Open = open })
 end
 
 return Menu

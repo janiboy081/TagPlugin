@@ -91,9 +91,9 @@ return {
 			b.Box(2.8, 0.25, 0.4, 0, 0.8 + i * 1.05, 4.2, C.Blue)
 		end
 		b.Box(3.2, 0.3, 2.3, 0, 4.6, 3.2, C.Blue)
-		b.Box(2.6, 0.25, 6.6, 0, 2.45, -0.75, d.Color, nil, 40)
-		b.Box(0.25, 0.8, 6.6, -1.4, 2.4, -0.75, C.Orange, nil, 40)
-		b.Box(0.25, 0.8, 6.6, 1.4, 2.4, -0.75, C.Orange, nil, 40)
+		b.Box(2.6, 0.25, 6.6, 0, 2.45, -0.75, d.Color, nil, -40)
+		b.Box(0.25, 0.8, 6.6, -1.4, 2.4, -0.75, C.Orange, nil, -40)
+		b.Box(0.25, 0.8, 6.6, 1.4, 2.4, -0.75, C.Orange, nil, -40)
 		b.Box(2.6, 0.25, 1.4, 0, 0.35, -3.75, d.Color)
 	end,
 	furn_arcade = function(b: B, d: D)

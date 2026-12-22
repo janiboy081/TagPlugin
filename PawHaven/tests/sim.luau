@@ -1647,6 +1647,8 @@ function Sim:SpawnCharacter(player)
 	humanoid.Parent = character
 	local r = rawget(humanoid, "_raw")
 	r.props.MoveDirection = roblox.Vector3.new()
+	r.props.Health = 100
+	r.props.MaxHealth = 100
 	r.props.RootPart = root
 	character.Parent = self.workspace
 	rawget(player, "_raw").props.Character = character

@@ -359,6 +359,10 @@ return {
 		local client = sim:StartClient(player)
 		local Menus = client.Require("MenuController")
 		if Menus.Current() then Menus.Close() end
+		assert(player:GetAttribute("TitleScreen"))
+		sim:Advance(6)
+		assert(Menus.Current() ~= "Daily", "opened over the title screen")
+		player:SetAttribute("TitleScreen", false)
 		sim:Advance(6)
 		assert(Menus.Current() == "Daily", "not opened automatically: " .. tostring(Menus.Current()))
 		assert(hasText(player.PlayerGui, "Starte heute deine Serie!"))

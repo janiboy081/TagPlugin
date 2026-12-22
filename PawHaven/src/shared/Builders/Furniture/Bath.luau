@@ -35,7 +35,7 @@ return {
 		b.Box(1.8, 1.4, 0.45, 0, 0.7, 0, C.Cream, M.Fabric)
 	end,
 	furn_toilet = function(b: B, d: D)
-		b.Box(1.4, 1.2, 1.8, 0, 0, 0.1, d.Color)
+		b.Box(1.4, 1.8, 2.6, 0, 0, 0.4, d.Color)
 		b.Ball(2.2, 1.6, 2.6, 0, 0.6, -0.4, d.Color)
 		b.Cyl(2.1, 0.2, 0, 1.85, -0.5, C.White)
 		b.Cyl(1.3, 0.05, 0, 2.03, -0.5, C.Water)
@@ -84,7 +84,7 @@ return {
 				b.Ball(0.8, 0.9, 0.8, x, 0, z, d.Color, M.Metal)
 			end
 		end
-		b.Ball(4.7, 3, 7.7, 0, 0.6, 0, C.White, M.Marble)
+		b.Box(4.2, 1.9, 7.4, 0, 0.7, 0, C.White, M.Marble)
 		b.Box(4.4, 0.35, 0.5, 0, 2.6, 3.7, d.Color, M.Metal)
 		b.Box(4.4, 0.35, 0.5, 0, 2.6, -3.7, d.Color, M.Metal)
 		b.Box(0.5, 0.35, 7.9, -2.2, 2.6, 0, d.Color, M.Metal)

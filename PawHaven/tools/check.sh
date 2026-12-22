@@ -16,5 +16,15 @@ if [ -n "$OUT" ]; then
   echo "$OUT" | grep -qE 'TypeError|SyntaxError' && STATUS=1
 fi
 [ $STATUS = 0 ] && echo "types ok"
-lune run tests/run.luau ${2:+"$2"} || STATUS=1
+# One process per spec file, in parallel. A run without its summary line counts as failed.
+run_spec() {
+  local out; out="$(timeout 110 lune run tests/run.luau "$(basename "$1")" 2>&1)"
+  if echo "$out" | grep -qE '^[1-9][0-9]* passed, 0 failed'; then
+    echo "$(basename "$1"): $(echo "$out" | tail -1)"
+  else
+    echo "$(basename "$1"): FAILED"; echo "$out" | grep -v '^  ok'; return 1
+  fi
+}
+export -f run_spec
+ls tests/*.spec.luau | grep -- "${2:-.}" | xargs -P "$(nproc)" -I{} bash -c 'run_spec {}' || STATUS=1
 exit $STATUS

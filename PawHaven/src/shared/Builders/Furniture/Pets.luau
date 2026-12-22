@@ -66,7 +66,7 @@ return {
 				b.Box(1.52, 0.25, 4, math.sin(a) * 1.72, 1.875 - math.cos(a) * 1.72, -2 + ring * 4, color, M.Fabric, 0, 0, math.deg(a))
 			end
 		end
-		b.Box(2.6, 0.12, 7.6, 0, 0.28, 0, C.Cream, M.Fabric)
+		b.Box(1.4, 0.12, 7.6, 0, 0.28, 0, C.Cream, M.Fabric)
 	end,
 	furn_pet_house = function(b: B, d: D)
 		b.Box(4.6, 0.3, 4.6, 0, 0, 0, C.DarkWood, M.Wood)

@@ -37,6 +37,14 @@ local function cloud(parent: Instance, width: number): Frame
 	return frame
 end
 
+-- Upper part of a large circle whose highest point is `top` pixels above the lower edge.
+local function hill(parent: Instance, color: Color3, x: number, diameter: number, top: number, z: number)
+	New("Frame", {
+		BackgroundColor3 = color, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 1, -top), Size = UDim2.fromOffset(diameter, diameter),
+		ZIndex = z, Parent = parent,
+	}, { New("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+end
+
 local function house(parent: Instance, x: number, bottom: number, size: number, wall: Color3, roof: Color3)
 	local frame = New("Frame", {
 		Name = "House", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x, 0, 1, -bottom),
@@ -79,8 +87,8 @@ local function word(parent: Instance, text: string, color: Color3, right: boolea
 			TextColor3 = if layer == 1 then Theme.Colors.Shade else color,
 			TextTransparency = if layer == 1 then 0.75 else 0,
 			TextXAlignment = if right then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
-			Position = UDim2.new(if right then 0.42 else 0, if right then 3 else -3, 0, if layer == 1 then 136 else 128),
-			Size = UDim2.new(if right then 0.58 else 0.42, 0, 0, 104),
+			Position = UDim2.new(if right then 0.42 else 0, if right then 3 else 0, 0, if layer == 1 then 136 else 128),
+			Size = UDim2.new(if right then 0.58 else 0.42, -3, 0, 104),
 			ZIndex = layer, Parent = parent,
 		})
 		if layer == 2 then
@@ -119,13 +127,14 @@ function Title.Build(animated: boolean): Title
 	drift(cloud(sky, 260), 0.72, 0.24, 0.006, 0, 0)
 	drift(cloud(sky, 130), 0.2, 0.36, 0.014, 0, 0)
 
-	blob(sky, Color3.fromRGB(150, 214, 150), 0.18, 1.08, 0.8, 0.62, 2)
-	blob(sky, Color3.fromRGB(134, 204, 140), 0.86, 1.1, 0.78, 0.7, 2)
-	house(sky, 0.1, 150, 92, Color3.fromRGB(255, 246, 226), CORAL)
-	house(sky, 0.21, 172, 74, Color3.fromRGB(255, 232, 214), Color3.fromRGB(150, 104, 240))
-	house(sky, 0.82, 178, 82, Color3.fromRGB(240, 250, 246), LAGOON)
-	house(sky, 0.92, 158, 98, Color3.fromRGB(255, 244, 214), Color3.fromRGB(250, 183, 62))
-	blob(sky, Color3.fromRGB(110, 190, 122), 0.5, 1.2, 1.4, 0.72, 5)
+	hill(sky, Color3.fromRGB(172, 224, 166), 0.52, 1000, 165, 1)
+	hill(sky, Color3.fromRGB(150, 214, 150), 0.18, 1100, 200, 2)
+	hill(sky, Color3.fromRGB(134, 204, 140), 0.86, 1200, 215, 2)
+	house(sky, 0.1, 184, 92, Color3.fromRGB(255, 246, 226), CORAL)
+	house(sky, 0.21, 192, 74, Color3.fromRGB(255, 232, 214), Color3.fromRGB(150, 104, 240))
+	house(sky, 0.8, 205, 82, Color3.fromRGB(240, 250, 246), LAGOON)
+	house(sky, 0.92, 202, 98, Color3.fromRGB(255, 244, 214), Color3.fromRGB(250, 183, 62))
+	hill(sky, Color3.fromRGB(110, 190, 122), 0.5, 3200, 120, 5)
 
 	if animated then
 		for i = 1, 8 do

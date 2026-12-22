@@ -180,13 +180,15 @@ end
 
 -- Id of the placed piece that a ray (room coordinates) hits first.
 function Rules.Pick(placed: { [string]: Placed }, from: Vector3, direction: Vector3): string?
-	local best, bestT = nil :: string?, math.huge
+	local best: string? = nil
+	local bestT: number = math.huge
 	for id, p in placed do
 		local def = Furniture[p.Id]
 		if def then
 			local cf = Rules.ToWorld(CFrame.identity, p)
 			local o, d = cf:PointToObjectSpace(from), cf:VectorToObjectSpace(direction)
-			local near, far = 0, math.huge
+			local near: number = 0
+			local far: number = math.huge
 			for _, axis in { { o.X, d.X, def.Size.X }, { o.Y, d.Y, def.Size.Y }, { o.Z, d.Z, def.Size.Z } } do
 				local half = axis[3] / 2 + 0.05
 				if math.abs(axis[2]) < 1e-6 then
@@ -195,11 +197,14 @@ function Rules.Pick(placed: { [string]: Placed }, from: Vector3, direction: Vect
 					end
 				else
 					local t1, t2 = (-half - axis[1]) / axis[2], (half - axis[1]) / axis[2]
-					near, far = math.max(near, math.min(t1, t2)), math.min(far, math.max(t1, t2))
+					near = math.max(near, math.min(t1, t2))
+					far = math.min(far, math.max(t1, t2))
 				end
 			end
-			if near <= far and near < bestT then
-				best, bestT = id, near
+			-- near = 0: the camera is inside of the box, the player cannot mean this piece
+			if near > 0 and near <= far and near < bestT then
+				best = id
+				bestT = near
 			end
 		end
 	end

@@ -1,6 +1,7 @@
 --!strict
 -- Client side of the economy: helpers shared by the shop menus, the reward popup, the daily menu on join and
 -- a hint when a playtime reward becomes available.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
@@ -184,7 +185,9 @@ end
 
 function EconomyController.LateStart()
 	task.spawn(function()
-		task.wait(AUTO_OPEN_DELAY)
+		repeat
+			task.wait(AUTO_OPEN_DELAY)
+		until not Players.LocalPlayer:GetAttribute("TitleScreen")
 		while MenuController.Current() do
 			task.wait(1)
 		end
