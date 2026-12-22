@@ -1,0 +1,222 @@
+--!strict
+-- Shared anatomy: faces, ears, tails, wings and free-form extras. Used by all archetype modules.
+local Kit = require(script.Parent.Kit)
+
+export type Extra = {
+	On: string, -- group; positions are relative to the ellipsoid of the matching anchor ("Head" or "Body")
+	At: Vector3, -- in half sizes of the anchor: (0, 1, 0) = top of the head/body
+	Size: Vector3,
+	Color: string,
+	Rot: Vector3?,
+	Shape: string?,
+	Pair: boolean?,
+	Glow: boolean?,
+	Material: Enum.Material?,
+	Transparency: number?,
+}
+export type Anchor = { Center: Vector3, Size: Vector3 }
+export type Colors = { [string]: Color3 }
+
+local Features = {}
+
+local v3 = Vector3.new
+
+function Features.Color(colors: Colors, key: string?, fallback: string): Color3
+	return (if key then colors[key] else nil) or colors[fallback] or colors.Body
+end
+
+-- Point on the surface of the anchor ellipsoid for normalized x/y, on the front (-Z) side.
+local function front(anchor: Anchor, x: number, y: number): Vector3
+	local z = math.sqrt(math.max(0, 1 - x * x - y * y))
+	return anchor.Center + v3(x, y, -z) * anchor.Size / 2
+end
+Features.Front = front
+
+export type Face = {
+	EyeX: number?, EyeY: number?, EyeSize: number?, EyeColor: string?, White: boolean?,
+	Muzzle: Vector3?, MuzzleY: number?, MuzzleColor: string?, MuzzleGlow: boolean?,
+	Nose: Vector3?, NoseColor: string?, Snout: boolean?,
+	Beak: Vector3?, BeakColor: string?, Cheeks: boolean?,
+}
+
+-- Big eyes with a highlight; muzzle + nose or beak. Eyes go to the group "Eyes", lower jaw to "Mouth".
+function Features.Face(kit: Kit.Kit, head: Anchor, face: Face, colors: Colors, parent: string?)
+	local s = head.Size
+	local ex, ey = face.EyeX or 0.46, face.EyeY or 0.1
+	local size = (face.EyeSize or 0.25) * s.Y
+	local eye = front(head, ex, ey)
+	local yaw = -math.deg(math.asin(math.clamp(ex, -1, 1))) * 0.8
+	kit:Joint("Eyes", parent or "Head", v3(0, eye.Y, eye.Z))
+	if face.White then
+		kit:Pair("Eyes", v3(size * 1.35, size * 1.5, size * 0.5), eye, Color3.new(1, 1, 1), { Name = "EyeWhite", Rot = v3(0, yaw, 0) })
+		eye += v3(-0.01, 0, -size * 0.16)
+	end
+	kit:Pair("Eyes", v3(size * 0.92, size * 1.18, size * 0.5), eye, Features.Color(colors, face.EyeColor, "Eye"), { Name = "Eye", Rot = v3(0, yaw, 0) })
+	-- both highlights sit on the same side of the pupil, like a real reflection
+	for _, side in { -1, 1 } do
+		kit:Add("Eyes", v3(size * 0.34, size * 0.4, size * 0.2), v3(eye.X * side - size * 0.16, eye.Y + size * 0.26, eye.Z - size * 0.2),
+			Color3.new(1, 1, 1), { Name = "EyeShine" })
+	end
+
+	if face.Cheeks then
+		kit:Pair("Head", v3(s.X * 0.17, s.Y * 0.1, s.Z * 0.08), front(head, 0.66, -0.24), Features.Color(colors, "Cheek", "Accent"), { Name = "Cheek", Rot = v3(0, -38, 0) })
+	end
+	if face.Muzzle then
+		local m = face.Muzzle
+		local center = front(head, 0, face.MuzzleY or -0.32) + v3(0, 0, m.Z * -0.08)
+		kit:Joint("Mouth", parent or "Head", center + v3(0, m.Y * 0.1, m.Z * 0.3))
+		kit:Add(parent or "Head", m, center, Features.Color(colors, face.MuzzleColor, "Belly"), { Name = "Muzzle", Glow = face.MuzzleGlow })
+		kit:Add("Mouth", v3(m.X * 0.5, m.Y * 0.4, m.Z * 0.62), center + v3(0, -m.Y * 0.36, -m.Z * 0.1), Features.Color(colors, "Mouth", "Dark"), { Name = "Mouth" })
+		if face.Nose then
+			local up = if face.Snout then 0.05 else 0.3
+			kit:Add(parent or "Head", face.Nose, center + v3(0, m.Y * up, -m.Z * (if face.Snout then 0.42 else 0.4)), Features.Color(colors, face.NoseColor, "Dark"), { Name = "Nose" })
+			if face.Snout then
+				kit:Pair(parent or "Head", face.Nose * v3(0.2, 0.4, 0.3), center + v3(face.Nose.X * 0.2, m.Y * 0.05, -m.Z * 0.42 - face.Nose.Z * 0.42), Features.Color(colors, "Mouth", "Dark"), { Name = "Nostril" })
+			end
+		end
+	elseif face.Beak then
+		local b = face.Beak
+		local at = front(head, 0, face.MuzzleY or -0.18)
+		local color = Features.Color(colors, face.BeakColor, "Beak")
+		kit:Joint("Mouth", parent or "Head", at)
+		kit:Add(parent or "Head", b, at + v3(0, 0, -b.Z * 0.3), color, { Name = "Beak" })
+		kit:Add("Mouth", v3(b.X * 0.8, b.Y * 0.55, b.Z * 0.8), at + v3(0, -b.Y * 0.38, -b.Z * 0.22), color:Lerp(Color3.new(0, 0, 0), 0.2), { Name = "BeakLower" })
+	end
+end
+
+export type Ears = { Type: string, Size: Vector3, Color: string?, Inner: string?, Tilt: number?, X: number?, Y: number?, Tip: string?, Glow: boolean? }
+
+-- Types: Round, Point (upright, layered to a tip), Long (bunny), Floppy (hangs down), Side (sticks out)
+function Features.Ears(kit: Kit.Kit, head: Anchor, ears: Ears, colors: Colors)
+	local s, size = head.Size, ears.Size
+	local color = Features.Color(colors, ears.Color, "Body")
+	local inner = if ears.Inner then Features.Color(colors, ears.Inner, "Accent") else nil
+	local kind = ears.Type
+	local x = ears.X or (if kind == "Floppy" or kind == "Side" then 0.78 elseif kind == "Long" then 0.36 else 0.62)
+	local y = ears.Y or (if kind == "Floppy" then 0.55 elseif kind == "Side" then 0.35 else 0.72)
+	local base = head.Center + v3(x * s.X / 2, y * s.Y / 2, 0)
+	kit:Joint("EarR", "Head", base)
+	kit:Joint("EarL", "Head", v3(-base.X, base.Y, base.Z))
+	local tilt = ears.Tilt or (if kind == "Floppy" then 16 elseif kind == "Side" then -72 elseif kind == "Long" then -10 else -20)
+	local rotation = CFrame.Angles(0, 0, math.rad(tilt))
+	local dir = if kind == "Floppy" then -1 else 1
+	local function along(distance: number, forward: number): Vector3
+		return base + rotation * v3(0, distance * dir, 0) + v3(0, 0, -forward)
+	end
+	local rot = v3(0, 0, tilt)
+	kit:Pair("Ear*", size, along(size.Y * 0.36, 0), color, { Rot = rot, Glow = ears.Glow })
+	if kind == "Point" then
+		-- a second, slimmer ellipsoid gives the ear its tip
+		kit:Pair("Ear*", v3(size.X * 0.55, size.Y * 0.7, size.Z * 0.9), along(size.Y * 0.62, 0), Features.Color(colors, ears.Tip or ears.Color, "Body"), { Name = "EarTip", Rot = rot, Glow = ears.Glow })
+	end
+	if inner then
+		kit:Pair("Ear*", v3(size.X * 0.56, size.Y * 0.66, size.Z * 0.5), along(size.Y * 0.36, size.Z * 0.34), inner, { Name = "EarInner", Rot = rot })
+	end
+end
+
+export type Tail = { Type: string, Size: Vector3, Color: string?, Tip: string?, Angle: number?, Rings: number?, Glow: boolean? }
+
+--[[ Types: Stub (one ball), Straight (2 links), Bushy (thick link + tip), Curl (rolled over the back),
+     Long (3 links, S-shape), Hair (horse), Fan (spread, for birds) ]]
+function Features.Tail(kit: Kit.Kit, body: Anchor, tail: Tail, colors: Colors)
+	local size = tail.Size
+	local base = body.Center + v3(0, body.Size.Y * 0.12, body.Size.Z * 0.44)
+	local color = Features.Color(colors, tail.Color, "Body")
+	local tip = Features.Color(colors, tail.Tip or tail.Color, "Body")
+	local glow = tail.Glow
+	kit:Joint("Tail", "Body", base)
+	local kind = tail.Type
+	if kind == "Stub" then
+		kit:Add("Tail", size, base + v3(0, size.Y * 0.1, size.Z * 0.25), color, { Glow = glow })
+		return
+	elseif kind == "Curl" then
+		kit:Add("Tail", v3(size.X, size.Y, size.Z), base + v3(0, size.Y * 0.4, size.Z * 0.12), color, { Glow = glow })
+		kit:Add("Tail", v3(size.X * 1.04, size.Y * 0.5, size.Z * 0.5), base + v3(0, size.Y * 0.44, size.Z * 0.02), tip, { Name = "TailTip", Glow = glow })
+		return
+	elseif kind == "Fan" then
+		local count = tail.Rings or 5
+		for i = 1, count do
+			local a = (i - (count + 1) / 2) / count * (tail.Angle or 150)
+			local r = CFrame.Angles(math.rad(-20), 0, 0) * CFrame.Angles(0, 0, math.rad(a))
+			kit:Add("Tail", size, base + r * v3(0, size.Y * 0.5, 0), color, { Name = "TailFeather", Rot = v3(-20, 0, a) })
+			if tail.Tip then
+				kit:Add("Tail", v3(size.X * 0.62, size.X * 0.7, size.Z * 0.9), base + r * v3(0, size.Y * 0.84, 0) + v3(0, 0, -size.Z * 0.25), tip, { Name = "TailEye", Rot = v3(-20, 0, a), Glow = glow })
+			end
+		end
+		return
+	end
+	-- links along a curve: `angle` = elevation of the first link in degrees, `bend` per link
+	local count = if kind == "Long" then 3 else 2
+	local bend = if kind == "Long" then 32 elseif kind == "Hair" then -34 else 14
+	local angle = tail.Angle or (if kind == "Hair" then -18 elseif kind == "Bushy" then 38 else 22)
+	local at = base
+	local parent = "Body"
+	for i = 1, count do
+		local direction = v3(0, math.sin(math.rad(angle)), math.cos(math.rad(angle)))
+		local thick = if kind == "Bushy" then (if i == 1 then 1 else 0.86) elseif kind == "Hair" then (if i == 1 then 0.85 else 1) else 1 - (i - 1) * 0.14
+		local name = if i == 1 then "Tail" else "Tail" .. i
+		if i > 1 then
+			kit:Joint(name, parent, at)
+		end
+		kit:Add(name, v3(size.X * thick, size.Y * thick, size.Z / count * 1.5), at + direction * (size.Z / count * 0.5),
+			if i == count then tip elseif i % 2 == 0 and tail.Rings then tip else color, { Name = "Tail", Rot = v3(-angle, 0, 0), Glow = glow })
+		at += direction * (size.Z / count * 0.84)
+		angle += bend
+		parent = name
+	end
+end
+
+export type Wings = { Type: string, Size: Vector3, Color: string?, Tip: string?, Y: number?, Z: number?, Glow: boolean?, Spread: number? }
+
+-- Types: Feather (folded up like an angel wing), Bat (dragon: membrane + finger), Fold (bird at the side), Moth (upper + lower)
+function Features.Wings(kit: Kit.Kit, body: Anchor, wings: Wings, colors: Colors)
+	local s, size = body.Size, wings.Size
+	local color = Features.Color(colors, wings.Color, "Accent")
+	local tip = Features.Color(colors, wings.Tip or wings.Color, "Accent")
+	local kind = wings.Type
+	local base = body.Center + v3(s.X * (if kind == "Moth" then 0.2 else 0.42), s.Y * (wings.Y or 0.2), s.Z * (wings.Z or -0.02))
+	kit:Joint("WingR", "Body", base)
+	kit:Joint("WingL", "Body", v3(-base.X, base.Y, base.Z))
+	if kind == "Fold" then
+		kit:Pair("Wing*", size, base + v3(size.X * 0.25, -size.Y * 0.3, size.Z * 0.1), color, { Rot = v3(14, 0, 8), Glow = wings.Glow })
+		kit:Pair("Wing*", size * v3(0.8, 0.62, 0.7), base + v3(size.X * 0.35, -size.Y * 0.52, size.Z * 0.42), tip, { Name = "WingTip", Rot = v3(24, 0, 8), Glow = wings.Glow })
+		return
+	end
+	local spread = wings.Spread or 38 -- degrees above the horizon
+	local function feather(length: number, width: number, elevation: number, back: number, c: Color3, name: string, glow: boolean?)
+		local r = CFrame.Angles(0, math.rad(-back), 0) * CFrame.Angles(0, 0, math.rad(elevation))
+		local rx, ry, rz = r:ToEulerAnglesXYZ()
+		kit:Pair("Wing*", v3(length, size.Y, width), base + r * v3(length * 0.46, 0, 0), c,
+			{ Name = name, Rot = v3(math.deg(rx), math.deg(ry), math.deg(rz)), Glow = glow })
+	end
+	if kind == "Moth" then
+		feather(size.X, size.Z, spread, -14, color, "WingUpper", wings.Glow)
+		feather(size.X * 0.7, size.Z * 0.8, spread - 52, 24, tip, "WingLower")
+	elseif kind == "Bat" then
+		feather(size.X, size.Z * 0.24, spread + 12, 8, color, "WingArm")
+		feather(size.X * 0.92, size.Z, spread - 6, 26, tip, "WingMembrane", wings.Glow)
+	else
+		feather(size.X, size.Z, spread + 14, 14, color, "WingUpper")
+		feather(size.X * 0.86, size.Z * 0.8, spread - 10, 28, tip, "WingMiddle", wings.Glow)
+		feather(size.X * 0.62, size.Z * 0.66, spread - 32, 40, color, "WingLower")
+	end
+end
+
+function Features.Extras(kit: Kit.Kit, anchors: { [string]: Anchor }, extras: { Extra }?, colors: Colors)
+	for _, extra in extras or {} do
+		local anchor = anchors[extra.On] or anchors.Body
+		local position = anchor.Center + extra.At * anchor.Size / 2
+		local options: Kit.Options = {
+			Name = "Extra", Rot = extra.Rot, Shape = extra.Shape, Glow = extra.Glow,
+			Material = extra.Material, Transparency = extra.Transparency,
+		}
+		local color = Features.Color(colors, extra.Color, "Accent")
+		if extra.Pair then
+			kit:Pair(extra.On, extra.Size, position, color, options)
+		else
+			kit:Add(extra.On, extra.Size, position, color, options)
+		end
+	end
+end
+
+return Features

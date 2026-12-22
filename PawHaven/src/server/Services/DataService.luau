@@ -195,7 +195,12 @@ local function onPlayerAdded(player: Player)
 		end
 		return
 	end
+	-- A used-up stack is a missing key. Reconciling it would hand out the starter items on every join.
+	local inventory = if type(data.Inventory) == "table" then table.clone(data.Inventory) else nil
 	TableUtil.Reconcile(data, DataTemplate)
+	if inventory then
+		data.Inventory = inventory
+	end
 	local session: Session = { Data = data, Saving = false, Released = false, LastSave = os.clock() }
 	for _, hook in loadHooks do
 		local ok, err = pcall(hook, player, data)

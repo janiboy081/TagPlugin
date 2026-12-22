@@ -1,7 +1,8 @@
 --!strict
 --[[
 	Eggs. Drops is a weight table; the server rolls it (EggService), the client only displays the chances.
-	HatchTasks = needs that have to be fulfilled while the egg is in the incubator.
+	HatchTasks = needs that have to be fulfilled while the egg is in the incubator (Incubator.Progress counts them).
+	Guaranteed Legendary (pity counter): PetRules.Pity.
 	The look (colors, pattern, HatchEffect) is used by EggModelBuilder and the hatch animation.
 ]]
 export type Egg = {

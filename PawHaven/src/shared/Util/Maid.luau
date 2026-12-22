@@ -29,11 +29,9 @@ local function cleanup(item: any)
 	elseif kind == "Instance" then
 		item:Destroy()
 	elseif kind == "table" then
-		local object = item :: any
-		if object.Disconnect then
-			object:Disconnect()
-		elseif object.Destroy then
-			object:Destroy()
+		local method: ((any) -> ())? = item.Disconnect or item.Destroy
+		if method then
+			method(item)
 		end
 	end
 end
