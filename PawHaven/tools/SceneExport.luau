@@ -1,0 +1,251 @@
+--[[
+	Exports a running game (town, pets, house, interface) from the simulator as JSON for tools/scene.html.
+	From PawHaven/: lune run tools/SceneExport.luau <folder>
+	Then: copy scene.html into the folder, `npm i three@0.170 @fontsource/fredoka-one @fontsource/figtree` there,
+	and node tools/scene.js <folder> out.png 'scene=plaza&cam=-13,12,70&look=-1,5,24' (needs Playwright; also home, Inventory, EggShop)
+]]
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+local Sim = require("../tests/sim")
+local V3, CF = roblox.Vector3, roblox.CFrame
+local out = process.args[1] or "."
+
+local sim = Sim.new()
+sim:StartServer()
+local Kit = sim:Require("World.Kit")
+
+local function hex(c)
+	return string.format("#%02x%02x%02x", math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255))
+end
+local function r3(n)
+	return math.round(n * 1000) / 1000
+end
+local function cframe(cf)
+	local t = { cf:GetComponents() }
+	for i, v in t do
+		t[i] = r3(v)
+	end
+	return t
+end
+
+-- ground height for the pets
+local solids = {}
+for _, p in sim.workspace.Map:GetDescendants() do
+	if p:IsA("BasePart") and p.CanCollide and p.Transparency < 1 and p.Size.Y < 6 then
+		table.insert(solids, { p.Position, p.Size / 2 })
+	end
+end
+sim.Raycast = function(origin, direction)
+	if direction.Y > -1 then
+		return nil
+	end
+	local top = 0
+	for _, s in solids do
+		local c, h = s[1], s[2]
+		if math.abs(origin.X - c.X) < h.X and math.abs(origin.Z - c.Z) < h.Z and c.Y + h.Y < origin.Y and c.Y + h.Y > top and c.Y + h.Y < 2 then
+			top = c.Y + h.Y
+		end
+	end
+	return { Position = V3.new(origin.X, top, origin.Z), Material = roblox.Enum.Material.Grass, Instance = nil, Normal = V3.new(0, 1, 0) }
+end
+
+local function exportPart(part)
+	local shape = "Block"
+	if part:IsA("WedgePart") then
+		shape = "Wedge"
+	elseif part:IsA("CornerWedgePart") then
+		shape = "Wedge"
+	elseif part:IsA("Part") then
+		shape = part.Shape.Name
+	end
+	local size = part.Size
+	local mesh = part:FindFirstChildOfClass("SpecialMesh")
+	if mesh then
+		if mesh.MeshType == roblox.Enum.MeshType.Sphere then
+			shape = "Sphere"
+		elseif mesh.MeshType == roblox.Enum.MeshType.Cylinder then
+			shape = "Cylinder"
+		end
+		size *= mesh.Scale
+	end
+	return { s = shape, cf = cframe(part.CFrame), z = { r3(size.X), r3(size.Y), r3(size.Z) }, c = hex(part.Color), t = part.Transparency, m = part.Material.Name }
+end
+
+local function exportParts(root)
+	local parts, signs = {}, {}
+	if not root then
+		return { parts = parts, signs = signs }
+	end
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.98 then
+			table.insert(parts, exportPart(d))
+		elseif d:IsA("SurfaceGui") and d.Parent and d.Parent:IsA("BasePart") then
+			local label
+			for _, l in d:GetDescendants() do
+				if l:IsA("TextLabel") and l.Text ~= "" and (not label or l.TextSize > label.TextSize) then
+					label = l
+				end
+			end
+			if label then
+				table.insert(signs, { text = label.Text, color = hex(label.TextColor3), face = d.Face.Name, cf = cframe(d.Parent.CFrame), z = { d.Parent.Size.X, d.Parent.Size.Y, d.Parent.Size.Z } })
+			end
+		end
+	end
+	return { parts = parts, signs = signs }
+end
+
+-- GUI ---------------------------------------------------------------------------------------------
+local function ud(u)
+	return { u.X.Scale, u.X.Offset, u.Y.Scale, u.Y.Offset }
+end
+local function exportGui(node)
+	local g = {
+		cls = node.ClassName, name = node.Name, pos = ud(node.Position), size = ud(node.Size), a = { node.AnchorPoint.X, node.AnchorPoint.Y },
+		bg = hex(node.BackgroundColor3), bt = node.BackgroundTransparency, z = node.ZIndex, o = node.LayoutOrder, rot = node.Rotation,
+		clip = node.ClipsDescendants or node:IsA("ScrollingFrame"), auto = node.AutomaticSize.Name, kids = {},
+	}
+	if node:IsA("TextLabel") or node:IsA("TextButton") or node:IsA("TextBox") then
+		g.text = node.Text
+		if node:IsA("TextBox") and g.text == "" then
+			g.text = node.PlaceholderText
+		end
+		g.tc, g.tt, g.ts = hex(node.TextColor3), node.TextTransparency, node.TextSize
+		g.tx, g.ty, g.wrap = node.TextXAlignment.Name, node.TextYAlignment.Name, node.TextWrapped
+		local font = tostring(node.FontFace)
+		g.title = font:find("Fredoka") ~= nil
+		g.bold = font:find("Bold") ~= nil
+	end
+	if node:IsA("ViewportFrame") then
+		g.model = exportParts(node).parts
+		local camera = node.CurrentCamera
+		if camera then
+			g.cam, g.fov = cframe(camera.CFrame), camera.FieldOfView
+		end
+	end
+	for _, c in node:GetChildren() do
+		local k = c.ClassName
+		if c:IsA("GuiObject") then
+			if c.Visible then
+				table.insert(g.kids, exportGui(c))
+			end
+		elseif k == "UICorner" then
+			g.corner = { c.CornerRadius.Scale, c.CornerRadius.Offset }
+		elseif k == "UIStroke" then
+			if c.Enabled then
+				g.stroke = { hex(c.Color), c.Thickness, c.Transparency, g.text ~= nil and c.ApplyStrokeMode.Name == "Contextual" }
+			end
+		elseif k == "UIScale" then
+			g.scale = c.Scale
+		elseif k == "UIPadding" then
+			g.pad = { c.PaddingTop.Offset, c.PaddingRight.Offset, c.PaddingBottom.Offset, c.PaddingLeft.Offset }
+		elseif k == "UIListLayout" then
+			g.list = { c.FillDirection.Name, c.Padding.Offset, c.HorizontalAlignment.Name, c.VerticalAlignment.Name }
+		elseif k == "UIGridLayout" then
+			g.grid = { cell = ud(c.CellSize), gap = { c.CellPadding.X.Offset, c.CellPadding.Y.Offset }, h = c.HorizontalAlignment.Name }
+		elseif k == "UIAspectRatioConstraint" then
+			g.ratio = c.AspectRatio
+		elseif k == "UIGradient" then
+			g.grad = { hex(c.Color.Keypoints[1].Value), hex(c.Color.Keypoints[#c.Color.Keypoints].Value), c.Rotation }
+		end
+	end
+	return g
+end
+local function exportScreens(player)
+	local screens = {}
+	for _, gui in player.PlayerGui:GetChildren() do
+		if gui:IsA("ScreenGui") and gui.Enabled then
+			local s = { name = gui.Name, order = gui.DisplayOrder, inset = gui.IgnoreGuiInset, kids = {} }
+			for _, c in gui:GetChildren() do
+				if c:IsA("GuiObject") and c.Visible then
+					table.insert(s.kids, exportGui(c))
+				end
+			end
+			table.insert(screens, s)
+		end
+	end
+	return screens
+end
+
+local function save(name, value)
+	fs.writeFile(out .. "/" .. name .. ".json", serde.encode("json", value))
+end
+
+-- Scenes ------------------------------------------------------------------------------------------
+local player, friend = sim:AddPlayer("Anna", 11), sim:AddPlayer("Ben", 12)
+local Data, Pets = sim:Require("Services.DataService"), sim:Require("Services.PetService")
+sim:Require("Services.EconomyService").Add(player, "Cash", 12350, "test")
+sim:Require("Services.EconomyService").Add(player, "Gems", 240, "test")
+local MAX = sim:Require("Shared.PetMath").MAX_XP
+local function pet(who, id, kind, xp, equip)
+	local p = Pets.Create(who, id, { Kind = kind, Xp = xp, Origin = "test" })
+	if equip then
+		Pets.Equip(who, p.Uid)
+	end
+end
+pet(player, "fox", "Normal", MAX, true)
+pet(player, "moss_dragon", "Neon", MAX, true)
+for i, id in { "puppy", "panda", "pegasus", "otter", "phoenix", "crystal_dragon", "owl", "penguin", "lion", "bunny", "kitten", "griffin" } do
+	pet(player, id, if i % 5 == 0 then "Mega" elseif i % 4 == 0 then "Neon" else "Normal", MAX * (i % 4) / 3, false)
+end
+pet(friend, "red_panda", "Normal", MAX, true)
+pet(friend, "starlight_pony", "Mega", MAX, true)
+
+local client = sim:StartClient(player)
+save("title", { actors = { characters = { cframe(CF.new()), cframe(CF.new()) } }, gui = exportScreens(player) })
+sim:Click(player, "Spielen")
+sim:Advance(2)
+sim:Click(player, "Kind")
+sim:Advance(1)
+pcall(sim.Click, sim, player, "Los")
+sim:Advance(8)
+local Menus = client.Require("MenuController")
+Menus.Close()
+sim:Advance(5) -- toasts fade
+save("world", exportParts(sim.workspace.Map))
+save("boards", exportParts(sim.workspace:FindFirstChild("Leaderboards")))
+local fills = {}
+for _, f in Kit.Fills do
+	table.insert(fills, { k = f.Kind, m = f.Material.Name, cf = cframe(f.CFrame), z = { f.Size.X, f.Size.Y, f.Size.Z } })
+end
+save("fills", fills)
+
+local function actors()
+	local characters = {}
+	for _, p in { player, friend } do
+		table.insert(characters, cframe(p.Character.HumanoidRootPart.CFrame))
+	end
+	return { pets = exportParts(sim.workspace:FindFirstChild("LocalPets")), vehicles = exportParts(sim.workspace:FindFirstChild("Vehicles")), houses = exportParts(sim.workspace:FindFirstChild("Houses")), characters = characters }
+end
+local function place(who, position, look)
+	who.Character:PivotTo(CF.lookAt(position, look))
+end
+
+place(player, V3.new(-4, 4, 52), V3.new(-4, 4, 0))
+place(friend, V3.new(12, 4, 40), V3.new(8, 4, 0))
+sim:Advance(4)
+save("plaza", { actors = actors(), gui = exportScreens(player) })
+
+local lot = player:GetAttribute("HomeLot")
+local lotCf = sim:Require("Shared.Config.WorldLayout").Lots[lot]
+sim:Await(function()
+	return sim:Require("Services.HousingService").GrantHouse(player, "house_family")
+end)
+sim:Call(player, "Housing_SetActive", "house_family")
+place(player, (lotCf * CF.new(-14, 4, -50)).Position, (lotCf * CF.new(20, 4, -50)).Position)
+sim:Advance(6)
+place(player, (lotCf * CF.new(-9, 4, -40)).Position, (lotCf * CF.new(-2, 4, 0)).Position)
+sim:Advance(4)
+save("home", { lot = cframe(lotCf), actors = actors(), gui = exportScreens(player) })
+
+place(player, V3.new(-4, 4, 52), V3.new(-4, 4, 0))
+sim:Advance(4)
+for _, menu in { "Inventory", "EggShop" } do
+	sim.task.spawn(Menus.Open, menu)
+	sim:Advance(2)
+	save(menu, { actors = actors(), gui = exportScreens(player) })
+end
+for _, w in sim.Warnings do
+	print("warn", w:sub(1, 200))
+end

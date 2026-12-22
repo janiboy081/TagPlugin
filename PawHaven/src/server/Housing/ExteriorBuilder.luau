@@ -12,10 +12,11 @@ local ExteriorBuilder = {}
 
 local function buildSign(cf: CFrame, text: string): Model
 	local b = Kit.new("Sign", cf)
-	b.Box(0.5, 4.6, 0.5, -3.2, 0, 0, Kit.C.DarkWood, Enum.Material.Wood)
-	b.Box(0.5, 4.6, 0.5, 3.2, 0, 0, Kit.C.DarkWood, Enum.Material.Wood)
+	b.Box(0.5, 4.6, 0.5, -4.2, 0, 0, Kit.C.DarkWood, Enum.Material.Wood)
+	b.Box(0.5, 4.6, 0.5, 4.2, 0, 0, Kit.C.DarkWood, Enum.Material.Wood)
+	-- the posts stand beside the board, in front of it they would cover the name
 	local board = b.Box(8, 2.6, 0.4, 0, 2.2, 0, Kit.C.Cream, Enum.Material.Wood)
-	b.Box(8.6, 0.4, 0.8, 0, 4.7, 0, Color3.fromRGB(255, 122, 89), Enum.Material.Wood)
+	b.Box(9.4, 0.4, 0.8, 0, 4.7, 0, Color3.fromRGB(255, 122, 89), Enum.Material.Wood)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face

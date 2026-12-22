@@ -67,7 +67,7 @@ Menünamen: `Main`, `Inventory` (Pets + Items), `PetDetails` (args `{Uid}`), `Jo
 
 Attribute am `LocalPlayer`: `TitleScreen`, `Driving`, `Decorating` (HUD tritt zurück), `HomeLot`, `InHouseLot`, `CanDecorate` (vom Server gesetzt). Automatisch öffnende Fenster warten, bis `TitleScreen` nicht mehr true ist.
 
-Weitere Server-APIs: `VehicleService.Exit(player)` vor jedem Teleport, `HousingService.GetLot(player)`, `PetService.HasSpace/SetLocked/IsLocked`.
+Weitere Server-APIs: `VehicleService.Exit(player)` vor jedem Teleport, `HousingService.GetLot(player)` (Grundstück des Hauses, in dem der Spieler gerade ist; das eigene steht im Attribut `HomeLot`), `PetService.HasSpace/SetLocked/IsLocked`.
 
 ## Tests
 
