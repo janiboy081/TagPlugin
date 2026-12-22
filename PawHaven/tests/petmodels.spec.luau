@@ -103,6 +103,23 @@ return {
 		end
 	end,
 
+	["pixel pets and the pixel egg are made of blocks only"] = function(Sim)
+		local sim = Sim.new()
+		local Pets = sim:Require("Shared.Config.Pets")
+		local models = { sim:Require("Shared.Builders.EggModelBuilder").Build("egg_pixel") }
+		for id, pet in Pets do
+			if pet.Origin == "pixel" then
+				table.insert(models, sim:Require("Shared.Builders.PetModelBuilder").Build(id))
+			end
+		end
+		assert(#models == 9)
+		for _, model in models do
+			for _, part in baseParts(model) do
+				assert(not part:FindFirstChildOfClass("SpecialMesh") and part.Shape.Name == "Block", model.Name .. "/" .. part.Name)
+			end
+		end
+	end,
+
 	["eggs have separable halves"] = function(Sim)
 		local sim = Sim.new()
 		local Builder = sim:Require("Shared.Builders.EggModelBuilder")

@@ -33,6 +33,10 @@ Effects.Motions = {
 	GoldBurst = function(p: number, time: number): CFrame -- majestic, ever faster pirouette while rising
 		return CFrame.new(0, p * 0.35, 0) * CFrame.Angles(0, p * p * p * 26, math.sin(time * 16) * 0.05 * p)
 	end,
+	Blocks = function(p: number, time: number): CFrame -- jerky quarter steps, like an old video game
+		local step = math.floor(time * (5 + p * 7))
+		return CFrame.new(0, (step % 2) * (0.1 + p * 0.25), 0) * CFrame.Angles(0, (step // 2 % 4) * math.pi / 2 * (if p > 0.5 then 1 else 0), (step % 3 - 1) * (0.05 + p * 0.1))
+	end,
 	Lightning = function(p: number, time: number): CFrame -- electric jitter in shocks
 		local shock = if math.sin(time * (4 + p * 8)) > 0.2 then 1 else 0.15
 		local amount = (0.02 + p * 0.11) * shock
@@ -167,6 +171,29 @@ Effects.Bursts = {
 		end
 		sparks(stage, 44, { accent, WHITE, base:Lerp(WHITE, 0.4) }, 560, "✦")
 		stage.Particles.Emit({ Shape = "Text", Text = "👑", Color = WHITE, Width = 90, X = 0, Y = 0, VY = -420, Gravity = 420, Life = 1.7 } :: any)
+	end,
+	Blocks = function(stage: Stage.Stage, base: Color3, accent: Color3)
+		local colors = { base, accent, WHITE, Color3.fromRGB(255, 209, 92), Color3.fromRGB(180, 140, 255) }
+		stage.Flash(WHITE, 0.8)
+		stage.Shake(10)
+		for i = 1, 60 do -- upright squares that burst apart and drop
+			local angle = rnd(0, TAU)
+			local v = rnd(180, 760)
+			local size = 10 * math.random(1, 4)
+			stage.Particles.Emit({
+				Shape = "Rect",
+				Color = colors[i % #colors + 1],
+				Width = size,
+				Height = size,
+				X = math.cos(angle) * 40,
+				Y = math.sin(angle) * 40,
+				VX = math.cos(angle) * v,
+				VY = math.sin(angle) * v - 260,
+				Gravity = 900,
+				Drag = 0.7,
+				Life = rnd(1.2, 2.2),
+			} :: any)
+		end
 	end,
 	Lightning = function(stage: Stage.Stage, base: Color3, accent: Color3)
 		stage.Flash(accent:Lerp(WHITE, 0.6), 0.6) -- one soft flash only, no strobing

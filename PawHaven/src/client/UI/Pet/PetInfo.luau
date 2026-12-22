@@ -31,10 +31,11 @@ PetInfo.Origins = {
 	{ Id = "starter", Name = "Starter", Icon = "🐣" },
 	{ Id = "basic", Name = "Stadt", Icon = "🏘️" },
 	{ Id = "forest", Name = "Wald", Icon = "🌲" },
+	{ Id = "pixel", Name = "Pixel", Icon = "🟧" },
 	{ Id = "ocean", Name = "Ozean", Icon = "🌊" },
 	{ Id = "royal", Name = "Königlich", Icon = "👑" },
 	{ Id = "legendary", Name = "Legendär", Icon = "⚡" },
-	{ Id = "shop", Name = "Tierhandlung", Icon = "🏪" },
+	{ Id = "shop", Name = "Laden", Icon = "🏪" },
 }
 local KIND_RANK: { [string]: number } = { Normal = 1, Neon = 2, Mega = 3 }
 

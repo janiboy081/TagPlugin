@@ -685,4 +685,133 @@ PetLooks.stone_golem = {
 	},
 }
 
+-- Pixel egg: blocks only (Builders/Pet/Voxel) ---------------------------------------------------------------------
+
+local function voxel(look: { [string]: any }): any
+	local out: { [string]: any } = {
+		Archetype = "Voxel", Gait = "walk", Scale = 1,
+		Body = v3(1.4, 1.15, 1.8), Head = v3(1.75, 1.5, 1.4), Belly = "Belly",
+		Legs = { Length = 0.5, Width = 0.46 },
+	}
+	for key, value in look do
+		out[key] = value
+	end
+	return out
+end
+
+PetLooks.pixel_brick = voxel({
+	Neon = rgb(0xFF7A3C), Body = v3(1.5, 1.2, 1.7),
+	Colors = colors({ Body = 0xD9705A, Accent = 0xF3D9C4, Dark = 0x8E4438, Belly = 0xF3D9C4, Iris = 0xFFB46B }),
+	Ears = { Size = v3(0.5, 0.36, 0.4), Color = "Dark" },
+	Tail = { Size = v3(0.34, 0.34, 0.4), Tip = "Accent", Glow = true },
+	Extras = { -- mortar joints
+		extra("Body", v3(0, 0.34, 0.1), v3(1.56, 0.1, 1.62), "Accent"),
+		extra("Body", v3(0, -0.3, 0.1), v3(1.56, 0.1, 1.62), "Accent"),
+		extra("Body", v3(0, 0.02, 0.3), v3(1.56, 0.4, 0.1), "Accent"),
+		extra("Head", v3(0, 0.62, 0.05), v3(1.81, 0.1, 1.36), "Accent"),
+		extra("Head", v3(0, 0.82, 0), v3(0.1, 0.3, 1.42), "Accent"),
+	},
+})
+PetLooks.pixel_cookie = voxel({
+	Neon = rgb(0xFFC24A), Head = v3(1.85, 1.5, 1.3),
+	Colors = colors({ Body = 0xE2AE6C, Accent = 0x6B4030, Dark = 0x6B4030, Belly = 0xFFF0D6, Iris = 0xC98A4A, Icing = 0xFFB3CE }),
+	Ears = { Size = v3(0.56, 0.56, 0.3), Inner = "Icing" },
+	Tail = { Size = v3(0.4, 0.4, 0.34), Tip = "Icing", Angle = 50 },
+	Extras = {
+		extra("Head", v3(0, 0.98, 0), v3(1.4, 0.2, 1.36), "Icing", { Glow = true }),
+		extra("Head", v3(-0.5, 0.72, -0.98), v3(0.3, 0.5, 0.1), "Icing", { Glow = true }), -- dripping icing
+		extra("Head", v3(0.98, 0.3, 0.2), v3(0.14, 0.26, 0.26), "Accent", { Pair = true }),
+		extra("Head", v3(0.98, -0.45, -0.35), v3(0.14, 0.26, 0.26), "Accent", { Pair = true }),
+		extra("Body", v3(0.98, 0.3, 0.45), v3(0.14, 0.28, 0.28), "Accent", { Pair = true }),
+		extra("Body", v3(0.3, 0.98, 0.3), v3(0.28, 0.14, 0.28), "Accent"),
+		extra("Body", v3(-0.35, 0.98, 0.75), v3(0.28, 0.14, 0.28), "Accent"),
+	},
+})
+PetLooks.pixel_cloud = voxel({
+	Neon = rgb(0x7FD6FF), Gait = "hop", Body = v3(1.6, 1.25, 1.8), Belly = false, Legs = { Length = 0.42, Width = 0.42, Color = "Sky", Paw = "Sky" },
+	Colors = colors({ Body = 0xF7FBFF, Accent = 0xBFE3FA, Dark = 0x6E8FB5, Sky = 0x9CCBF0, Iris = 0x7FC4F5, Sun = 0xFFD257 }),
+	Extras = {
+		extra("Body", v3(0.95, 0.25, 0.1), v3(0.5, 0.8, 1.1), "Body", { Pair = true }),
+		extra("Body", v3(0, 0.95, 0.35), v3(1.1, 0.5, 1), "Body"),
+		extra("Body", v3(0, 0.1, 1.05), v3(0.9, 0.7, 0.4), "Accent"),
+		extra("Head", v3(0.75, 0.95, 0.1), v3(0.6, 0.55, 0.9), "Body", { Pair = true }),
+		extra("Head", v3(0, 1.1, 0.1), v3(0.8, 0.6, 1), "Accent"),
+		extra("Head", v3(0.55, 1.75, 0), v3(0.5, 0.5, 0.3), "Sun", { Glow = true }),
+	},
+})
+PetLooks.pixel_cactus = voxel({
+	Neon = rgb(0xFF6FB5), Gait = "waddle", Body = v3(1.35, 1.2, 1.4), Head = v3(1.65, 1.6, 1.35),
+	Colors = colors({ Body = 0x3FA98C, Accent = 0x2C8571, Dark = 0x1F5E54, Belly = 0xD8F2C4, Iris = 0xF7D560, Flower = 0xFF8FC0, Pot = 0xD9825A }),
+	Legs = { Length = 0.42, Width = 0.46, Color = "Pot", Paw = "Pot" },
+	Extras = {
+		extra("Body", v3(0, -0.72, 0), v3(1.6, 0.42, 1.62), "Pot"),
+		extra("Head", v3(1.2, 0.05, 0.1), v3(0.44, 0.4, 0.4), "Accent", { Pair = true }), -- arms of the cactus
+		extra("Head", v3(1.42, 0.5, 0.1), v3(0.36, 0.7, 0.36), "Accent", { Pair = true }),
+		extra("Head", v3(0, 1.08, 0), v3(0.95, 0.2, 0.32), "Flower", { Glow = true }),
+		extra("Head", v3(0, 1.08, 0), v3(0.32, 0.21, 0.95), "Flower", { Glow = true }),
+		extra("Head", v3(0, 1.2, 0), v3(0.3, 0.24, 0.3), "Gold"),
+		extra("Body", v3(0, 0.3, 1), v3(0.24, 0.6, 0.12), "Belly"),
+	},
+})
+PetLooks.pixel_honeybear = voxel({
+	Neon = rgb(0xFFB21E), Scale = 1.1, Body = v3(1.65, 1.35, 1.9), Head = v3(1.85, 1.5, 1.4),
+	Colors = colors({ Body = 0xA8683E, Accent = 0xFFC043, Dark = 0x5B3626, Belly = 0xF0C896, Iris = 0xFFB938 }),
+	Legs = { Length = 0.5, Width = 0.56 },
+	Ears = { Size = v3(0.52, 0.46, 0.34), Inner = "Belly" },
+	Snout = { Size = v3(0.8, 0.52, 0.32) },
+	Tail = { Size = v3(0.4, 0.4, 0.2), Tip = "Body" },
+	Extras = {
+		extra("Body", v3(0, 1, 0.1), v3(1.5, 0.22, 1.7), "Accent", { Glow = true }), -- honey runs down
+		extra("Body", v3(1, 0.62, -0.3), v3(0.16, 0.6, 0.36), "Accent", { Pair = true, Glow = true }),
+		extra("Body", v3(1, 0.78, 0.5), v3(0.16, 0.4, 0.36), "Accent", { Pair = true, Glow = true }),
+		extra("Head", v3(0, 1.04, 0.1), v3(0.9, 0.2, 0.9), "Accent", { Glow = true }),
+		extra("Head", v3(0.1, 0.78, -1), v3(0.3, 0.42, 0.12), "Accent", { Glow = true }),
+	},
+})
+PetLooks.pixel_lava_pug = voxel({
+	Neon = rgb(0xFF5A1F), Body = v3(1.5, 1.15, 1.6), Head = v3(1.85, 1.45, 1.3),
+	Colors = colors({ Body = 0x4C4552, Accent = 0xFF8A2B, Dark = 0x2E2833, Belly = 0x6A6070, Eye = 0x1C1820, Iris = 0xFFA033, Glow = 0xFFC247 }),
+	Legs = { Length = 0.42, Width = 0.48, Paw = "Accent" },
+	Ears = { Size = v3(0.5, 0.5, 0.24), Color = "Dark", X = 0.9, Y = 0.75, Tilt = -115 },
+	Snout = { Size = v3(0.66, 0.42, 0.16), Color = "Dark", Nose = "Belly" },
+	Tail = { Size = v3(0.32, 0.32, 0.36), Color = "Accent", Tip = "Glow", Angle = 65, Glow = true },
+	Extras = { -- glowing cracks
+		extra("Body", v3(0, 0.15, 0.2), v3(1.56, 0.16, 0.8), "Accent", { Glow = true }),
+		extra("Body", v3(0, 0.5, 0.6), v3(1.56, 0.5, 0.16), "Glow", { Glow = true }),
+		extra("Body", v3(0, 1, 0.1), v3(0.3, 0.12, 1.2), "Accent", { Glow = true }),
+		extra("Head", v3(0, 0.72, -1), v3(0.6, 0.14, 0.1), "Accent", { Glow = true }),
+		extra("Head", v3(0, 1, 0), v3(0.24, 0.12, 0.9), "Glow", { Glow = true }),
+	},
+})
+PetLooks.pixel_crystal_lynx = voxel({
+	Neon = rgb(0x52F0FF), Scale = 1.05, Aura = "Frost", Body = v3(1.3, 1.1, 2),
+	Colors = colors({ Body = 0x8FB4EC, Accent = 0xC9A6FF, Dark = 0x5470B4, Belly = 0xF0F6FF, Iris = 0x6CF0F5, Crystal = 0x7DEBF7 }),
+	Legs = { Length = 0.68, Width = 0.4 },
+	Ears = { Size = v3(0.44, 0.7, 0.28), Tilt = -8 },
+	Tail = { Size = v3(0.3, 0.3, 0.6), Tip = "Crystal", Angle = 45, Glow = true },
+	Extras = {
+		extra("Body", v3(0, 1.3, -0.35), v3(0.34, 0.8, 0.34), "Crystal", { Glow = true, Rot = v3(-12, 45, 0) }),
+		extra("Body", v3(0.35, 1.2, 0.2), v3(0.28, 0.6, 0.28), "Accent", { Glow = true, Rot = v3(10, 45, -14) }),
+		extra("Body", v3(-0.3, 1.2, 0.6), v3(0.26, 0.5, 0.26), "Crystal", { Glow = true, Rot = v3(18, 45, 12) }),
+		extra("Head", v3(0.94, -0.5, -0.4), v3(0.3, 0.55, 0.5), "Belly", { Pair = true }), -- whiskers
+		extra("Head", v3(0, 0.58, -1), v3(0.28, 0.28, 0.16), "Crystal", { Glow = true, Rot = v3(0, 0, 45) }),
+	},
+})
+PetLooks.pixel_rainbow_dragon = voxel({
+	Neon = rgb(0x4DFFD2), Gait = "fly", Scale = 1.18, HoverMove = 2.4, Aura = "Stars", Body = v3(1.4, 1.25, 2),
+	Colors = colors({ Body = 0x35C3B4, Accent = 0xFFC54D, Dark = 0x1F7F86, Belly = 0xFFF1C9, Iris = 0xFF9A4D, R1 = 0xFF6B7A, R2 = 0xFFA04D, R3 = 0xFFDC57, R4 = 0x6CB8FF, R5 = 0xB48CFF }),
+	Legs = { Length = 0.52, Width = 0.48, Paw = "Accent" },
+	Ears = { Size = v3(0.34, 0.64, 0.34), Color = "Accent", Inner = "Belly", X = 0.6, Tilt = -14, Glow = true }, -- horns
+	Snout = { Size = v3(0.95, 0.55, 0.42), Color = "Belly" },
+	Tail = { Size = v3(0.46, 0.46, 0.85), Tip = "R5", Angle = 18, Glow = true },
+	Wings = { Size = v3(0.62, 0.34, 1.4), Color = "R4", Tip = "R5", Glow = true },
+	Extras = { -- rainbow crest from the head to the tail
+		extra("Head", v3(0, 1.12, -0.2), v3(0.3, 0.42, 0.42), "R1", { Glow = true }),
+		extra("Head", v3(0, 1, 0.6), v3(0.3, 0.42, 0.42), "R2", { Glow = true }),
+		extra("Body", v3(0, 1.12, 0.05), v3(0.3, 0.4, 0.4), "R3", { Glow = true }),
+		extra("Body", v3(0, 1.12, 0.5), v3(0.3, 0.4, 0.4), "R4", { Glow = true }),
+		extra("Body", v3(0, 1.12, 0.92), v3(0.3, 0.36, 0.36), "R5", { Glow = true }),
+	},
+})
+
 return PetLooks

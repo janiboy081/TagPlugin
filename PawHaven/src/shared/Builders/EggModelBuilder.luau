@@ -71,6 +71,29 @@ local function star(parent: Instance, at: CFrame, size: number, color: Color3)
 	end
 end
 
+-- The pixel egg is a stack of square layers instead of an ellipsoid: { width, bottom, top }.
+local LAYERS = { { 1.3, 0, 0.35 }, { 1.9, 0.35, 0.8 }, { 2.3, 0.8, SEAM }, { 2.3, SEAM, 1.75 }, { 1.95, 1.75, 2.2 }, { 1.5, 2.2, 2.62 }, { 0.95, 2.62, SEAM + TOP } }
+
+local function pixels(ctx: Context, base: Color3, accent: Color3)
+	local white = Color3.new(1, 1, 1)
+	local colors = { accent, base:Lerp(white, 0.55), Color3.fromRGB(255, 209, 92), base:Lerp(Color3.new(0, 0, 0), 0.22) }
+	for _, layer in LAYERS do
+		local width, low, high = layer[1], layer[2], layer[3]
+		newPart(if low >= SEAM then ctx.Top else ctx.Bottom, "Layer", "Block", v3(width, high - low, width), CFrame.new(0, (low + high) / 2, 0), base)
+	end
+	-- { layer, x on the face, color, faces }: square pixels, flat on the four sides
+	for i, p in { { 2, -0.25, 1 }, { 3, 0.7, 4 }, { 4, -0.65, 1 }, { 4, 0.25, 3 }, { 5, 0.55, 2 } } do
+		local layer = LAYERS[p[1]]
+		for side = 0, 3 do
+			local x = if side % 2 == 0 then p[2] else -p[2]
+			local color = colors[(p[3] + side - 1) % #colors + 1]
+			newPart(if layer[2] >= SEAM then ctx.Top else ctx.Bottom, "Pixel", "Block", v3(0.38, 0.38, 0.08),
+				CFrame.Angles(0, side * math.pi / 2, 0) * CFrame.new(x, (layer[2] + layer[3]) / 2, -layer[1] / 2 - 0.01), color)
+		end
+	end
+	newPart(ctx.Top, "Pixel", "Block", v3(0.38, 0.1, 0.38), CFrame.new(0.2, SEAM + TOP, -0.15), accent)
+end
+
 local PATTERNS: { [string]: (Context, Color3, Color3) -> () } = {
 	Dots = function(ctx, base, accent)
 		local spots = { { 0.42, 0, 0.62 }, { 0.3, 95, 0.5 }, { 0.5, 180, 0.56 }, { 0.3, 268, 0.52 }, { 0.78, 60, 0.38 }, { 0.8, 235, 0.36 }, { 0.12, 48, 0.36 },
@@ -164,6 +187,17 @@ local function buildTemplate(eggId: string): Model
 
 	local top, bottom = Instance.new("Model"), Instance.new("Model")
 	top.Name, bottom.Name = "Top", "Bottom"
+	if look.Pattern == "Pixels" then
+		-- small glowing cores; they stay inside of the layers until the egg opens
+		for _, part in { top, bottom } do
+			part.PrimaryPart = newPart(part, "Dome", "Block", v3(1, 0.5, 1), CFrame.new(0, SEAM, 0), Color3.fromRGB(255, 236, 170), Enum.Material.Neon)
+			part.Parent = model
+		end
+		pixels({ Top = top, Bottom = bottom }, look.Base, look.Accent)
+		model:SetAttribute("EggId", eggId)
+		model:SetAttribute("GroundOffset", (SEAM + TOP) / 2)
+		return model
+	end
 	bottom.PrimaryPart = newPart(bottom, "Dome", "Sphere", v3(WIDTH, SEAM * 2, WIDTH), CFrame.new(0, SEAM, 0), look.Base)
 	-- a hair wider than the lower half, so the hidden caps never flicker
 	top.PrimaryPart = newPart(top, "Dome", "Sphere", v3(WIDTH + 0.01, TOP * 2, WIDTH + 0.01), CFrame.new(0, SEAM, 0), look.Base)

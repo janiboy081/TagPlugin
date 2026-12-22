@@ -250,6 +250,11 @@ Menus.Close()
 player:SetAttribute("HouseTravel", "Willkommen zu Hause!")
 sim:Advance(0.6)
 save("loading", { actors = actors(), gui = exportScreens(player) })
+player:SetAttribute("HouseTravel", nil)
+sim:Advance(2)
+sim.task.spawn(Menus.Open, "EggShop", { Egg = "egg_pixel" })
+sim:Advance(2)
+save("PixelEgg", { actors = actors(), gui = exportScreens(player) })
 for _, w in sim.Warnings do
 	print("warn", w:sub(1, 200))
 end

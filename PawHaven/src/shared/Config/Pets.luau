@@ -329,6 +329,54 @@ local Pets: { [string]: Pet } = {
 		XpRate = 0.8, Speed = 0.75, Lazy = true,
 		Description = "Hartes Äußeres, Herz aus Kuchen.",
 	},
+	pixel_brick = {
+		Name = "Ziegelchen", Rarity = "Common", Origin = "pixel",
+		FavoriteFood = "food_apple", FavoriteNeed = "playground",
+		XpRate = 1.25, Speed = 0.9, Lazy = false,
+		Description = "Stein auf Stein, und jeder davon hat dich lieb.",
+	},
+	pixel_cookie = {
+		Name = "Keksling", Rarity = "Common", Origin = "pixel",
+		FavoriteFood = "food_milk", FavoriteNeed = "hungry",
+		XpRate = 1.25, Speed = 1.0, Lazy = false,
+		Description = "Krümelt ein bisschen, wenn es sich freut.",
+	},
+	pixel_cloud = {
+		Name = "Wölkling", Rarity = "Uncommon", Origin = "pixel",
+		FavoriteFood = "food_water", FavoriteNeed = "sleep",
+		XpRate = 1.15, Speed = 1.1, Lazy = true,
+		Description = "Weich wie Watte, obwohl es lauter Ecken hat.",
+	},
+	pixel_cactus = {
+		Name = "Kaktinchen", Rarity = "Uncommon", Origin = "pixel",
+		FavoriteFood = "food_lemonade", FavoriteNeed = "beach",
+		XpRate = 1.1, Speed = 0.85, Lazy = true,
+		Description = "Umarmt gern. Bitte vorsichtig.",
+	},
+	pixel_honeybear = {
+		Name = "Honigbär", Rarity = "Rare", Origin = "pixel",
+		FavoriteFood = "food_honey", FavoriteNeed = "camping",
+		XpRate = 1.05, Speed = 0.9, Lazy = true,
+		Description = "Hat immer ein Glas Honig zu viel erwischt.",
+	},
+	pixel_lava_pug = {
+		Name = "Glutmops", Rarity = "Rare", Origin = "pixel",
+		FavoriteFood = "food_steak", FavoriteNeed = "play",
+		XpRate = 1.05, Speed = 1.0, Lazy = false,
+		Description = "Im Winter der beliebteste Mops der Stadt.",
+	},
+	pixel_crystal_lynx = {
+		Name = "Kristallluchs", Rarity = "UltraRare", Origin = "pixel",
+		FavoriteFood = "food_fish", FavoriteNeed = "park",
+		XpRate = 0.95, Speed = 1.2, Lazy = false,
+		Description = "Auf seinem Rücken wachsen klingende Kristalle.",
+	},
+	pixel_rainbow_dragon = {
+		Name = "Pixeldrache", Rarity = "Legendary", Origin = "pixel",
+		FavoriteFood = "food_star_cookie", FavoriteNeed = "play",
+		XpRate = 0.8, Speed = 1.2, Lazy = false,
+		Description = "Jeder Pixel seiner Mähne hat eine eigene Farbe.",
+	},
 }
 
 return Pets

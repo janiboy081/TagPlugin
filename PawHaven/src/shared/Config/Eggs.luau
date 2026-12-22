@@ -63,8 +63,24 @@ local Eggs: { [string]: Egg } = {
 			{ Id = "forest_spirit", Weight = 1.5 },
 		},
 	},
+	egg_pixel = {
+		Name = "Pixel-Ei", Rarity = "Uncommon", Order = 4, HatchTasks = 9,
+		Price = 1200, Currency = "Cash",
+		Description = "Lauter Ecken und Kanten. Was wohl darin steckt?",
+		Look = { Base = Color3.fromRGB(150, 226, 205), Accent = Color3.fromRGB(255, 138, 101), Pattern = "Pixels", HatchEffect = "Blocks" },
+		Drops = {
+			{ Id = "pixel_brick", Weight = 22.0 },
+			{ Id = "pixel_cookie", Weight = 22.0 },
+			{ Id = "pixel_cloud", Weight = 17.0 },
+			{ Id = "pixel_cactus", Weight = 17.0 },
+			{ Id = "pixel_honeybear", Weight = 8.0 },
+			{ Id = "pixel_lava_pug", Weight = 8.0 },
+			{ Id = "pixel_crystal_lynx", Weight = 4.0 },
+			{ Id = "pixel_rainbow_dragon", Weight = 2.0 },
+		},
+	},
 	egg_ocean = {
-		Name = "Ozean-Ei", Rarity = "Rare", Order = 4, HatchTasks = 10,
+		Name = "Ozean-Ei", Rarity = "Rare", Order = 5, HatchTasks = 10,
 		Price = 1400, Currency = "Cash",
 		Description = "Halte es ans Ohr und du hörst das Meer.",
 		Look = { Base = Color3.fromRGB(70, 170, 215), Accent = Color3.fromRGB(220, 250, 255), Pattern = "Waves", HatchEffect = "Bubbles" },
@@ -82,7 +98,7 @@ local Eggs: { [string]: Egg } = {
 		},
 	},
 	egg_royal = {
-		Name = "Königliches Ei", Rarity = "UltraRare", Order = 5, HatchTasks = 12,
+		Name = "Königliches Ei", Rarity = "UltraRare", Order = 6, HatchTasks = 12,
 		Price = 3200, Currency = "Cash",
 		Description = "Verziert mit echtem Blattgold. Nichts Gewöhnliches darin.",
 		Look = { Base = Color3.fromRGB(120, 50, 150), Accent = Color3.fromRGB(255, 205, 80), Pattern = "Crown", HatchEffect = "GoldBurst" },
@@ -98,7 +114,7 @@ local Eggs: { [string]: Egg } = {
 		},
 	},
 	egg_legendary = {
-		Name = "Legendäres Ei", Rarity = "Legendary", Order = 6, HatchTasks = 15,
+		Name = "Legendäres Ei", Rarity = "Legendary", Order = 7, HatchTasks = 15,
 		Price = 400, Currency = "Gems",
 		Description = "Es pulsiert leise vor Energie.",
 		Look = { Base = Color3.fromRGB(40, 30, 70), Accent = Color3.fromRGB(120, 255, 230), Pattern = "Stars", HatchEffect = "Lightning" },

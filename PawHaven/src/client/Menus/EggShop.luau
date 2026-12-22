@@ -22,7 +22,8 @@ local UIKit = require(Client.UI.UIKit)
 
 local WIDTH, HEIGHT = 1060, 576
 local SIDE = 446
-local CARD = Vector2.new(193, 283)
+local COLUMNS = 4 -- two rows, so up to eight eggs are visible without scrolling
+local CARD = Vector2.new(144, 283)
 local BUNDLE = 5
 local WHITE = Color3.new(1, 1, 1)
 
@@ -67,7 +68,7 @@ local function buildCard(eggId: string, props: { [string]: any }): (TextButton, 
 	UIKit.Text({
 		Text = egg.Name,
 		FontFace = Theme.Fonts.Title,
-		TextSize = 18,
+		TextSize = 16,
 		TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = UDim2.fromOffset(6, 166),
@@ -85,11 +86,11 @@ local function buildCard(eggId: string, props: { [string]: any }): (TextButton, 
 	PetCard.Pill({
 		Name = "Price",
 		Text = if egg.Price then priceText(egg, 1) else "🎁 Startgeschenk",
-		TextSize = 16,
+		TextSize = 14,
 		Color = if not egg.Price then Theme.Colors.TextSoft elseif egg.Currency == "Gems" then Theme.Colors.Gems else Theme.Colors.Cash,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 217),
-		Size = UDim2.fromOffset(150, 30),
+		Size = UDim2.fromOffset(130, 30),
 		Parent = card,
 	})
 	local owned = UIKit.Text({
@@ -281,7 +282,7 @@ local function open(content: Frame, maid: any, args: any?)
 
 	for i, id in ids do
 		local card, _, owned = buildCard(id, {
-			Position = UDim2.fromOffset(((i - 1) % 3) * (CARD.X + 10), ((i - 1) // 3) * (CARD.Y + 10)),
+			Position = UDim2.fromOffset(((i - 1) % COLUMNS) * (CARD.X + 8), ((i - 1) // COLUMNS) * (CARD.Y + 10)),
 			Size = UDim2.fromOffset(CARD.X, CARD.Y),
 			Parent = content,
 		})

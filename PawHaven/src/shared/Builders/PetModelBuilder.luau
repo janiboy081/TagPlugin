@@ -16,6 +16,7 @@ local Exotic = require(script.Parent.Pet.Exotic)
 local Features = require(script.Parent.Pet.Features)
 local Kit = require(script.Parent.Pet.Kit)
 local Quadruped = require(script.Parent.Pet.Quadruped)
+local Voxel = require(script.Parent.Pet.Voxel)
 
 local ARCHETYPES: { [string]: (Kit.Kit, any, Features.Colors) -> () } = {
 	Quadruped = Quadruped,
@@ -30,6 +31,7 @@ local ARCHETYPES: { [string]: (Kit.Kit, any, Features.Colors) -> () } = {
 	Moth = Exotic.Moth,
 	Golem = Exotic.Golem,
 	Spirit = Exotic.Spirit,
+	Voxel = Voxel,
 }
 
 local PetModelBuilder = {}

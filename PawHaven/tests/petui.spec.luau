@@ -386,7 +386,7 @@ tests["journal shows silhouettes and progress"] = function(Sim)
 	client.Require("MenuController").Open("Journal")
 	sim:Advance(0.5)
 	local menu = gui(player, "Menu_Journal")
-	assert(hasText(menu, "1 / 51") and hasText(menu, "0 / 51"))
+	assert(hasText(menu, "1 / 59") and hasText(menu, "0 / 59"))
 	assert(countCards(menu, "Species_") == 3 and hasText(menu, "???"))
 	press(sim, named(menu, "Origin_ocean"))
 	sim:Advance(0.5)
@@ -395,7 +395,7 @@ tests["journal shows silhouettes and progress"] = function(Sim)
 	for _, group in client.Require("Menus.Journal").Groups() do
 		total += #group.Pets
 	end
-	assert(total == 51)
+	assert(total == 59)
 	sim:AssertClean()
 end
 
@@ -417,6 +417,22 @@ tests["egg shop: buy, too little money, guarantee, starter not for sale"] = func
 	assert(data.Inventory.egg_basic == 1)
 	press(sim, named(menu, "Egg_egg_starter"))
 	assert(named(menu, "NotForSale") and not named(menu, "Buy1"))
+	sim:AssertClean()
+end
+
+tests["pixel egg: bought with coins, hatches a pixel pet"] = function(Sim)
+	local sim, player, data, client = setup(Sim, function(data)
+		data.Cash, data.Gems, data.Inventory = 1300, 0, {}
+	end)
+	client.Require("MenuController").Open("EggShop", { Egg = "egg_pixel" })
+	sim:Advance(0.3)
+	press(sim, named(gui(player, "Menu_EggShop"), "Buy1"))
+	assert(data.Inventory.egg_pixel == 1 and data.Cash == 100 and data.Gems == 0)
+	data.Incubator = { EggId = "egg_pixel", Progress = 9 }
+	sim:Advance(1.5)
+	local ok, result = sim:Call(player, "Egg_Hatch")
+	assert(ok, result)
+	assert(sim:Require("Shared.Config.Pets")[result.Pet.Id].Origin == "pixel")
 	sim:AssertClean()
 end
 
@@ -515,7 +531,7 @@ tests["hatching: every egg effect, skip, naming, no double hatch"] = function(Si
 		assert(after == before + 1, `{id}: {after - before} pets`)
 		assert(renamed)
 	end
-	assert(n == 6)
+	assert(n == 7)
 	sim:AssertClean()
 end
 

@@ -22,6 +22,7 @@ PetRules.NextKind = { Normal = "Neon", Neon = "Mega" } :: { [string]: Types.PetK
 PetRules.Pity = {
 	egg_basic = 90,
 	egg_forest = 60,
+	egg_pixel = 55,
 	egg_ocean = 50,
 	egg_royal = 30,
 	egg_legendary = 6,
