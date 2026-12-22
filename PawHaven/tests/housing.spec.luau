@@ -610,6 +610,64 @@ return {
 		sim:AssertClean(UNFINISHED)
 	end,
 
+	["mailbox: own one opens the house selection, others the visits"] = function(Sim)
+		local sim, _, _, _, anna, ben = setup(Sim, { "Anna", "Ben" })
+		local Menus = sim:StartClient(anna).Require("MenuController")
+		anna:SetAttribute("TitleScreen", nil)
+		local function use(player)
+			local box = sim.workspace.Houses["House_" .. player:GetAttribute("HomeLot")].Mailbox.Box
+			sim:MoveTo(anna, box.Position)
+			box.InteractPrompt.Triggered:Fire(anna)
+			sim:Advance(0.6)
+			assert(Menus.Current() == "Housing")
+			return anna.PlayerGui.Menu_Housing
+		end
+		assert(use(anna):FindFirstChild("House_house_castle", true), "no house selection")
+		Menus.Close()
+		sim:Advance(0.5)
+		assert(use(ben):FindFirstChild("Visit_102", true), "no visits")
+		Menus.Close()
+		sim:AssertClean(UNFINISHED)
+	end,
+
+	["black loading screen: covers the teleport and always disappears"] = function(Sim)
+		local sim, Housing, _, _, anna, ben = setup(Sim, { "Anna", "Ben" })
+		sim:StartClient(anna)
+		sim.Methods.RequestStreamAroundAsync = function()
+			sim.task.wait(1)
+		end
+		local function go(fn, ...)
+			sim.task.spawn(fn, anna, ...)
+		end
+		local function screen()
+			return anna.PlayerGui:FindFirstChild("HouseLoading")
+		end
+		go(Housing.Visit, anna.UserId)
+		sim:Advance(0.8)
+		assert(anna:GetAttribute("InHouseLot") == nil and screen(), "not covered before the teleport")
+		local shade = screen():FindFirstChild("Shade", true)
+		assert(shade.BackgroundColor3.R == 0 and shade.Title.Text == "Willkommen zu Hause!")
+		sim:Advance(3)
+		assert(anna:GetAttribute("InHouseLot") and not screen(), "loading screen stays")
+		go(Housing.Leave)
+		sim:Advance(0.8)
+		assert(screen())
+		sim:Advance(3)
+		assert(not anna:GetAttribute("InHouseLot") and not screen())
+		-- refused: no flicker
+		sim:Call(ben, "Housing_SetAccess", "Nobody")
+		go(Housing.Visit, ben.UserId)
+		sim:Advance(0.5)
+		assert(not screen() and not anna:GetAttribute("HouseTravel"))
+		-- dying in between
+		go(Housing.Visit, anna.UserId)
+		sim:Advance(0.8)
+		sim:SpawnCharacter(anna)
+		sim:Advance(4)
+		assert(not screen(), "stuck behind the loading screen")
+		sim:AssertClean(UNFINISHED)
+	end,
+
 	["client: menus"] = function(Sim)
 		local sim, _, Inventory, Data, anna, ben = setup(Sim, { "Anna", "Ben" })
 		local data = Data.Get(anna)
@@ -636,6 +694,15 @@ return {
 		sim:Click(anna, "Ja, kaufen!")
 		sim:Advance(0.5)
 		assert(data.Houses.house_family)
+		sim:Click(anna, "Ja, einziehen!")
+		sim:Advance(0.5)
+		assert(data.ActiveHouse == "house_family")
+		sim:Advance(2)
+		sim:Click(anna, "Gemütliche Hütte", gui)
+		sim:Click(anna, "Hier einziehen", gui)
+		sim:Advance(2)
+		assert(data.ActiveHouse == "house_starter")
+		sim:Click(anna, "Familienhaus", gui)
 		sim:Click(anna, "Hier einziehen", gui)
 		sim:Advance(0.5)
 		assert(data.ActiveHouse == "house_family")

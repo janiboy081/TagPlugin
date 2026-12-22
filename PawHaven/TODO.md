@@ -29,3 +29,7 @@
 - [ ] Fremdes Tier streicheln, beide Spieler sehen es
 - [ ] Füttern, Trinken und Spielzeug mit einem kleinen und einem großen Tier
 - [ ] Bildrate auf dem Handy mit vielen fressenden Tieren
+
+## Briefkasten und Ladebildschirm in Studio prüfen
+- [ ] Briefkasten: Haus kaufen, gleich einziehen, Haus auf dem Grundstück wechselt
+- [ ] Haus betreten und verlassen: der Bildschirm ist schwarz, bevor die Figur versetzt wird (auch mit schlechter Verbindung)

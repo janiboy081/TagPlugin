@@ -47,6 +47,12 @@ local function houseIds(): { string }
 	return ids
 end
 
+local function moveIn(id: string)
+	if Toast.Call("Housing_SetActive", id) then
+		Toast.Show(`Willkommen im neuen Zuhause: {Houses[id].Name}!`, "success")
+	end
+end
+
 local function buildHouses(body: Frame, maid: Maid.Maid)
 	local side = UIKit.Scroll({ Size = UDim2.new(0, 350, 1, 0), Parent = body })
 	UIKit.List().Parent = side
@@ -147,12 +153,10 @@ local function buildHouses(body: Frame, maid: Maid.Maid)
 		if data.ActiveHouse == id then
 			goHome()
 		elseif data.Houses[id] then
-			if Toast.Call("Housing_SetActive", id) then
-				Toast.Show(`Willkommen im neuen Zuhause: {house.Name}!`, "success")
-			end
+			moveIn(id)
 		elseif UIKit.Confirm("Neues Haus?", `Möchtest du „{house.Name}“ für {EconomyController.PriceText(house.Price, house.Currency)} kaufen?`, "Ja, kaufen!") then
-			if EconomyController.Buy(id, 1) then
-				Toast.Show("Tippe auf „Hier einziehen“, um umzuziehen.", "info")
+			if EconomyController.Buy(id, 1) and UIKit.Confirm("Gleich einziehen?", `„{house.Name}“ gehört jetzt dir! Soll es gleich auf deinem Grundstück stehen? Die Möbel in deinem alten Haus bleiben dort.`, "Ja, einziehen!") then
+				moveIn(id)
 			end
 		end
 	end)

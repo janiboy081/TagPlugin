@@ -2,7 +2,7 @@
 	Exports a running game (town, pets, house, interface) from the simulator as JSON for tools/scene.html.
 	From PawHaven/: lune run tools/SceneExport.luau <folder>
 	Then: copy scene.html into the folder, `npm i three@0.170 @fontsource/fredoka-one @fontsource/figtree` there,
-	and node tools/scene.js <folder> out.png 'scene=plaza&cam=-13,12,70&look=-1,5,24' (needs Playwright; also home, Inventory, EggShop)
+	and node tools/scene.js <folder> out.png 'scene=plaza&cam=-13,12,70&look=-1,5,24' (needs Playwright; also home, Inventory, EggShop, Housing, loading)
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -241,11 +241,15 @@ save("home", { lot = cframe(lotCf), actors = actors(), gui = exportScreens(playe
 
 place(player, V3.new(-4, 4, 52), V3.new(-4, 4, 0))
 sim:Advance(4)
-for _, menu in { "Inventory", "EggShop" } do
+for _, menu in { "Inventory", "EggShop", "Housing" } do
 	sim.task.spawn(Menus.Open, menu)
 	sim:Advance(2)
 	save(menu, { actors = actors(), gui = exportScreens(player) })
 end
+Menus.Close()
+player:SetAttribute("HouseTravel", "Willkommen zu Hause!")
+sim:Advance(0.6)
+save("loading", { actors = actors(), gui = exportScreens(player) })
 for _, w in sim.Warnings do
 	print("warn", w:sub(1, 200))
 end

@@ -45,6 +45,7 @@ local KICK_TIME = 300
 local FRIEND_CACHE = 60
 local STREAM_TIMEOUT = 5
 local WATCH_INTERVAL = 1
+local CURTAIN_TIME = 0.3 -- until the loading screen of the client is black
 
 local HousingService = {}
 
@@ -296,6 +297,12 @@ local function prepareTeleport(player: Player, target: Vector3): boolean
 	return player.Parent ~= nil and (aliveCharacter(player)) == character
 end
 
+-- Shows the black loading screen (HouseController) until the running teleport is over. Yields.
+local function curtain(player: Player, text: string)
+	player:SetAttribute("HouseTravel", text)
+	task.wait(CURTAIN_TIME)
+end
+
 -- One teleport per player at a time.
 local function exclusive(player: Player, fn: () -> (boolean, string?)): (boolean, string?)
 	if busy[player] then
@@ -304,6 +311,7 @@ local function exclusive(player: Player, fn: () -> (boolean, string?)): (boolean
 	busy[player] = true
 	local ran, ok, message = pcall(fn)
 	busy[player] = nil
+	player:SetAttribute("HouseTravel", nil)
 	if not ran then
 		warn(`[Housing] teleport of {player.Name} failed: {ok}`)
 		return false, "Das hat nicht geklappt. Versuch es nochmal."
@@ -323,6 +331,7 @@ function HousingService.Enter(player: Player, house: House): (boolean, string?)
 		if not ensureInterior(house) then
 			return false, "Dieses Haus ist gerade nicht erreichbar."
 		end
+		curtain(player, if player == house.Owner then "Willkommen zu Hause!" else `Zu Besuch bei {house.Owner.DisplayName}`)
 		if not prepareTeleport(player, InteriorBuilder.EntryCFrame(house.Lot, house.HouseId).Position) then
 			return false, "Das geht gerade nicht."
 		end
@@ -351,6 +360,10 @@ function HousingService.Leave(player: Player): (boolean, string?)
 		return false, "Du bist in keinem Haus."
 	end
 	return exclusive(player, function()
+		curtain(player, "Zurück in die Stadt")
+		if inside[player] ~= house.Lot then
+			return true, nil
+		end
 		local target = exitCFrame(house)
 		local ready = prepareTeleport(player, target.Position)
 		if inside[player] ~= house.Lot then
@@ -761,6 +774,13 @@ function HousingService.Init()
 		local house = lot and houses[lot]
 		if house then
 			report(player, HousingService.Enter(player, house))
+		end
+	end)
+	InteractionService.Register("Mailbox", function(player, _, id)
+		local house = houses[tonumber(id) or 0]
+		if house then
+			-- your own mailbox: choose and buy houses; somebody else's: visit the neighbours
+			NotifyService.OpenMenu(player, "Housing", { Tab = if house.Owner == player then "Houses" else "Visit" })
 		end
 	end)
 	InteractionService.Register("HouseExit", function(player)

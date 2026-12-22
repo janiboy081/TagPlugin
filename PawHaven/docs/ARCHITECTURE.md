@@ -55,7 +55,7 @@ Während ein Ei im Inkubator ist, gibt es zusätzlich eine `Configuration` namen
 Tags (CollectionService):
 - `Zone`: unsichtbares, nicht kollidierendes Part mit Attribut `ZoneId` (= Bereichs-ID in `WorldLayout.Areas`).
 - `Interact`: Part mit `InteractType`, `InteractId`, `PromptText?`, `ObjectText?`, `HoldTime?`, `Range?`. Typen:
-  `Menu` (öffnet Client-Menü InteractId), `Need` (Bedürfnis-Station, InteractId = needId), `HouseDoor` (InteractId = Lot-Index), `HouseExit`, `Secret` (InteractId = secretId), `Gift`-/weitere Typen registriert das jeweilige Modul.
+  `Menu` (öffnet Client-Menü InteractId), `Need` (Bedürfnis-Station, InteractId = needId), `HouseDoor` und `Mailbox` (InteractId = Lot-Index), `HouseExit`, `Secret` (InteractId = secretId), `Gift`-/weitere Typen registriert das jeweilige Modul.
 `WorldService` baut die Karte in `Init` nach `workspace.Map`; `HousingService` baut Häuser nach `workspace.Houses` und Innenräume nach `workspace.Interiors`; Fahrzeuge liegen in `workspace.Vehicles`.
 
 ## Client
@@ -67,7 +67,7 @@ Tags (CollectionService):
 
 Menünamen: `Main`, `Inventory` (Pets + Items), `PetDetails` (args `{Uid}`), `Journal`, `EggShop`, `Fusion`, `PetShop`, `Shop` (Supermarkt), `Premium`, `FurnitureShop`, `Housing`, `VehicleShop`, `Vehicles`, `Trade`, `TradeHistory`, `Tasks` (Aufgaben + Erfolge), `Daily`, `Profile`, `Settings`, `Map`.
 
-Attribute am `LocalPlayer`: `TitleScreen`, `Driving`, `Decorating` (HUD tritt zurück), `HomeLot`, `InHouseLot`, `CanDecorate` (vom Server gesetzt). Automatisch öffnende Fenster warten, bis `TitleScreen` nicht mehr true ist.
+Attribute am `LocalPlayer`: `TitleScreen`, `Driving`, `Decorating` (HUD tritt zurück), `HomeLot`, `InHouseLot`, `CanDecorate`, `HouseTravel` (Text des schwarzen Ladebildschirms während eines Teleports) (vom Server gesetzt). Automatisch öffnende Fenster warten, bis `TitleScreen` nicht mehr true ist.
 
 Weitere Server-APIs: `VehicleService.Exit(player)` vor jedem Teleport, `HousingService.GetLot(player)` (Grundstück des Hauses, in dem der Spieler gerade ist; das eigene steht im Attribut `HomeLot`), `PetService.HasSpace/SetLocked/IsLocked`.
 

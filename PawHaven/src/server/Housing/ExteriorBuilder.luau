@@ -1,11 +1,12 @@
 --!strict
--- House on a lot: exterior model, entrance and name sign.
+-- House on a lot: exterior model, entrance, name sign and mailbox (opens the house selection).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HouseModelBuilder = require(ReplicatedStorage.Shared.Builders.HouseModelBuilder)
 local Kit = require(ReplicatedStorage.Shared.Builders.Furniture.Kit)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 
 local SIGN_OFFSET = CFrame.new(13, 0, -26)
+local MAILBOX_OFFSET = CFrame.new(-8, 0, -26)
 local EXIT_DISTANCE = 7
 
 local ExteriorBuilder = {}
@@ -40,6 +41,30 @@ local function buildSign(cf: CFrame, text: string): Model
 	return b.Model
 end
 
+local function buildMailbox(cf: CFrame, lot: number, ownerName: string): Model
+	local b = Kit.new("Mailbox", cf)
+	local coral, wood, metal = Color3.fromRGB(255, 122, 89), Enum.Material.Wood, Enum.Material.Metal
+	b.Cyl(2.6, 0.3, 0, 0, 0, Kit.C.Stone, Enum.Material.Slate)
+	b.Box(0.6, 3.2, 0.6, 0, 0, 0, Kit.C.DarkWood, wood)
+	b.Box(1.7, 0.3, 2.5, 0, 3.1, 0, Kit.C.DarkWood, wood)
+	-- box with a round top; the flap faces the street
+	local box = b.Box(1.6, 1, 2.4, 0, 3.4, 0, coral, metal)
+	box.Name = "Box"
+	b.Cyl(1.6, 2.4, 0, 3.2, 0, coral, metal, 90)
+	b.Box(1.3, 0.9, 0.12, 0, 3.55, -1.22, Kit.C.Cream, metal)
+	b.Ball(0.25, 0.25, 0.25, 0, 4.1, -1.32, Kit.C.Gold, metal)
+	-- raised flag and a letter that peeks out
+	b.Box(0.12, 1.5, 0.2, 0.9, 4, 0.5, Kit.C.Yellow, metal)
+	b.Box(0.14, 0.55, 0.8, 0.9, 5, 0.2, Kit.C.Yellow, metal)
+	b.Box(0.9, 0.6, 0.1, -0.1, 3.95, -1.32, Kit.C.White, nil, 0, 0, 12)
+	box:SetAttribute("InteractType", "Mailbox")
+	box:SetAttribute("InteractId", tostring(lot))
+	box:SetAttribute("PromptText", "Haus auswählen")
+	box:SetAttribute("ObjectText", "Briefkasten von " .. ownerName)
+	box:AddTag("Interact")
+	return b.Model
+end
+
 function ExteriorBuilder.Build(lot: number, houseId: string, ownerName: string): Model
 	local cf = WorldLayout.Lots[lot]
 	local model = HouseModelBuilder.BuildAt(houseId, cf)
@@ -51,6 +76,7 @@ function ExteriorBuilder.Build(lot: number, houseId: string, ownerName: string):
 	door:SetAttribute("ObjectText", "Haus von " .. ownerName)
 	door:AddTag("Interact")
 	buildSign(cf * SIGN_OFFSET, "Haus von " .. ownerName).Parent = model
+	buildMailbox(cf * MAILBOX_OFFSET, lot, ownerName).Parent = model
 	return model
 end
 

@@ -1,5 +1,6 @@
 --!strict
--- Small bar while the player is inside a house: decorate, guests, leave. Also hides the teleport with a fade.
+-- Small bar while the player is inside a house: decorate, guests, leave.
+-- Teleports hide behind a black loading screen: the server sets the attribute HouseTravel while it moves the player.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,6 +15,9 @@ local UIKit = require(Client.UI.UIKit)
 local BOTTOM = 110 -- space for the HUD dock
 local GUEST_REFRESH = 1
 local MAX_ROWS = 15
+local CURTAIN_IN = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local CURTAIN_MIN = 1 -- shorter would only flicker
+local CURTAIN_MAX = 15 -- never lock anybody behind it
 local FADE = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local player = Players.LocalPlayer
@@ -22,7 +26,91 @@ local HouseController = {}
 
 local maid: Maid.Maid? = nil
 
+local curtain: { Gui: ScreenGui, Shade: Frame, Since: number }? = nil
+
+local function openCurtain()
+	local current = curtain
+	if not current then
+		return
+	end
+	curtain = nil
+	for _, child in current.Shade:GetDescendants() do
+		if child:IsA("TextLabel") then
+			UIKit.Tween(child, CURTAIN_IN, { TextTransparency = 1 })
+		end
+	end
+	UIKit.Tween(current.Shade, FADE, { BackgroundTransparency = 1 })
+	task.delay(FADE.Time + 0.05, function()
+		current.Gui:Destroy()
+	end)
+end
+
+local function closeCurtain(text: string)
+	if curtain then
+		return
+	end
+	local gui, root = UIKit.Screen("HouseLoading", Theme.Layer.Overlay)
+	local shade = UIKit.New("Frame", {
+		Name = "Shade",
+		Active = true, -- no clicks on what is behind
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		Position = UDim2.fromScale(-0.5, -0.5),
+		Size = UDim2.fromScale(2, 2),
+		Parent = root,
+	})
+	local function line(name: string, content: string, size: number, y: number)
+		local label = UIKit.Text({
+			Name = name,
+			Text = content,
+			FontFace = Theme.Fonts.Title,
+			TextSize = size,
+			TextColor3 = Theme.Colors.TextOnColor,
+			TextTransparency = 1,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, y),
+			Size = UDim2.new(0.45, 0, 0, size * 1.4),
+			Parent = shade,
+		})
+		UIKit.Tween(label, CURTAIN_IN, { TextTransparency = 0 })
+		return label
+	end
+	line("Icon", "🏠", 64, -56)
+	line("Title", text, 34, 14)
+	line("Hint", "Einen Moment …", 18, 54)
+	UIKit.Tween(shade, CURTAIN_IN, { BackgroundTransparency = 0 })
+	local mine = { Gui = gui, Shade = shade, Since = os.clock() }
+	curtain = mine
+	task.delay(CURTAIN_MAX, function()
+		if curtain == mine then
+			openCurtain()
+		end
+	end)
+end
+
+local function onTravel()
+	local text = player:GetAttribute("HouseTravel")
+	if type(text) == "string" then
+		closeCurtain(text)
+		return
+	end
+	local current = curtain
+	if current then
+		task.delay(math.max(0.2, CURTAIN_MIN - (os.clock() - current.Since)), function()
+			-- another teleport may have started behind the same curtain
+			if curtain == current and not player:GetAttribute("HouseTravel") then
+				openCurtain()
+			end
+		end)
+	end
+end
+
+-- Moved without a loading screen, e.g. because the owner left
 local function fade()
+	if curtain then
+		return
+	end
 	local gui, root = UIKit.Screen("HouseFade", Theme.Layer.Overlay)
 	local shade = UIKit.New("Frame", {
 		BackgroundColor3 = Theme.Colors.Shade,
@@ -190,6 +278,7 @@ local function update()
 end
 
 function HouseController.Start()
+	player:GetAttributeChangedSignal("HouseTravel"):Connect(onTravel)
 	player:GetAttributeChangedSignal("InHouseLot"):Connect(function()
 		fade()
 		update()
