@@ -1,5 +1,5 @@
 --[[
-	All pets side by side, for tools/scene.html. From PawHaven/: lune run tools/PetGallery.luau <folder> [kind] [age] [ids...]
+	All pets (or the given pets and eggs) side by side, for tools/scene.html. From PawHaven/: lune run tools/PetGallery.luau <folder> [kind] [age] [ids...]
 	Writes gallery1.json .. galleryN.json (18 pets each); view: scene=gallery1&cam=0,9,-46&look=0,-1.2,0&fov=22
 ]]
 local fs = require("@lune/fs")
@@ -12,7 +12,8 @@ local out, kind, age = process.args[1] or ".", process.args[2] or "Normal", tonu
 
 local sim = Sim.new()
 local Builder = sim:Require("Shared.Builders.PetModelBuilder")
-local Pets = sim:Require("Shared.Config.Pets")
+local EggBuilder = sim:Require("Shared.Builders.EggModelBuilder")
+local Pets, Eggs = sim:Require("Shared.Config.Pets"), sim:Require("Shared.Config.Eggs")
 local ids = {}
 for i = 4, #process.args do
 	table.insert(ids, process.args[i])
@@ -37,15 +38,16 @@ for page = 1, math.ceil(#ids / PER_PAGE) do
 		local column, row = (i - 1) % COLUMNS, (i - 1) // COLUMNS
 		local origin = CF.new((2.5 - column) * 5, (1 - row) * 6.2 - 1.6, 0)
 		local place = origin * CF.Angles(0, math.rad(28), 0)
-		for _, p in Builder.Build(id, kind, age):GetDescendants() do
-			if p:IsA("BasePart") then
+		local model = if Eggs[id] then EggBuilder.Build(id) else Builder.Build(id, kind, age)
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and p.Transparency < 1 then
 				local cf = place * p.CFrame
 				local mesh = p:FindFirstChildOfClass("SpecialMesh")
 				table.insert(parts, { s = if mesh then "Sphere" elseif p.Shape.Name == "Block" then "Block" else p.Shape.Name, cf = { cf:GetComponents() }, z = { p.Size.X, p.Size.Y, p.Size.Z },
 					c = hex(p.Color), t = p.Transparency, m = p.Material.Name })
 			end
 		end
-		table.insert(labels, { text = Pets[id].Name or id, at = { origin.X, origin.Y - 0.35, -1 } })
+		table.insert(labels, { text = (Eggs[id] or Pets[id]).Name, at = { origin.X, origin.Y - 0.35, -1 } })
 	end
 	fs.writeFile(`{out}/gallery{page}.json`, serde.encode("json", { labels = labels, actors = { pets = { parts = parts, signs = {} }, characters = { { 0, 0, 0 } } }, gui = {} }))
 end

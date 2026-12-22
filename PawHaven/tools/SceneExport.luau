@@ -2,7 +2,7 @@
 	Exports a running game (town, pets, house, interface) from the simulator as JSON for tools/scene.html.
 	From PawHaven/: lune run tools/SceneExport.luau <folder>
 	Then: copy scene.html into the folder, `npm i three@0.170 @fontsource/fredoka-one @fontsource/figtree` there,
-	and node tools/scene.js <folder> out.png 'scene=plaza&cam=-13,12,70&look=-1,5,24' (needs Playwright; also home, Inventory, EggShop, Housing, loading)
+	and node tools/scene.js <folder> out.png 'scene=plaza&cam=-13,12,70&look=-1,5,24' (needs Playwright; also home, Inventory, EggShop, Housing, splash, start, loading)
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -192,7 +192,17 @@ end
 pet(friend, "red_panda", "Normal", MAX, true)
 pet(friend, "starlight_pony", "Mega", MAX, true)
 
+sim.task.delay(1.2, function() -- StartClient runs for two seconds
+	save("start", { actors = { characters = { cframe(CF.new()), cframe(CF.new()) } }, gui = exportScreens(player) })
+end)
 local client = sim:StartClient(player)
+-- first picture after joining (src/first), normally shown before the client starts
+sim.Methods.RemoveDefaultLoadingScreen = function() end
+require("@lune/luau").load(fs.readFile("src/first/Splash.client.luau"), { debugName = "Splash", environment = client.Env })()
+sim:Advance(0.5)
+save("splash", { actors = { characters = { cframe(CF.new()), cframe(CF.new()) } }, gui = exportScreens(player) })
+player.PlayerGui.Splash:Destroy()
+sim:Advance(2)
 save("title", { actors = { characters = { cframe(CF.new()), cframe(CF.new()) } }, gui = exportScreens(player) })
 sim:Click(player, "Spielen")
 sim:Advance(2)
@@ -247,6 +257,7 @@ for _, menu in { "Inventory", "EggShop", "Housing" } do
 	save(menu, { actors = actors(), gui = exportScreens(player) })
 end
 Menus.Close()
+player:SetAttribute("HouseTravelTo", "house_family")
 player:SetAttribute("HouseTravel", "Willkommen zu Hause!")
 sim:Advance(0.6)
 save("loading", { actors = actors(), gui = exportScreens(player) })

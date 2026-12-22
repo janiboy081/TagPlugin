@@ -455,6 +455,29 @@ return {
 		sim:AssertClean(FOREIGN)
 	end,
 
+	["loading: a pet runs over the paw prints and makes room for the buttons"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local player = sim:AddPlayer("Anna", 7)
+		local seen = {}
+		for i = 1, 20 do
+			sim.task.delay(i * 0.1, function() -- StartClient runs for two seconds
+				local gui = player.PlayerGui:FindFirstChild("TitleScreen")
+				local run = gui and gui:FindFirstChild("PetRun", true)
+				if run then
+					assert(find(run, "Pet"):FindFirstChildOfClass("Model"))
+					table.insert(seen, { X = find(run, "Pet").Position.X.Offset, Text = find(gui, "LoadingText").Text })
+				end
+			end)
+		end
+		sim:StartClient(player)
+		local first, last = seen[1], seen[#seen]
+		assert(first and last.X > first.X + 100 and last.Text ~= first.Text, "the pet does not run")
+		sim:Advance(1)
+		assert(not player.PlayerGui.TitleScreen:FindFirstChild("PetRun", true) and find(player.PlayerGui.TitleScreen, "Play"))
+		sim:AssertClean(FOREIGN)
+	end,
+
 	["title screen never locks a player out"] = function(Sim)
 		-- no character: loading ends by timeout
 		local sim, player = boot(Sim, function(_, p)

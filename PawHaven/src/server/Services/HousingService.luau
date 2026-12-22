@@ -298,7 +298,9 @@ local function prepareTeleport(player: Player, target: Vector3): boolean
 end
 
 -- Shows the black loading screen (HouseController) until the running teleport is over. Yields.
-local function curtain(player: Player, text: string)
+-- houseId: its model is shown, nil = back to town
+local function curtain(player: Player, text: string, houseId: string?)
+	player:SetAttribute("HouseTravelTo", houseId)
 	player:SetAttribute("HouseTravel", text)
 	task.wait(CURTAIN_TIME)
 end
@@ -331,7 +333,7 @@ function HousingService.Enter(player: Player, house: House): (boolean, string?)
 		if not ensureInterior(house) then
 			return false, "Dieses Haus ist gerade nicht erreichbar."
 		end
-		curtain(player, if player == house.Owner then "Willkommen zu Hause!" else `Zu Besuch bei {house.Owner.DisplayName}`)
+		curtain(player, if player == house.Owner then "Willkommen zu Hause!" else `Zu Besuch bei {house.Owner.DisplayName}`, house.HouseId)
 		if not prepareTeleport(player, InteriorBuilder.EntryCFrame(house.Lot, house.HouseId).Position) then
 			return false, "Das geht gerade nicht."
 		end

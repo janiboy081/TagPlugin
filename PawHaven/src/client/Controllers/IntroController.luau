@@ -14,16 +14,18 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Client = script.Parent.Parent
 local ClientData = require(Client.ClientData)
 local MenuController = require(Client.MenuController)
+local PetRun = require(Client.Hud.PetRun)
 local Theme = require(Client.UI.Theme)
 local Title = require(Client.Hud.Title)
 local Toast = require(Client.Toast)
 local UIKit = require(Client.UI.UIKit)
 local Widgets = require(Client.Hud.Widgets)
 
-local MIN_LOADING = 1
+local MIN_LOADING = 1.6
 local MAX_LOADING = 8
 local MAX_SAVE_WAIT = 4 -- entering the game does not wait longer for the role to be stored
 local TIP_INTERVAL = 6
+local STEPS = { "Die Stadt wacht auf …", "Die Laternen gehen an …", "Futternäpfe werden gefüllt …", "Dein Tier läuft dir entgegen …" }
 local TIPS = {
 	"Jedes erfüllte Bedürfnis bringt Geld und lässt dein Tier wachsen.",
 	"Vier gleiche ausgewachsene Tiere ergeben ein leuchtendes Neon-Tier.",
@@ -71,9 +73,10 @@ local function guarded(step: () -> ())
 end
 
 local function loading(current: Title.Title)
-	local bar, set = UIKit.ProgressBar({
-		Name = "Loading", Color = Theme.Colors.Primary, BackgroundColor3 = Theme.Colors.Surface, AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 380), Size = UDim2.fromOffset(360, 28), Parent = current.Center,
+	local run = PetRun.Build(440, false, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 296), Parent = current.Center })
+	local label = UIKit.Text({
+		Name = "LoadingText", Text = "", FontFace = Theme.Fonts.Title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(0, 482), Size = UDim2.new(1, 0, 0, 32), Parent = current.Center,
 	})
 	local started = os.clock()
 	while true do
@@ -83,12 +86,16 @@ local function loading(current: Title.Title)
 		if elapsed >= MAX_LOADING or (ready and elapsed >= MIN_LOADING) then
 			break
 		end
-		set(math.min(0.95, elapsed / (if ready then MIN_LOADING else MAX_LOADING)), "Die Stadt wacht auf ...")
-		task.wait(0.1)
+		local progress = math.min(0.95, elapsed / (if ready then MIN_LOADING else MAX_LOADING))
+		run.Set(progress)
+		label.Text = STEPS[math.min(#STEPS, math.floor(progress * #STEPS) + 1)]
+		task.wait(0.05)
 	end
-	set(1, "Fertig!")
-	task.wait(0.25)
-	bar:Destroy()
+	run.Set(1)
+	label.Text = "Los geht's!"
+	task.wait(0.35)
+	run.Destroy()
+	label:Destroy()
 end
 
 local function chooseRole(current: Title.Title)

@@ -125,7 +125,14 @@ return {
 		local Builder = sim:Require("Shared.Builders.EggModelBuilder")
 		for id in sim:Require("Shared.Config.Eggs") do
 			local egg = Builder.Build(id)
-			assert(egg.PrimaryPart and #baseParts(egg) <= 35, id)
+			assert(egg.PrimaryPart and #baseParts(egg) <= 60, id)
+			for _, part in baseParts(egg) do
+				local cf, s = part.CFrame, part.Size / 2
+				local down = if part:FindFirstChildOfClass("SpecialMesh")
+					then math.sqrt((cf.RightVector.Y * s.X) ^ 2 + (cf.UpVector.Y * s.Y) ^ 2 + (cf.LookVector.Y * s.Z) ^ 2)
+					else math.abs(cf.RightVector.Y * s.X) + math.abs(cf.UpVector.Y * s.Y) + math.abs(cf.LookVector.Y * s.Z)
+				assert(cf.Position.Y - down > -0.06, `{id}: {part.Name} sticks in the ground ({cf.Position.Y - down})`)
+			end
 			for _, name in { "Top", "Bottom" } do
 				local half = assert(egg:FindFirstChild(name), id)
 				assert(half.PrimaryPart and #baseParts(half) >= 3, `{id}: {name} is not decorated`)

@@ -5,18 +5,21 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Maid = require(ReplicatedStorage.Shared.Util.Maid)
+local ModelPreview = require(ReplicatedStorage.Shared.Builders.ModelPreview)
 
 local Client = script.Parent.Parent
 local DecorateController = require(script.Parent.DecorateController)
+local PetRun = require(Client.Hud.PetRun)
 local Theme = require(Client.UI.Theme)
 local Toast = require(Client.Toast)
 local UIKit = require(Client.UI.UIKit)
+local Widgets = require(Client.Hud.Widgets)
 
 local BOTTOM = 110 -- space for the HUD dock
 local GUEST_REFRESH = 1
 local MAX_ROWS = 15
 local CURTAIN_IN = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local CURTAIN_MIN = 1 -- shorter would only flicker
+local CURTAIN_MIN = 1.2 -- shorter would only flicker
 local CURTAIN_MAX = 15 -- never lock anybody behind it
 local FADE = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
@@ -26,7 +29,7 @@ local HouseController = {}
 
 local maid: Maid.Maid? = nil
 
-local curtain: { Gui: ScreenGui, Shade: Frame, Since: number }? = nil
+local curtain: { Gui: ScreenGui, Shade: Frame, Content: CanvasGroup, Run: PetRun.PetRun, Since: number }? = nil
 
 local function openCurtain()
 	local current = curtain
@@ -34,17 +37,15 @@ local function openCurtain()
 		return
 	end
 	curtain = nil
-	for _, child in current.Shade:GetDescendants() do
-		if child:IsA("TextLabel") then
-			UIKit.Tween(child, CURTAIN_IN, { TextTransparency = 1 })
-		end
-	end
+	UIKit.Tween(current.Content, CURTAIN_IN, { GroupTransparency = 1 })
 	UIKit.Tween(current.Shade, FADE, { BackgroundTransparency = 1 })
 	task.delay(FADE.Time + 0.05, function()
+		current.Run.Destroy()
 		current.Gui:Destroy()
 	end)
 end
 
+-- Black screen: the house you are going to on a glowing disc, a line of text and your pet running over paw prints.
 local function closeCurtain(text: string)
 	if curtain then
 		return
@@ -59,28 +60,40 @@ local function closeCurtain(text: string)
 		Size = UDim2.fromScale(2, 2),
 		Parent = root,
 	})
-	local function line(name: string, content: string, size: number, y: number)
-		local label = UIKit.Text({
-			Name = name,
-			Text = content,
-			FontFace = Theme.Fonts.Title,
-			TextSize = size,
-			TextColor3 = Theme.Colors.TextOnColor,
-			TextTransparency = 1,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, y),
-			Size = UDim2.new(0.45, 0, 0, size * 1.4),
-			Parent = shade,
-		})
-		UIKit.Tween(label, CURTAIN_IN, { TextTransparency = 0 })
-		return label
+	local content = UIKit.New("CanvasGroup", {
+		Name = "Content",
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(700, 560),
+		ZIndex = 2,
+		Parent = root,
+	})
+	local houseId = player:GetAttribute("HouseTravelTo")
+	local model = if type(houseId) == "string" then ModelPreview.For(houseId) else nil
+	local disc = Widgets.Disc(if model then "" else "🏘️", if model then Theme.Colors.Secondary else Theme.Colors.Primary, 236, {
+		Name = "Picture", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Parent = content,
+	})
+	if model then
+		UIKit.ModelView({ Size = UDim2.fromScale(0.96, 0.96), Position = UDim2.fromScale(0.02, 0), ZIndex = 3, Parent = disc }, model)
 	end
-	line("Icon", "🏠", 64, -56)
-	line("Title", text, 34, 14)
-	line("Hint", "Einen Moment …", 18, 54)
+	UIKit.Text({
+		Name = "Title",
+		Text = text,
+		FontFace = Theme.Fonts.Title,
+		TextSize = 36,
+		TextColor3 = Theme.Colors.TextOnColor,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(20, 272),
+		Size = UDim2.new(1, -40, 0, 48),
+		Parent = content,
+	})
+	local run = PetRun.Build(480, true, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 346), Parent = content })
 	UIKit.Tween(shade, CURTAIN_IN, { BackgroundTransparency = 0 })
-	local mine = { Gui = gui, Shade = shade, Since = os.clock() }
+	UIKit.Tween(content, CURTAIN_IN, { GroupTransparency = 0 })
+	local mine = { Gui = gui, Shade = shade, Content = content, Run = run, Since = os.clock() }
 	curtain = mine
 	task.delay(CURTAIN_MAX, function()
 		if curtain == mine then
