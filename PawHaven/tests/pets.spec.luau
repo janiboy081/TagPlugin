@@ -1,3 +1,4 @@
+local Vector3 = require("@lune/roblox").Vector3
 local STORE = "PlayerData_v1"
 
 local function setup(Sim, name, id)
@@ -395,6 +396,39 @@ return {
 		assert(e.state(pet.Uid):GetAttribute("Action") == "")
 		e.Pets.AddXp(e.player, pet.Uid, 1e6)
 		assert(e.call("Pet_Trick", pet.Uid, "dance"))
+	end,
+
+	["stroking: everyone nearby, busy pets, little XP"] = function(Sim)
+		local e = setup(Sim)
+		local pet = e.make("puppy")
+		local uid = pet.Uid
+		assert(not e.call("Pet_Stroke", uid), "pet is not out")
+		e.Pets.Equip(e.player, uid)
+		e.Pets.SetAction(e.player, uid, "Sleep")
+		local ben = e.sim:AddPlayer("Ben", 8)
+		e.sim:MoveTo(ben, e.player.Character.HumanoidRootPart.Position)
+		assert(e.sim:Call(ben, "Pet_Stroke", uid), "a friend may stroke")
+		local state = e.state(uid)
+		assert(state:GetAttribute("Action") == "Stroke" and state:GetAttribute("StrokeBy") == 8 and pet.Xp == 2)
+		assert(not e.call("Pet_Stroke", uid), "already being stroked")
+		e.sim:Advance(6)
+		assert(state:GetAttribute("Action") == "Sleep" and state:GetAttribute("StrokeBy") == nil, "sleep does not continue")
+		assert(e.call("Pet_Stroke", uid))
+		assert(pet.Xp == 2, "XP by clicking fast")
+		e.sim:Advance(61)
+		assert(e.call("Pet_Stroke", uid) and pet.Xp == 4)
+		e.sim:Advance(6)
+		e.sim:MoveTo(ben, e.player.Character.HumanoidRootPart.Position + Vector3.new(80, 0, 0))
+		assert(not e.sim:Call(ben, "Pet_Stroke", uid), "too far away")
+		for _, bad in { "nonsense", "", 5 } do
+			assert(not e.call("Pet_Stroke", bad))
+		end
+		e.Inv.Add(e.player, "food_hay", 1)
+		assert(e.call("Pet_UseItem", uid, "food_hay"))
+		assert(state:GetAttribute("ActionItem") == "food_hay")
+		assert(not e.call("Pet_Stroke", uid), "interrupts the meal")
+		e.sim:Advance(6)
+		assert(state:GetAttribute("ActionItem") == nil)
 	end,
 
 	["fusion: normal to neon to mega"] = function(Sim)

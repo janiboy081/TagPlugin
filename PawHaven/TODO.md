@@ -23,3 +23,9 @@
 - [ ] Emojis durch eigene Icon-Grafiken und Part-Modelle durch Meshes ersetzen
 - [ ] Familien und Partys, Saison-Events und wechselnde Eier
 - [ ] Übersetzungen (Texte sind derzeit fest auf Deutsch)
+
+## Tier-Animationen in Studio prüfen
+- [ ] Tier antippen (Handy) und anklicken (PC): Tier kommt, Figur geht in die Hocke, Hand liegt auf dem Kopf (auch mit großen und kleinen Avataren)
+- [ ] Fremdes Tier streicheln, beide Spieler sehen es
+- [ ] Füttern, Trinken und Spielzeug mit einem kleinen und einem großen Tier
+- [ ] Bildrate auf dem Handy mit vielen fressenden Tieren

@@ -93,6 +93,7 @@ local SYMBOLS: { [string]: { string } } = {
 	Eat = { "😋", "✨", "😋" },
 	Drink = { "💧", "💧", "💧" },
 	Play = { "❤️", "⭐", "❤️" },
+	Stroke = { "❤️", "💕", "❤️" },
 	Shower = { "🫧", "🫧", "🫧" },
 	Trick_dance = { "🎵", "🎶", "🎵" },
 }

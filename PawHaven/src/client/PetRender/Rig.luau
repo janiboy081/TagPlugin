@@ -102,6 +102,17 @@ function Rig.Solve(rig: Rig, root: CFrame, pose: { [string]: CFrame }, scale: nu
 	return count
 end
 
+-- Where the mouth is after the last Solve. Creatures without a mouth joint: front of the body.
+function Rig.Mouth(rig: Rig): Vector3
+	for i, group in rig.Groups do
+		if group.Name == "Mouth" then
+			return rig.World[i].Position
+		end
+	end
+	local body = rig.World[1] * CFrame.new(0, rig.GroundOffset, -rig.Body.Size.Z / 2)
+	return body.Position
+end
+
 -- Part sizes only change during a grow animation and when the eyes open or close.
 function Rig.SetScale(rig: Rig, scale: number)
 	if rig.Scale == scale then

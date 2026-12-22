@@ -539,6 +539,18 @@ tests["hud: cards, tricks, hints and size"] = function(Sim)
 	assert(panel.Position.X.Offset - panel.Size.X.Offset / 2 >= 16 + 210, "popup covers the cards")
 	press(sim, named(hud, "Trick"))
 	assert(not named(hud, "Popup"))
+	local PetService = sim:Require("Services.PetService")
+	for uid in table.clone(data.EquippedPets) do
+		data.EquippedPets[uid] = nil
+		assert(PetService.Equip(player, uid))
+	end
+	player:SetAttribute("TitleScreen", nil)
+	press(sim, named(hud, "Stroke"))
+	local stroked = 0
+	for _, state in sim._services.ReplicatedStorage.PetState:GetChildren() do
+		stroked += if state:GetAttribute("Action") == "Stroke" then 1 else 0
+	end
+	assert(stroked == 1, "hand button")
 	press(sim, named(hud, "Details"))
 	assert(client.Require("MenuController").Current() == "PetDetails")
 	data.Incubator = nil

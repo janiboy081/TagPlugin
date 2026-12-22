@@ -8,9 +8,10 @@
 	  Count(player), HasSpace(player, extra?) - Create returns nil when the pet inventory is full
 	  SetLocked / IsLocked(player, uid)  - pet is part of an open trade. Release, fusion, equip, rename and
 	                                       favourite are refused. Remove ignores the lock and clears it.
-	  SetAction(player, uid, action, duration?) - with a duration the action ends by itself and an open-ended
+	  SetAction(player, uid, action, duration?, itemId?) - itemId: food or toy shown with the action. With a duration the action ends by itself and an open-ended
 	                                       action (e.g. "Sleep") that was running before is shown again
 ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
@@ -36,6 +37,10 @@ local FEED_COOLDOWN = 15 -- per pet, while the pet does not need the item: XP ca
 local NEED_COOLDOWN = 2 -- per pet, when the item fulfils an active need
 local TICK = 0.5
 local DEFAULT_TRICK_TIME = 3
+local STROKE_TIME = 4
+local STROKE_RANGE = 26 -- between the characters; pets trail behind their owner
+local STROKE_XP = 2
+local STROKE_XP_COOLDOWN = 60 -- per pet
 local LOCKED_MESSAGE = "Dieses Tier ist gerade Teil eines Handels."
 local NOT_OWNED_MESSAGE = "Dieses Tier gehört dir nicht."
 
@@ -53,6 +58,7 @@ local baseActions: { [string]: string } = {} -- uid -> open-ended action
 local timedActions: { [string]: number } = {} -- uid -> end time
 local locks: { [Player]: { [string]: boolean } } = {}
 local lastItemUse: { [string]: number } = {} -- uid -> os.clock()
+local lastStroke: { [string]: number } = {} -- uid -> os.clock() of the last stroke that gave XP
 
 -- Replicated state --------------------------------------------------------------------------------
 
@@ -305,15 +311,17 @@ function PetService.Unequip(player: Player, uid: string): (boolean, string?)
 	return true, nil
 end
 
-local function writeAction(uid: string, action: string?, untilTime: number)
+local function writeAction(uid: string, action: string?, untilTime: number, itemId: string?, strokeBy: number?)
 	local state = states[uid]
 	if state then
+		state:SetAttribute("ActionItem", itemId)
+		state:SetAttribute("StrokeBy", strokeBy)
 		state:SetAttribute("ActionUntil", untilTime)
 		state:SetAttribute("Action", action or "")
 	end
 end
 
-function PetService.SetAction(player: Player, uid: string, action: string?, duration: number?)
+function PetService.SetAction(player: Player, uid: string, action: string?, duration: number?, itemId: string?)
 	local data = DataService.Get(player)
 	if not data or not slotOf(getSlots(player, data), uid) or not states[uid] then
 		return
@@ -321,7 +329,7 @@ function PetService.SetAction(player: Player, uid: string, action: string?, dura
 	if action and action ~= "" and duration then
 		local untilTime = workspace:GetServerTimeNow() + duration
 		timedActions[uid] = untilTime
-		writeAction(uid, action, untilTime)
+		writeAction(uid, action, untilTime, itemId)
 	else
 		timedActions[uid] = nil
 		baseActions[uid] = if action == "" then nil :: any else action
@@ -473,9 +481,9 @@ local function release(player: Player, uid: string): (boolean, string?)
 end
 
 local ITEM_ACTIONS: { [string]: { Action: string, Duration: number } } = {
-	hungry = { Action = "Eat", Duration = 4 },
-	thirsty = { Action = "Drink", Duration = 4 },
-	play = { Action = "Play", Duration = 6 },
+	hungry = { Action = "Eat", Duration = 4.4 },
+	thirsty = { Action = "Drink", Duration = 4.4 },
+	play = { Action = "Play", Duration = 10 },
 	sick = { Action = "Sit", Duration = 3 },
 }
 
@@ -519,7 +527,7 @@ local function useItem(player: Player, uid: string, itemId: string): (boolean, a
 		end
 	end
 	local visual = ITEM_ACTIONS[needId or ""] or ITEM_ACTIONS.hungry
-	PetService.SetAction(player, uid, visual.Action, visual.Duration)
+	PetService.SetAction(player, uid, visual.Action, visual.Duration, itemId)
 	return true, if isFavorite then "Leibspeise! Doppelte Erfahrung." else nil
 end
 
@@ -547,6 +555,36 @@ local function trick(player: Player, uid: string, trickId: string): (boolean, st
 		return false, `Diesen Trick lernt dein Tier erst später: {PetMath.Ages[def.MinAge].Name}`
 	end
 	PetService.SetAction(player, uid, "Trick_" .. trickId, def.Duration or DEFAULT_TRICK_TIME)
+	return true, nil
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- Everybody may stroke every pet that is out with its owner. A little XP now and then, so clicking fast is pointless.
+local function stroke(player: Player, uid: string): (boolean, string?)
+	local state = states[uid]
+	local owner = if state then Players:GetPlayerByUserId(state:GetAttribute("OwnerId") :: number) else nil
+	if not state or not owner then
+		return false, "Dieses Tier ist gerade nicht dabei."
+	end
+	local a, b = rootOf(player), rootOf(owner)
+	if not a or not b or (a.Position - b.Position).Magnitude > STROKE_RANGE then
+		return false, "Geh näher heran, um das Tier zu streicheln."
+	elseif timedActions[uid] then
+		return false, `{state:GetAttribute("DisplayName")} ist gerade beschäftigt.`
+	end
+	local untilTime = workspace:GetServerTimeNow() + STROKE_TIME
+	timedActions[uid] = untilTime
+	writeAction(uid, "Stroke", untilTime, nil, player.UserId)
+	local now = os.clock()
+	if now - (lastStroke[uid] or -math.huge) >= STROKE_XP_COOLDOWN then
+		lastStroke[uid] = now
+		PetService.AddXp(owner, uid, STROKE_XP)
+	end
 	return true, nil
 end
 
@@ -598,6 +636,11 @@ local function step()
 			lastItemUse[uid] = nil
 		end
 	end
+	for uid, last in lastStroke do
+		if clock - last > STROKE_XP_COOLDOWN then
+			lastStroke[uid] = nil
+		end
+	end
 end
 
 function PetService.Init()
@@ -614,6 +657,7 @@ function PetService.Init()
 	Net.OnFunction("Pet_Release", release)
 	Net.OnFunction("Pet_UseItem", useItem)
 	Net.OnFunction("Pet_Trick", trick)
+	Net.OnFunction("Pet_Stroke", stroke)
 end
 
 function PetService.Start()

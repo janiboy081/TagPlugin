@@ -32,6 +32,9 @@ local SOUNDS: { [string]: Sfx } = {
 	Success = { File = PING, Volume = 0.3, Notes = { { At = 0, Pitch = 1 }, { At = 0.1, Pitch = 1.33 } } },
 	Reward = { File = PING, Volume = 0.35, Notes = { { At = 0, Pitch = 1 }, { At = 0.09, Pitch = 1.26 }, { At = 0.18, Pitch = 1.5 }, { At = 0.3, Pitch = 2 } } },
 	Error = { File = PING, Volume = 0.35, Notes = { { At = 0, Pitch = 0.6 }, { At = 0.12, Pitch = 0.45 } } },
+	Bite = { File = HIT, Volume = 0.16, Notes = { { At = 0, Pitch = 1.9 }, { At = 0.12, Pitch = 2.2 } } },
+	Slurp = { File = SWOOSH, Volume = 0.07, Notes = { { At = 0, Pitch = 2.4 }, { At = 0.16, Pitch = 2.7 } } },
+	Stroke = { File = PING, Volume = 0.16, Notes = { { At = 0, Pitch = 1.5 }, { At = 0.16, Pitch = 1.9 } } },
 	Pop = { File = HIT, Volume = 0.35, Notes = { { At = 0, Pitch = 1.4 } } },
 }
 local TOAST_SOUNDS: { [string]: string } = { info = "Info", success = "Success", error = "Error", reward = "Reward" }

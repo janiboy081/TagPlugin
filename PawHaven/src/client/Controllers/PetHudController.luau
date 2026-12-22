@@ -14,6 +14,7 @@ local ModelPreview = require(Shared.Builders.ModelPreview)
 local PetInfo = require(Client.UI.Pet.PetInfo)
 local PetMath = require(Shared.PetMath)
 local Popup = require(Client.UI.Pet.Popup)
+local StrokeController = require(Client.Controllers.StrokeController)
 local Theme = require(Client.UI.Theme)
 local Types = require(Shared.Types)
 local UIKit = require(Client.UI.UIKit)
@@ -90,15 +91,27 @@ local function petCard(uid: string, first: Types.PetData): (Frame, (any) -> ())
 	end
 	preview(card, PetInfo.Rarity(first.Id).Color, first.Id, { Kind = first.Kind, Age = PetMath.Age(first.Xp) }, details)
 	local name = title(card)
-	local half = (WIDTH - 84 - 6) / 2
-	UIKit.Button({ Name = "Details", Text = "🔍", TextSize = 20, Color = Theme.Colors.Secondary, Position = UDim2.fromOffset(76, 28), Size = UDim2.fromOffset(half, 40), Parent = card, OnClick = details })
+	local third = (WIDTH - 72 - 8 - 6) / 3
+	UIKit.Button({ Name = "Details", Text = "🔍", TextSize = 20, Color = Theme.Colors.Secondary, Position = UDim2.fromOffset(72, 28), Size = UDim2.fromOffset(third, 40), Parent = card, OnClick = details })
+	UIKit.Button({
+		Name = "Stroke",
+		Text = "🤚",
+		TextSize = 20,
+		Color = Theme.Colors.Primary,
+		Position = UDim2.fromOffset(72 + third + 3, 28),
+		Size = UDim2.fromOffset(third, 40),
+		Parent = card,
+		OnClick = function()
+			StrokeController.Stroke(uid)
+		end,
+	})
 	UIKit.Button({
 		Name = "Trick",
 		Text = "🎪",
 		TextSize = 20,
 		Color = Theme.Colors.Warning,
-		Position = UDim2.fromOffset(76 + half + 6, 28),
-		Size = UDim2.fromOffset(half, 40),
+		Position = UDim2.fromOffset(72 + (third + 3) * 2, 28),
+		Size = UDim2.fromOffset(third, 40),
 		Parent = card,
 		OnClick = function()
 			local pet = ClientData.Get().Pets[uid]

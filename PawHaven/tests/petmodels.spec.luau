@@ -144,7 +144,7 @@ return {
 		sim:StartServer()
 		local client = sim:StartClient(sim:AddPlayer("Anna"))
 		local Animator, Looks = client.Require("PetRender.Animator"), client.Require("Shared.Config.PetLooks")
-		local actions = { "", "Eat", "Drink", "Sleep", "Shower", "Play", "Sit" }
+		local actions = { "", "Eat", "Drink", "Sleep", "Shower", "Play", "Sit", "Stroke" }
 		for _, trick in client.Require("Shared.Config.Tricks").List do
 			table.insert(actions, "Trick_" .. trick.Id)
 		end
@@ -157,7 +157,8 @@ return {
 					local pose = {}
 					local root = Animator.Pose({ Gait = look.Gait, Lazy = i % 2 == 0, FlatFluke = look.FlatFluke == true, Hover = look.Hover or 0,
 						HoverMove = look.HoverMove or 0, Height = 3, Seed = 0.3, Time = i * 0.13, Phase = i * 0.7, Move = i / 40, Action = action,
-						ActionWeight = if action == "" then 0 else 1, ActionTime = i * 0.13 }, pose)
+						ActionWeight = if action == "" then 0 else 1, ActionTime = i * 0.13, ActionLeft = 5.2 - i * 0.13, Run = i % 5 / 4,
+						Turn = i % 3 - 1, Rest = i }, pose)
 					assert(finite(root) and root.Position.Magnitude < 8, `{id} {action}`)
 					for name, cf in pose do
 						assert(finite(cf), `{id} {action} {name}`)
@@ -244,6 +245,95 @@ return {
 		PetService.SetAction(player, uids[1], nil)
 		sim:Advance(1)
 		assert(not model:FindFirstChild("Bubble"), "bubbles stay")
+		sim:AssertClean()
+	end,
+
+	["every species reaches its bowl"] = function(Sim)
+		local sim = Sim.new()
+		sim:StartServer()
+		local client = sim:StartClient(sim:AddPlayer("Anna"))
+		local Props, Rig = client.Require("PetRender.Props"), client.Require("PetRender.Rig")
+		local Builder, Looks = client.Require("Shared.Builders.PetModelBuilder"), client.Require("Shared.Config.PetLooks")
+		for id, look in Looks do
+			for _, age in { 1, 6 } do
+				local rig = Rig.Read(Builder.Build(id, "Normal", age))
+				local anim = { Gait = look.Gait, Lazy = false, FlatFluke = look.FlatFluke == true, Hover = look.Hover or 0, HoverMove = look.HoverMove or 0,
+					Height = rig.Height, Seed = 0, Time = 0, Phase = 0, Move = 0, Action = "Eat", ActionWeight = 1, ActionTime = 1, ActionLeft = 3 }
+				local reach, front = Props.Fit(rig, anim)
+				local spot = Props.Spot(rig, anim, reach)
+				assert(front > 0.2 and front < 5 and spot.Z < -0.1, `{id}: front {front}, spot {spot}`)
+				assert(spot.Y > -0.2 and spot.Y < rig.Height * 0.6, `{id}/{age}: mouth stays at {spot.Y} of {rig.Height}`)
+			end
+		end
+	end,
+
+	["food, toys: a model for every item, shown and cleaned up"] = function(Sim)
+		local sim, player, client, Controller, PetService, uids = setup(Sim, { "kitten" }, "Normal", 0)
+		local Models = client.Require("PetRender.PropModels")
+		for id, item in client.Require("Shared.Config.Items") do
+			assert(item.Category == "Gift" or item.Restores == "sick" or Models.Has(id), "no model for " .. id)
+		end
+		local model = Controller.GetModel(uids[1])
+		local function props()
+			local n, volume = 0, 0
+			for _, child in model:GetChildren() do
+				if child.Name == "Prop" then
+					n += 1
+					volume += child.Size.X * child.Size.Y * child.Size.Z
+				end
+			end
+			return n, volume
+		end
+		PetService.SetAction(player, uids[1], "Eat", 4.4, "food_cake")
+		sim:Advance(0.6)
+		local n, full = props()
+		assert(n >= 8, "no bowl")
+		sim:Advance(2.8)
+		local _, eaten = props()
+		assert(eaten < full * 0.95, "nothing is eaten")
+		sim:Advance(3)
+		assert(props() == 0, "bowl stays")
+		PetService.SetAction(player, uids[1], "Play", 10, "toy_yarn")
+		sim:Advance(2)
+		assert(props() == 4, "no toy")
+		PetService.Unequip(player, uids[1])
+		sim:Advance(1)
+		assert(petCount(sim) == 0)
+		sim:AssertClean()
+	end,
+
+	["stroking: the pet comes to the hand and the player bends down"] = function(Sim)
+		local sim, player, client, Controller, _, uids = setup(Sim, { "puppy" }, "Normal", 0)
+		local V3 = client.Env.Vector3
+		local character = player.Character
+		local root = character.HumanoidRootPart
+		local joint = client.Env.Instance.new("Motor6D")
+		joint.Name = "RightShoulder"
+		joint.Transform = client.Env.CFrame.identity
+		local arm = client.Env.Instance.new("Part")
+		arm.Name = "RightUpperArm"
+		joint.Parent = arm
+		arm.Parent = character
+		character.Humanoid.HipHeight = 2
+		local model = Controller.GetModel(uids[1])
+		local at = model.PrimaryPart.Position
+		assert(Controller.Pick(at + V3.new(0, 5, 10), V3.new(0, -5, -10), 60) == uids[1], "tap misses the pet")
+		assert(Controller.Pick(at + V3.new(0, 5, 10), V3.new(0, 5, -10), 60) == nil, "tap into the sky")
+		player:SetAttribute("TitleScreen", nil)
+		sim.task.spawn(function()
+			client.Require("Controllers.StrokeController").Stroke(uids[1])
+		end)
+		sim:Advance(2)
+		local to = root.CFrame:PointToObjectSpace(model.PrimaryPart.Position)
+		assert(to.Z < -1 and to.Z > -4.5 and math.abs(to.X) < 1, `pet at {to}`)
+		assert(model.PrimaryPart.CFrame.LookVector:Dot(root.CFrame.LookVector) < -0.8, "does not look at the player")
+		assert(model:FindFirstChild("Emote"), "no hearts")
+		local _, y = joint.Transform:ToEulerAnglesXYZ()
+		assert(joint.Transform ~= client.Env.CFrame.identity and y == y, "arm does not move")
+		-- walking away ends it
+		sim:MoveTo(player, root.Position + V3.new(20, 0, 0))
+		sim:Advance(0.6)
+		assert(not model:FindFirstChild("Emote"), "still stroked")
 		sim:AssertClean()
 	end,
 

@@ -22,7 +22,7 @@ PetService.Remove(player, uid) -> PetData?      -- legt ab und löscht (Fusion, 
 PetService.Insert(player, pet: PetData) -> ()   -- fügt vorhandenes Pet ein (Handel), pflegt Journal
 PetService.AddXp(player, uid, amount)           -- XpRate, Level-/Altersevents
 PetService.GetEquipped(player) -> { string }    -- uids, max. 2
-PetService.SetAction(player, uid, action: string?)  -- sichtbare Aktion: "Eat","Drink","Sleep","Shower","Play","Sit","Trick_*", nil
+PetService.SetAction(player, uid, action: string?, duration?, itemId?)  -- sichtbare Aktion: "Eat","Drink","Sleep","Shower","Play","Sit","Stroke","Trick_*", nil
 EggService.AddProgress(player, amount)          -- 1 pro erfülltem Bedürfnis; EggService hört selbst auf Bus NeedCompleted
 NeedsService.Progress(player, needId, ownerKey?) -> boolean  -- startet/beendet ein aktives Bedürfnis über eine Station
 NeedsService.UseItem(player, needId, ownerKey) -> boolean    -- erfüllt ein aktives Bedürfnis sofort (Futter/Spielzeug)
@@ -42,7 +42,9 @@ Reward-Tabelle: `{ Cash = 100?, Gems = 5?, Items = { [catalogId] = n }?, Pet = p
 ## Pets in der Welt
 
 Der Server erzeugt **keine** Pet-Modelle. `PetService` pflegt `ReplicatedStorage.PetState` (Folder) → pro ausgerüstetem Pet eine `Configuration` mit Name = uid und Attributen
-`OwnerId (number)`, `PetId`, `Kind`, `Age (1-6)`, `DisplayName`, `Slot (1|2)`, `Action (string, "" = folgen)`, `ActionUntil (workspace:GetServerTimeNow-Zeit, 0 = offen)`.
+`OwnerId (number)`, `PetId`, `Kind`, `Age (1-6)`, `DisplayName`, `Slot (1|2)`, `Action (string, "" = folgen)`, `ActionUntil (workspace:GetServerTimeNow-Zeit, 0 = offen)`, `ActionItem (Futter/Spielzeug der Aktion, sonst nil)`, `StrokeBy (UserId, nur bei "Stroke")`.
+
+Client: `PetRender/Animator` (reine Mathematik: Gangarten, Gewohnheiten beim Warten, Aktionen), `Props` + `PropModels` (Napf, Futter, Spielzeug; neues Futter oder Spielzeug braucht dort ein Modell, ein Test prüft das), `StrokePose` (Haltung des streichelnden Spielers), `StrokeController` (Antippen, Hand-Knopf → Remote `Pet_Stroke`). Vorschau als Video: `tools/PetClip.luau` + `tools/clip.js`.
 Während ein Ei im Inkubator ist, gibt es zusätzlich eine `Configuration` namens `egg_<userId>` mit `OwnerId`, `EggId`, `Progress (0..1)`.
 `PetRenderController` (Client) baut daraus lokale Modelle, lässt sie folgen und animiert sie für alle sichtbaren Spieler.
 `PetModelBuilder.Build(petId, kind?, age?) -> Model` (verankert, PrimaryPart = Körper, Blickrichtung -Z, Füße auf der Unterseite der Bounding Box) wird auch von der UI für Vorschauen benutzt.
