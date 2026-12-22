@@ -10,15 +10,22 @@ local function palm(b: Kit.Kit, x: number, z: number, scale: number, rng: Random
 	local base = y or 0
 	local lean = rng:NextNumber(0, math.pi * 2)
 	local dx, dz = math.cos(lean) * 2.4 * scale, math.sin(lean) * 2.4 * scale
-	local mid = v3(x + dx * 0.4, base + 7 * scale, z + dz * 0.4)
-	local top = v3(x + dx, base + 14 * scale, z + dz)
-	b:Beam(v3(x, base - 1, z), mid, 1.3 * scale, 1.3 * scale, C.Wood, Mat.Wood)
-	b:Beam(mid, top, 1 * scale, 1 * scale, C.Wood, Mat.Wood)
-	for i = 1, 6 do
-		local a = i / 6 * math.pi * 2 + lean
-		b:Beam(top, top + v3(math.cos(a) * 6.4, -2.2, math.sin(a) * 6.4) * scale, 2 * scale, 0.3, if i % 2 == 0 then C.Leaf else C.LeafDark, Mat.Grass, { Ghost = true })
+	-- trunk of five blocks, each a little further out
+	for i = 0, 4 do
+		local t = (i / 4) ^ 1.5
+		b:Box(x + dx * t, base - 1 + i * 3 * scale, z + dz * t, 2, 3 * scale + 0.2, 2, C.Wood:Lerp(C.DarkWood, i % 2 * 0.35), Mat.Wood)
 	end
-	b:Ball(top.X + 0.8, top.Y - 1.8 * scale, top.Z, 1.2 * scale, C.DarkWood, nil, { Ghost = true })
+	local tx, ty, tz = x + dx, base + 14 * scale, z + dz
+	b:Box(tx, ty, tz, 3, 1, 3, C.LeafDark, Mat.Grass, { Ghost = true })
+	for i = 0, 3 do
+		local k = b:At(tx, ty, tz, i * 90)
+		local color = if i % 2 == 0 then C.Leaf else C.LeafDark
+		k:Box(0, 0, 3.5, 2, 1, 4, color, Mat.Grass, { Ghost = true, Shadow = true })
+		k:Box(0, -1, 6, 2, 1, 3, color, Mat.Grass, { Ghost = true })
+		k:Box(0, -2, 7.5, 2, 1, 2, color, Mat.Grass, { Ghost = true })
+		k:Box(3, -0.6, 3, 2, 1, 2, color, Mat.Grass, { Ghost = true })
+	end
+	b:Box(tx + 1, ty - 1.2, tz + 0.6, 1.2, 1.2, 1.2, C.DarkWood, nil, { Ghost = true })
 end
 
 local function umbrella(b: Kit.Kit, x: number, z: number, color: Color3)
@@ -85,7 +92,7 @@ end
 
 local function island(map: Kit.Kit, rng: Random)
 	local x, z = -190, 630
-	Kit.FillBall(v3(x, -34.4, z), 40, Mat.Sand)
+	map:Hill(x, z, 40, 5.6, 1, Color3.fromRGB(246, 220, 160), -6)
 	local s = map:Sub("TreasureIsland", CFrame.new(x, 5.4, z))
 	palm(s, -8, 4, 1, rng, -1)
 	palm(s, -5, -6, 0.8, rng, -1)

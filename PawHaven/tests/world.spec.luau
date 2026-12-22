@@ -1,5 +1,5 @@
 -- Geometry checks of the generated town plus secrets, rescue and the client-side ambience.
-local MAX_PARTS = 18500 -- trees, plants and props in the block look are about half of them
+local MAX_PARTS = 20000 -- trees, plants and props in the block look are about half of them
 
 -- Collision model: vertical columns through all solid parts and terrain fills. Enough for "can a player get there?".
 local World = {}
@@ -238,12 +238,39 @@ tests["parts: count, anchored, no broken builder"] = function(Sim)
 	assert(spawns >= 1, "no SpawnLocation")
 end
 
-tests["knobs: near leaves and stones, limited, follow the player, off with simple graphics"] = function(Sim)
+tests["studs: ground, hills, trees and houses have them, glass and signs do not"] = function(Sim)
+	local _, _, sim = world(Sim)
+	local Enum = require("@lune/roblox").Enum
+	local names, all = {}, 0
+	for _, part in sim.workspace.Map:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 and part.TopSurface == Enum.SurfaceType.Studs then
+			all += 1
+			names[part.Name] = (names[part.Name] or 0) + 1
+			assert(part.Material == Enum.Material.Plastic and part.Transparency == 0, `{part:GetFullName()} {part.Material.Name} {part.Transparency}`)
+			assert(not part:FindFirstChildWhichIsA("SurfaceGui"), "studs behind text: " .. part:GetFullName())
+		end
+	end
+	assert(all > 6000, all .. " studded parts")
+	for _, name in { "Ground", "Hill", "Bank", "Leaves", "Trunk", "Rock", "ForestFloor" } do
+		assert(names[name], "no studs on " .. name)
+	end
+	local house = sim:Require("Shared.Builders.HouseModelBuilder").Build("house_starter")
+	local studded = 0
+	for _, part in house:GetDescendants() do
+		studded += if part:IsA("BasePart") and part.TopSurface == Enum.SurfaceType.Studs then 1 else 0
+	end
+	assert(studded > 5, "house without studs")
+end
+
+tests["3D studs (Style = Model): near leaves and stones, limited, follow the player, off with simple graphics"] = function(Sim)
 	local sim = Sim.new()
+	sim:Require("Shared.Config.Studs").Style = "Model"
 	sim:StartServer()
 	local player = sim:AddPlayer("Anna", 7)
 	local client = sim:StartClient(player)
+	client.Require("Shared.Config.Studs").Style = "Model"
 	local Knobs = client.Require("Controllers.KnobController")
+	Knobs.Start()
 	local V3 = client.Env.Vector3
 	for _, place in { V3.new(0, 4, -330), V3.new(-430, 4, -60) } do
 		sim:MoveTo(player, place)
@@ -259,7 +286,7 @@ tests["knobs: near leaves and stones, limited, follow the player, off with simpl
 		assert(n == Knobs.Count() and n > 300 and n <= 1500, n .. " knobs")
 		assert(far < 170, "knob at a distance of " .. far)
 	end
-	assert(#Knobs._layout(V3.new(60, 4, 2), 1) <= 48)
+	assert(#Knobs._layout(V3.new(60, 4, 2)) <= 48)
 	assert(sim:Call(player, "Settings_Set", "LowDetail", true))
 	sim:Advance(2)
 	assert(Knobs.Count() == 0, "still knobs with simple graphics")
@@ -288,7 +315,7 @@ tests["house lots are empty and flat"] = function(Sim)
 	for index, lot in layout.Lots do
 		local hx, hz = layout.LotSize.X / 2, layout.LotSize.Y / 2
 		for _, s in w.all do
-			if not s.part:HasTag("Zone") and s.part.Name ~= "Barrier" then
+			if not s.part:HasTag("Zone") and s.part.Name ~= "Barrier" and s.part.Name ~= "Ground" then
 				if math.abs(s.x - lot.X) < hx + s.reach.X - 0.01 and math.abs(s.z - lot.Z) < hz + s.reach.Z - 0.01 then
 					table.insert(bad, `lot {index}: {s.part:GetFullName()} at {s.x}, {s.z}`)
 				end

@@ -8,7 +8,6 @@ local v2, v3 = Vector2.new, Vector3.new
 
 local Park = {}
 local POND = v3(38, 0, -8) -- relative to the park
-local POND_RADIUS = 25
 
 local function bridge(p: Kit.Kit)
 	local b = p:Sub("Bridge", CFrame.new(POND))
@@ -94,12 +93,25 @@ function Park.Build(map: Kit.Kit)
 	local p = map:Sub("Park", CFrame.new(c))
 	local rng = Random.new(51)
 
-	-- pond in the terrain
+	-- pond
 	local center = c + POND
-	Kit.FillCylinder(center + v3(0, -2, 0), POND_RADIUS + 4, 4, Mat.Sand)
-	Kit.FillCylinder(center + v3(0, -4, 0), POND_RADIUS, 12, Mat.Air)
-	Kit.FillCylinder(center + v3(0, -8, 0), POND_RADIUS, 4, Mat.Sand)
-	Kit.FillCylinder(center + v3(0, -3.5, 0), POND_RADIUS, 5, Mat.Water)
+	local hole = WorldLayout.Pond.Hole
+	Kit.FillBlock(CFrame.new(center + v3(0, -3.5, 0)), v3(hole + 4, 5, hole + 4), Mat.Water)
+	local w = map:Sub("Pond", CFrame.new(center))
+	w:Box(0, -8, 0, hole, 2, hole, C.Sand, Mat.Sand, { Shadow = false })
+	-- the bank: one row of blocks every 4 studs makes the hole round
+	local meadow = Color3.fromRGB(116, 188, 92)
+	for z = -hole / 2 + 2, hole / 2 - 2, 4 do
+		local chord = math.round(math.sqrt(math.max(0, WorldLayout.Pond.Radius ^ 2 - z * z)) / 2) * 2
+		if chord == 0 then
+			w:Box(0, -8, z, hole, 8, 4, meadow, Mat.Grass, { Name = "Bank", Shadow = false })
+		else
+			local width = hole / 2 - chord
+			for _, side in { -1, 1 } do
+				w:Box(side * (chord + width / 2), -8, z, width, 8, 4, meadow, Mat.Grass, { Name = "Bank", Shadow = false })
+			end
+		end
+	end
 	bridge(p)
 	pavilion(p)
 	grotto(p)

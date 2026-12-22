@@ -137,7 +137,7 @@ local function sports(map: Kit.Kit)
 	for _, x in { -50, 50 } do
 		for _, z in { -31, 31 } do
 			s:Cyl(x, 0, z, 0.5, 20, C.Metal, Mat.Metal, { Shadow = false })
-			Kit.MakeLamp(s:Box(x, 19.6, z, 4, 2.4, 1, C.Glow, nil, { Ghost = true, Name = "Bulb" }), 60, 1.4)
+			Kit.MakeLamp(s:Box(x, 19.6, z, 4, 2.4, 1, C.Glow, nil, { Ghost = true, Smooth = true, Name = "Bulb" }), 60, 1.4)
 		end
 	end
 	s:Tree(-51, 0, 0.9, rng)

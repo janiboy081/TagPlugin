@@ -8,6 +8,8 @@
 		shop:Box(0, 0, 0, 10, 1, 8, Kit.C.Wood)
 	Pieces are anchored; small ones neither cast shadows nor take part in touch events.
 ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Studs = require(ReplicatedStorage.Shared.Util.Studs)
 local Blocky = require(script.Parent.Blocky)
 
 local C = {
@@ -49,6 +51,7 @@ local C = {
 }
 
 export type Opts = {
+	Smooth: boolean?, -- no studs
 	Name: string?,
 	Rot: CFrame?, -- applied around the centre of the piece
 	T: number?, -- transparency
@@ -100,6 +103,8 @@ local function finish(self: Kit, part: BasePart, cf: CFrame, size: Vector3, colo
 	part.Color = color
 	part.Material = material or Mat.SmoothPlastic
 	part.CanTouch = false
+	part.TopSurface = Enum.SurfaceType.Smooth -- new parts start with studs on top and inlets below
+	part.BottomSurface = Enum.SurfaceType.Smooth
 	local shadow = math.max(size.X, size.Y, size.Z) >= 7 and size.Y >= 1
 	if opts then
 		if opts.Name then
@@ -127,6 +132,13 @@ local function finish(self: Kit, part: BasePart, cf: CFrame, size: Vector3, colo
 	end
 	if not shadow then
 		part.CastShadow = false
+	end
+	if not (opts and opts.Smooth) then
+		if opts and opts.Tag == "Knobs" then
+			-- whole studs, otherwise the pattern is cut off at the edges
+			part.Size = Vector3.new(math.ceil(size.X), math.ceil(size.Y), math.ceil(size.Z))
+		end
+		Studs.Apply(part)
 	end
 	part.Parent = self.Parent
 end
@@ -217,6 +229,7 @@ function Kit.Sign(self: Kit, text: string, x: number, y: number, z: number, w: n
 		Name = "Sign",
 		Rot = CFrame.Angles(0, math.rad(yaw or 0), 0),
 		Shadow = false,
+		Smooth = true,
 	})
 	for _, face in if both then { Enum.NormalId.Front, Enum.NormalId.Back } else { Enum.NormalId.Front } do
 		local gui = Instance.new("SurfaceGui")
@@ -443,12 +456,14 @@ function Kit.Signpost(self: Kit, x: number, z: number, entries: { { Text: string
 	end
 end
 
--- Trodden path along points (local x, z in a Vector2 list) with round joints.
+-- Trodden path along points (local x, z in a Vector2 list) with a square slab at every bend.
 function Kit.Path(self: Kit, points: { Vector2 }, width: number, color: Color3, material: Enum.Material?, y: number?)
 	local top = y or 0.15
 	for i, p in points do
-		self:Cyl(p.X, top - 1, p.Y, width / 2, 1, color, material, { Name = "Path", Shadow = false })
-		local q = points[i + 1]
+		local before, q = points[i - 1], points[i + 1]
+		-- the slab lies along the middle direction of both pieces
+		local along = (if before then (p - before).Unit else Vector2.zero) + (if q then (q - p).Unit else Vector2.zero)
+		self:Box(p.X, top - 1, p.Y, width, 1, width, color, material, { Name = "Path", Shadow = false, Rot = CFrame.Angles(0, math.atan2(along.X, along.Y), 0) })
 		if q then
 			self:Beam(Vector3.new(p.X, top - 0.53, p.Y), Vector3.new(q.X, top - 0.53, q.Y), width, 1, color, material, { Name = "Path", Shadow = false })
 		end
@@ -477,16 +492,40 @@ function Kit.FillBlock(cf: CFrame, size: Vector3, material: Enum.Material)
 	workspace.Terrain:FillBlock(cf, size, material)
 end
 
--- Height of the terrain hills recorded so far (balls on the flat ground); caves are ignored.
+-- Blocks of all hills: top height, centre and half size.
+local steps: { { Y: number, X: number, Z: number, W: number, D: number } } = {}
+
+--[[
+	Hill of stacked studded blocks, shaped like the cap of a ball with this radius. step = height of one block, up to 2 can
+	be walked. Returns nothing; GroundHeight knows the result.
+]]
+function Kit.Hill(self: Kit, x: number, z: number, radius: number, height: number, step: number, color: Color3, base: number?)
+	local bottom = base or 0
+	local center = height - radius
+	local count = math.max(1, math.round((height - bottom) / step))
+	local h = (height - bottom) / count
+	for i = 1, count do
+		local top = bottom + i * h
+		local r = math.sqrt(math.max(0, radius ^ 2 - (top - h / 2 - center) ^ 2))
+		local function even(n: number): number
+			return math.max(2, math.round(n / 2) * 2)
+		end
+		local tone = color:Lerp(if i % 2 == 0 then C.White else C.LeafDark, 0.05)
+		for _, block in { { 2, 0.9 }, { 0.9, 2 }, { 1.52, 1.52 } } do
+			local w, d = even(r * block[1]), even(r * block[2])
+			local low = if i == 1 then 2 else 0
+			self:Box(x, top - h - low, z, w, h + low, d, tone, Mat.Grass, { Name = "Hill", Shadow = false })
+			table.insert(steps, { Y = top, X = x, Z = z, W = w / 2, D = d / 2 })
+		end
+	end
+end
+
+-- Height of the hills built so far at this place.
 function Kit.GroundHeight(x: number, z: number): number
 	local best = 0
-	for _, fill in Kit.Fills do
-		if fill.Kind == "Ball" and fill.Material ~= Mat.Air then
-			local center, radius = fill.CFrame.Position, fill.Size.X / 2
-			local d2 = (x - center.X) ^ 2 + (z - center.Z) ^ 2
-			if d2 < radius ^ 2 then
-				best = math.max(best, center.Y + math.sqrt(radius ^ 2 - d2))
-			end
+	for _, s in steps do
+		if s.Y > best and math.abs(x - s.X) < s.W and math.abs(z - s.Z) < s.D then
+			best = s.Y
 		end
 	end
 	return best

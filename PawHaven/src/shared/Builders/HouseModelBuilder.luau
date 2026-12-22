@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Houses = require(ReplicatedStorage.Shared.Config.Houses)
 local Kit = require(script.Parent.Furniture.Kit)
+local Studs = require(script.Parent.Parent.Util.Studs)
 
 type B = Kit.Builder
 local C, Darker, Lighter = Kit.C, Kit.Darker, Kit.Lighter
@@ -48,7 +49,9 @@ local function cone(b: B, x: number, y: number, z: number, dia: number, h: numbe
 end
 
 local function bush(b: B, x: number, z: number, size: number)
-	b.Ball(size, size * 0.8, size, x, -size * 0.1, z, C.Leaf, M.Grass)
+	local w = math.max(2, math.round(size))
+	b.Box(w, math.max(1, math.round(size * 0.6)), w, x, 0, z, C.Leaf, M.Grass)
+	b.Box(math.max(1, w - 1), 1, math.max(1, w - 1), x, math.max(1, math.round(size * 0.6)), z, C.Leaf, M.Grass)
 end
 
 local styles: { [string]: (B) -> Part } = {}
@@ -171,7 +174,11 @@ function styles.Tree(b)
 	end
 	-- branches and leaves
 	for _, p in { { -13, 24, 7, 13 }, { 13, 25, 6, 14 }, { 0, 32, 10, 17 }, { -10, 33, 3, 12 }, { 10, 34, 4, 12 } } do
-		b.Ball(p[4], p[4] * 0.75, p[4], p[1], p[2], p[3], if p[4] > 13 then C.Leaf else C.DarkLeaf, M.Grass)
+		local color = if p[4] > 13 then C.Leaf else C.DarkLeaf
+		local w = math.round(p[4] / 2) * 2
+		b.Box(w - 2, 2, w - 2, p[1], p[2], p[3], color, M.Grass)
+		b.Box(w, 5, w, p[1], p[2] + 2, p[3], color, M.Grass)
+		b.Box(w - 4, 2, w - 4, p[1], p[2] + 7, p[3], color, M.Grass)
 	end
 	-- swing
 	b.Box(4, 0.3, 1.4, 10.5, 2.4, -3, C.Red, M.Wood)
@@ -327,6 +334,7 @@ function HouseModelBuilder.BuildAt(houseId: string, base: CFrame): Model
 	local foundation = (styles[house.Style] or styles.Cottage)(builder)
 	foundation.Name = "Foundation"
 	builder.Model.PrimaryPart = foundation
+	Studs.ApplyAll(builder.Model)
 	return builder.Model
 end
 

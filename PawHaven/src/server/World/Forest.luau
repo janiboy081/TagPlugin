@@ -53,7 +53,7 @@ function Forest.Build(map: Kit.Kit)
 	for i, path in PATHS do
 		f:Path(path, 7, C.Dirt, Mat.Ground, 0.14 + i * 0.02)
 	end
-	Kit.FillBlock(CFrame.new(c + v3(0, -4, 0)), v3(216, 8, 256), Mat.LeafyGrass)
+	f:Box(0, -1, 0, 216, 1.1, 256, Color3.fromRGB(92, 166, 84), Mat.Grass, { Name = "ForestFloor", Shadow = false })
 
 	-- jittered grid: dense but never intersecting
 	for gx = -7, 7 do

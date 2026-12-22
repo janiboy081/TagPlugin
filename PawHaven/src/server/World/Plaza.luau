@@ -279,6 +279,8 @@ function Plaza.Build(map: Kit.Kit)
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "TownSpawn"
+	spawn.TopSurface = Enum.SurfaceType.Smooth
+	spawn.BottomSurface = Enum.SurfaceType.Smooth
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(14, 0.4, 14)
 	spawn.CFrame = CFrame.new(0, FLOOR, 40)

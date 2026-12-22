@@ -1,5 +1,5 @@
 --!strict
--- Terrain: meadow, hills around the town, sea, beach slope and the invisible border walls.
+-- Studded meadow, beach and hills around the town, the sea (terrain water) and the invisible border walls.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 local Kit = require(script.Parent.Kit)
@@ -8,6 +8,8 @@ local Mat = Enum.Material
 local HALF = WorldLayout.MapSize / 2
 local THICKNESS = 24
 local TILE = 200
+local MEADOW, LEAFY = Color3.fromRGB(116, 188, 92), Color3.fromRGB(92, 166, 84)
+local SAND, ROCK = Color3.fromRGB(246, 220, 160), Color3.fromRGB(140, 134, 152)
 
 local Ground = {}
 
@@ -60,32 +62,36 @@ function Ground.Build(map: Kit.Kit)
 			Kit.FillBlock(CFrame.new(x + TILE / 2, seaBed - 6, z + d / 2), Vector3.new(TILE, 12, d), Mat.Sand)
 			z += d
 		end
-		-- slope: falls 22 studs on 90 studs, its upper edge meets the beach at ShoreZ
-		local from, to = Vector3.new(x + TILE / 2, 0, shore), Vector3.new(x + TILE / 2, -22, shore + 90)
-		local cf = CFrame.lookAt((from + to) / 2, to)
-		Kit.FillBlock(cf * CFrame.new(0, -8, 0), Vector3.new(TILE, 16, (to - from).Magnitude + 8), Mat.Sand)
-
-		-- meadow up to the promenade, sand behind it
-		local meadowEnd = 403
-		for gz = -HALF, meadowEnd - 1, TILE do
-			local d = math.min(TILE, meadowEnd - gz)
-			Kit.FillBlock(CFrame.new(x + TILE / 2, -THICKNESS / 2, gz + d / 2), Vector3.new(TILE, THICKNESS, d), Mat.Grass)
-		end
-		Kit.FillBlock(
-			CFrame.new(x + TILE / 2, -THICKNESS / 2, (meadowEnd + shore) / 2),
-			Vector3.new(TILE, THICKNESS, shore - meadowEnd),
-			Mat.Sand
-		)
 	end
 
+	-- Land is made of studded blocks. The meadow leaves a square hole for the pond of the park.
+	local land = map:Sub("Land")
+	local meadowEnd = 403
+	local pond = WorldLayout.Pond
+	local p, r = pond.Center, pond.Hole / 2
+	local function block(x0: number, z0: number, x1: number, z1: number, color: Color3)
+		land:Box((x0 + x1) / 2, -THICKNESS, (z0 + z1) / 2, x1 - x0, THICKNESS, z1 - z0, color, Mat.Grass, { Name = "Ground", Shadow = false })
+	end
+	block(-HALF, -HALF, HALF, p.Z - r, MEADOW)
+	block(-HALF, p.Z + r, HALF, meadowEnd, MEADOW)
+	block(-HALF, p.Z - r, p.X - r, p.Z + r, MEADOW)
+	block(p.X + r, p.Z - r, HALF, p.Z + r, MEADOW)
+	block(-HALF, meadowEnd, HALF, shore, SAND)
+	-- beach slope: falls 22 studs on 90 studs, its upper edge meets the beach at ShoreZ
+	local from, to = Vector3.new(0, 0, shore), Vector3.new(0, -22, shore + 90)
+	local down = CFrame.lookAt((from + to) / 2, to)
+	land:Box(0, down.Y - 1, down.Z, HALF * 2, 2, (to - from).Magnitude, SAND, Mat.Sand, {
+		Name = "Slope", Shadow = false, Rot = CFrame.new(0, 0, 0) * down.Rotation * CFrame.new(0, -1, 0),
+	})
+
 	for i, hill in HILLS do
-		local x, z, radius, height = hill[1], hill[2], hill[3], hill[4]
-		Kit.FillBall(Vector3.new(x, height - radius, z), radius, if i % 3 == 0 then Mat.LeafyGrass else Mat.Grass)
+		local walkable = hill[4] <= 30
+		land:Hill(hill[1], hill[2], hill[3], hill[4], if walkable then 2 else 6, if i % 3 == 0 then LEAFY else MEADOW)
 	end
 	-- rocky ends of the beach
 	for _, side in { -1, 1 } do
 		for i, rock in { { 390, 470, 40, 22 }, { 440, 510, 50, 30 }, { 520, 480, 60, 34 }, { 600, 500, 70, 44 }, { 670, 560, 70, 46 } } do
-			Kit.FillBall(Vector3.new(rock[1] * side, rock[4] - rock[3], rock[2] + (i % 2) * 8), rock[3], Mat.Rock)
+			land:Hill(rock[1] * side, rock[2] + (i % 2) * 8, rock[3], rock[4], 5, ROCK, -10)
 		end
 	end
 

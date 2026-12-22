@@ -2,7 +2,7 @@
 --[[
 	Trees, plants, rocks and street furniture in the block look of the town. Every recipe gets a Kit whose origin is the
 	foot of the piece. Methods of Kit (Tree, Bush, Rock, ...) are the way to use them.
-	Parts tagged "Knobs" get small raised squares from the client (KnobController), only near the camera.
+	Parts tagged "Knobs" are studded blocks with whole sizes (Config/Studs, KnobController).
 ]]
 local Blocky = {}
 
@@ -244,7 +244,7 @@ end
 -- Square lantern, returns the glowing part.
 local function lantern(k: any, y: number, size: number): BasePart
 	k:Box(0, y, 0, size, size * 0.18, size, P.Iron, nil, GHOST)
-	local bulb = k:Box(0, y + size * 0.18, 0, size * 0.7, size, size * 0.7, P.Glow, Mat.SmoothPlastic, { Name = "Bulb", Ghost = true })
+	local bulb = k:Box(0, y + size * 0.18, 0, size * 0.7, size, size * 0.7, P.Glow, nil, { Name = "Bulb", Ghost = true, Smooth = true })
 	k:Box(0, y + size * 0.18, 0, size * 0.78, size, size * 0.12, P.Iron, nil, GHOST)
 	k:Box(0, y + size * 0.18, 0, size * 0.12, size, size * 0.78, P.Iron, nil, GHOST)
 	k:Box(0, y + size * 1.18, 0, size * 1.1, size * 0.2, size * 1.1, P.Iron, nil, GHOST)

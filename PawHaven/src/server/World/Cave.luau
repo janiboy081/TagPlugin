@@ -27,17 +27,55 @@ local function cluster(c: Kit.Kit, x: number, z: number, size: number, rng: Rand
 	end
 end
 
+local function dome(x: number, z: number, cx: number, cy: number, cz: number, radius: number): number?
+	local d2 = (x - cx) ^ 2 + (z - cz) ^ 2
+	return if d2 < radius ^ 2 then cy + math.sqrt(radius ^ 2 - d2) else nil
+end
+
+-- Studded blocks over the smooth terrain: one column per cell, open where chamber, niche and tunnel are.
+local function shell(c: Kit.Kit)
+	local CELL = 8
+	local rock = Color3.fromRGB(140, 134, 152)
+	for ix = -11, 11 do
+		for iz = -10, 9 do
+			local x, z = X + ix * CELL, Z + iz * CELL
+			local top = math.max(dome(x, z, X, 0, Z, 68) or 0, dome(x, z, X - 34, -8, Z - 26, 46) or 0, dome(x, z, X + 30, -8, Z - 22, 48) or 0)
+			if top > 1 then
+				top = math.ceil((top + 2) / 4) * 4
+				local low = -2
+				for _, hollow in { { X, 6, Z - 6, 42 }, { X + 40, 4, Z, 16 } } do
+					-- 6 = half the diagonal of a cell
+					local d = math.max(0, math.sqrt((x - hollow[1]) ^ 2 + (z - hollow[3]) ^ 2) - 6)
+					if d < hollow[4] then
+						low = math.max(low, math.ceil(hollow[2] + math.sqrt(hollow[4] ^ 2 - d ^ 2)) + 1)
+					end
+				end
+				if math.abs(x - X) < 13 and z > Z + 20 then
+					low = math.max(low, 17)
+				end
+				if top - low >= 2 then
+					c:Box(x, low, z, CELL, top - low, CELL, rock:Lerp(C.White, (ix + iz) % 3 * 0.05), Mat.Slate, { Name = "Rock", Shadow = false })
+				end
+			end
+		end
+	end
+end
+
 function Cave.Build(map: Kit.Kit)
 	local c = map:Sub("CrystalCave")
 	local rng = Random.new(111)
-	-- mountain, then hollow it out, then restore the floor
-	Kit.FillBall(v3(X - 34, -8, Z - 26), 46, Mat.Rock)
-	Kit.FillBall(v3(X + 30, -8, Z - 22), 48, Mat.Rock)
-	Kit.FillBall(v3(X, 0, Z), 68, Mat.Rock)
+	-- smooth rock behind the blocks, hollowed out
+	Kit.FillBall(v3(X - 34, -8, Z - 26), 38, Mat.Rock)
+	Kit.FillBall(v3(X + 30, -8, Z - 22), 40, Mat.Rock)
+	Kit.FillBall(v3(X, 0, Z), 60, Mat.Rock)
 	Kit.FillBall(v3(X, 6, Z - 6), 42, Mat.Air)
 	Kit.FillBall(v3(X + 40, 4, Z), 16, Mat.Air)
-	Kit.FillCylinder(v3(X, -8, Z), 66, 16, Mat.Slate)
 	Kit.FillBlock(CFrame.new(X, 8, -338), v3(16, 16, 64), Mat.Air)
+	local floor = Color3.fromRGB(96, 88, 124)
+	c:Box(X, -1, Z - 6, 84, 1.1, 84, floor, Mat.Ground, { Name = "Floor", Shadow = false })
+	c:Box(X + 49, -1, Z, 14, 1.1, 30, floor, Mat.Ground, { Name = "Floor", Shadow = false })
+	c:Box(X, -1, Z + 51, 16, 1.1, 30, floor, Mat.Ground, { Name = "Floor", Shadow = false })
+	shell(c)
 
 	c:Path({ v2(462, -274), v2(460, -292), v2(460, -316) }, 9, C.Dirt, Mat.Ground, 0.2)
 	-- entrance: rock gate with vines and crystals

@@ -106,6 +106,8 @@ WorldLayout.NpcPaths = {
 -- Water surface of the sea and Z where the beach starts to slope into it.
 WorldLayout.SeaLevel = -2
 WorldLayout.ShoreZ = 500
+-- Pond of the park: round water inside a square hole of the meadow (Hole = side length).
+WorldLayout.Pond = { Center = Vector3.new(38, 0, -358), Radius = 26, Hole = 56 }
 
 -- One in-game day lasts 16 minutes. Everybody computes the same clock from workspace:GetServerTimeNow().
 -- 11 minutes belong to the day (6-20 h), 5 to the night.

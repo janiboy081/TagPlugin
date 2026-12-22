@@ -20,12 +20,21 @@ geo.Cylinder=new T.CylinderGeometry(.5,.5,1,32).rotateZ(Math.PI/2);
 {const s=new T.Shape([new T.Vector2(-.5,-.5),new T.Vector2(.5,-.5),new T.Vector2(.5,.5)]);
  const g=new T.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});g.translate(0,0,-.5);g.rotateY(-Math.PI/2);geo.Wedge=g;}
 const mat=c=>new T.Matrix4().set(c[3],c[4],c[5],c[0],c[6],c[7],c[8],c[1],c[9],c[10],c[11],c[2],0,0,0,1);
+// one round stud per unit on every face, counted from the corner of the part like Roblox does it
+function studs(m){m.onBeforeCompile=s=>{
+ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 sz=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vP=(position+.5)*sz;vNo=normal/sz;');
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNo;').replace('#include <color_fragment>',`#include <color_fragment>
+ vec3 an=abs(normalize(vNo));vec2 uv=an.y>.6?vP.xz*vec2(1.,-1.):an.x>an.z?vP.zy:vP.xy;vec2 c=fract(uv)-.5;float r=length(c),fw=max(length(fwidth(uv)),.0001),aa=min(fw,.12);
+ float ring=smoothstep(.36+aa,.36,r)*smoothstep(.27-aa,.27,r),top=smoothstep(.31+aa,.31,r),lit=dot(c/max(r,.01),normalize(vec2(-.6,.8)));
+ float sh=smoothstep(.36+aa,.36,length(c-vec2(.07,-.08)))*(1.-smoothstep(.34+aa,.34,r));
+ diffuseColor.rgb*=1.+(top*.07+ring*lit*.2-sh*.2)*(1.-smoothstep(.35,.9,fw));`)}}
 function build(parts,shadow=true){
  const g=new T.Group(),b={};
- for(const p of parts){const neon=p.m==='Neon',gl=p.m==='Glass',k=[p.s,neon,gl,Math.round(p.t*10)].join();(b[k]??=[]).push(p);}
+ for(const p of parts){const neon=p.m==='Neon',gl=p.m==='Glass',k=[p.s,neon,gl,Math.round(p.t*10),p.st].join();(b[k]??=[]).push(p);}
  for(const k in b){const l=b[k],p=l[0],neon=p.m==='Neon',o=1-p.t;
   const m=neon?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:p.m==='Glass'?.15:.78,metalness:0});
   if(o<1){m.transparent=true;m.opacity=o;m.depthWrite=false}
+  if(p.st)studs(m);
   const im=new T.InstancedMesh(geo[p.s]||geo.Block,m,l.length);im.frustumCulled=false;
   l.forEach((p,i)=>{const z=[...p.z];if(p.s==='Ball'){z[0]=z[1]=z[2]=Math.min(...z)}if(p.s==='Cylinder'&&p.sm!==1){z[1]=z[2]=Math.min(z[1],z[2])}
    im.setMatrixAt(i,mat(p.cf).multiply(new T.Matrix4().makeScale(...z)));im.setColorAt(i,new T.Color(p.c))});

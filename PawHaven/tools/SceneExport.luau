@@ -70,7 +70,7 @@ local function exportPart(part)
 		end
 		size *= mesh.Scale
 	end
-	return { s = shape, cf = cframe(part.CFrame), z = { r3(size.X), r3(size.Y), r3(size.Z) }, c = hex(part.Color), t = part.Transparency, m = part.Material.Name }
+	return { s = shape, cf = cframe(part.CFrame), z = { r3(size.X), r3(size.Y), r3(size.Z) }, c = hex(part.Color), t = part.Transparency, m = part.Material.Name, st = if part.TopSurface == roblox.Enum.SurfaceType.Studs then 1 else nil }
 end
 
 local function exportParts(root)
@@ -237,7 +237,7 @@ do
 	folder.Parent = sim.workspace
 	player.Character:PivotTo(CF.new(0, 3004, -6))
 	sim:Advance(5)
-	save("props", { lot = cframe(base), actors = { characters = { cframe(CF.new()), cframe(CF.new()) }, houses = exportParts(folder), knobs = exportParts(sim.workspace.Knobs) } })
+	save("props", { lot = cframe(base), actors = { characters = { cframe(CF.new()), cframe(CF.new()) }, houses = exportParts(folder), knobs = exportParts(sim.workspace:FindFirstChild("Knobs")) } })
 	folder:Destroy()
 end
 local fills = {}
