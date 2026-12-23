@@ -56,3 +56,5 @@
 - [ ] Start im Wohngebiet; durch das Portal in die Stadt und zurück: Ladebildschirm kommt rechtzeitig, niemand fällt durch den Boden
 - [ ] Mit einem Fahrzeug durch das Portal: man steigt aus und kommt allein an
 - [ ] Wegweiser führt zuerst zum Portal und danach weiter zum Ziel
+- [ ] Map im Bearbeitungsmodus: Workspace → Map ist sichtbar, etwas verschieben, speichern, Play: die Änderung ist im Spiel
+- [ ] Windmühle, Karussell und Portalstrahlen drehen sich um ihre Mitte

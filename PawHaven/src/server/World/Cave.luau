@@ -1,5 +1,5 @@
 --!strict
--- Crystal cave: a hollow terrain mountain, entrance tunnel in the south, glowing crystals inside.
+-- Crystal cave: a hollow mountain (its smooth rock: World/Terrain), entrance tunnel in the south, glowing crystals inside.
 local Kit = require(script.Parent.Kit)
 local C, Mat = Kit.C, Enum.Material
 local v2, v3 = Vector2.new, Vector3.new
@@ -64,13 +64,6 @@ end
 function Cave.Build(map: Kit.Kit)
 	local c = map:Sub("CrystalCave")
 	local rng = Random.new(111)
-	-- smooth rock behind the blocks, hollowed out
-	Kit.FillBall(v3(X - 34, -8, Z - 26), 38, Mat.Rock)
-	Kit.FillBall(v3(X + 30, -8, Z - 22), 40, Mat.Rock)
-	Kit.FillBall(v3(X, 0, Z), 60, Mat.Rock)
-	Kit.FillBall(v3(X, 6, Z - 6), 42, Mat.Air)
-	Kit.FillBall(v3(X + 40, 4, Z), 16, Mat.Air)
-	Kit.FillBlock(CFrame.new(X, 8, -338), v3(16, 16, 64), Mat.Air)
 	local floor = Color3.fromRGB(96, 88, 124)
 	c:Box(X, -1, Z - 6, 84, 1.1, 84, floor, Mat.Ground, { Name = "Floor", Shadow = false })
 	c:Box(X + 49, -1, Z, 14, 1.1, 30, floor, Mat.Ground, { Name = "Floor", Shadow = false })

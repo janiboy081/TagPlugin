@@ -321,7 +321,8 @@ end
 function Kit.Animate(self: Kit, kind: "Spin" | "Bob" | "Swing", speed: number, axis: Vector3?, amount: number?)
 	local model = self.Parent :: Model
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	model.WorldPivot = self.Origin
+	-- a part instead of WorldPivot: it survives tools/Map.luau and moves along when the model is moved in Studio
+	model.PrimaryPart = self:Box(0, -0.1, 0, 0.2, 0.2, 0.2, C.White, nil, { Name = "Pivot", T = 1, Ghost = true })
 	model:SetAttribute("Motion", kind)
 	model:SetAttribute("Speed", speed)
 	model:SetAttribute("Axis", axis or Vector3.yAxis)

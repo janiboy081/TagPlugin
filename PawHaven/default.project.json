@@ -30,7 +30,8 @@
         "StreamingMinRadius": 128,
         "StreamingTargetRadius": 384,
         "StreamOutBehavior": "Opportunistic"
-      }
+      },
+      "Map": { "$path": "map/Map.rbxm" }
     },
     "Lighting": {
       "$properties": {

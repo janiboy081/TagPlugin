@@ -1,7 +1,8 @@
 --!strict
 --[[
-	Builds the whole town into workspace.Map during Init, so every service finds it complete in Start.
-	Each area has its own builder in server/World. The order matters only for terrain (Ground first).
+	Provides the town as workspace.Map during Init, so every service finds it complete in Start. Normally it is part of the
+	place file (map/Map.rbxm, can be edited in Studio). Without it the builders in server/World create it (tests,
+	tools/Map.luau bake). Terrain is always filled here.
 	Also brings players back who fall out of the world.
 ]]
 local Players = game:GetService("Players")
@@ -11,6 +12,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 local World = script.Parent.Parent.World
 local Kit = require(World.Kit)
+local Terrain = require(World.Terrain)
 
 local BUILDERS = {
 	"Ground", "Roads", "Plaza", "Shops", "Civic", "Playground", "Park", "Dealership", "Camping", "Forest",
@@ -44,10 +46,6 @@ local function buildZones(parent: Instance)
 end
 
 local function build()
-	local old = workspace:FindFirstChild("Map")
-	if old then
-		old:Destroy()
-	end
 	local map = Instance.new("Folder")
 	map.Name = "Map"
 	local kit = Kit.new(map, CFrame.identity)
@@ -90,7 +88,10 @@ function WorldService._rescue()
 end
 
 function WorldService.Init()
-	build()
+	Terrain.Build()
+	if not workspace:FindFirstChild("Map") then
+		build()
+	end
 	-- "I am stuck": free way back to the spawn
 	Net.OnFunction("World_Unstuck", function(player)
 		local character = player.Character

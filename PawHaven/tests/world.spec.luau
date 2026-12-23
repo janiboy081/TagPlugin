@@ -2,6 +2,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local PLACE = require("@lune/serde").decode("json", fs.readFile("default.project.json")) -- reading yields, so not inside a test
+local MAP_FILE = roblox.deserializeModel(fs.readFile("map/Map.rbxm"))[1]
 local MAX_PARTS = 20000 -- trees, plants and props in the block look are about half of them
 
 -- Collision model: vertical columns through all solid parts and terrain fills. Enough for "can a player get there?".
@@ -759,6 +760,35 @@ tests["client: day, night, areas and low detail"] = function(Sim)
 	sim:Advance(1)
 	assert(part.InteractPrompt.Enabled == false, "crystal still usable")
 	sim:AssertClean()
+end
+
+tests["map file: complete, and an existing map is never rebuilt"] = function(Sim)
+	local _, layout, sim = world(Sim)
+	local map = MAP_FILE
+	assert(map.Name == "Map" and PLACE.tree.Workspace.Map["$path"] == "map/Map.rbxm")
+	for id in layout.Areas do
+		assert(map.Zones["Zone_" .. id]:GetAttribute("ZoneId") == id, id)
+	end
+	local moving, kinds = 0, {}
+	for _, d in map:GetDescendants() do
+		assert(not d:IsA("ProximityPrompt"), "InteractionService ignores parts that already have a prompt")
+		if d:HasTag("Moving") then
+			moving += 1
+			assert(d.PrimaryPart, d.Name .. " turns around the wrong point")
+		elseif d:HasTag("Interact") then
+			kinds[d:GetAttribute("InteractType")] = true
+		elseif d:IsA("SpawnLocation") then
+			kinds.Spawn = true
+		end
+	end
+	assert(moving > 0 and kinds.Menu and kinds.Need and kinds.Secret and kinds.Spawn)
+
+	local other = Sim.new()
+	local mine = other._create("Folder")
+	mine.Name = "Map"
+	mine.Parent = other.workspace
+	other:Require("Services.WorldService").Init()
+	assert(other.workspace.Map == mine and #mine:GetChildren() == 0, "edits from Studio were replaced")
 end
 
 tests["streaming: little is loaded around a phone player, hills and ground always"] = function(Sim)

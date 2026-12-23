@@ -96,7 +96,6 @@ function Park.Build(map: Kit.Kit)
 	-- pond
 	local center = c + POND
 	local hole = WorldLayout.Pond.Hole
-	Kit.FillBlock(CFrame.new(center + v3(0, -3.5, 0)), v3(hole + 4, 5, hole + 4), Mat.Water)
 	local w = map:Sub("Pond", CFrame.new(center))
 	w:Box(0, -8, 0, hole, 2, hole, C.Sand, Mat.Sand, { Shadow = false })
 	-- the bank: one row of blocks every 4 studs makes the hole round

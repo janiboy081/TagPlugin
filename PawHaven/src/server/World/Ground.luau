@@ -1,5 +1,5 @@
 --!strict
--- Studded meadow, beach and hills around the town, the sea (terrain water) and the invisible border walls.
+-- Studded meadow, beach and hills around the town and the invisible border walls (sea: World/Terrain).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 local Kit = require(script.Parent.Kit)
@@ -7,7 +7,6 @@ local Kit = require(script.Parent.Kit)
 local Mat = Enum.Material
 local HALF = WorldLayout.MapSize / 2
 local THICKNESS = 24
-local TILE = 200
 local MEADOW, LEAFY = Color3.fromRGB(116, 188, 92), Color3.fromRGB(92, 166, 84)
 local SAND, ROCK = Color3.fromRGB(246, 220, 160), Color3.fromRGB(140, 134, 152)
 
@@ -30,40 +29,7 @@ local HILLS = {
 } :: { { number } }
 
 function Ground.Build(map: Kit.Kit)
-	local terrain = workspace.Terrain
-	for material, color in {
-		[Mat.Grass] = Color3.fromRGB(116, 188, 92),
-		[Mat.LeafyGrass] = Color3.fromRGB(92, 166, 84),
-		[Mat.Sand] = Color3.fromRGB(246, 220, 160),
-		[Mat.Rock] = Color3.fromRGB(140, 134, 152),
-		[Mat.Slate] = Color3.fromRGB(96, 88, 124),
-		[Mat.Ground] = Color3.fromRGB(176, 136, 96),
-	} do
-		terrain:SetMaterialColor(material, color)
-	end
-	terrain.WaterColor = Color3.fromRGB(58, 176, 214)
-	terrain.WaterTransparency = 0.65
-	terrain.WaterReflectance = 0.25
-	terrain.WaterWaveSize = 0.12
-	terrain.WaterWaveSpeed = 9
-
-	-- The sea first: solid ground filled later wins over the water.
 	local shore = WorldLayout.ShoreZ
-	local seaBed = -26
-	for x = -HALF, HALF - TILE, TILE do
-		local z = shore - 20
-		while z < HALF do
-			local d = math.min(TILE, HALF - z)
-			Kit.FillBlock(
-				CFrame.new(x + TILE / 2, (WorldLayout.SeaLevel + seaBed) / 2, z + d / 2),
-				Vector3.new(TILE, WorldLayout.SeaLevel - seaBed, d),
-				Mat.Water
-			)
-			Kit.FillBlock(CFrame.new(x + TILE / 2, seaBed - 6, z + d / 2), Vector3.new(TILE, 12, d), Mat.Sand)
-			z += d
-		end
-	end
-
 	-- Land is made of studded blocks. The meadow leaves a square hole for the pond of the park.
 	local land = map:Sub("Land");
 	-- always loaded: hills on the horizon and solid ground everywhere, however far the rest is streamed

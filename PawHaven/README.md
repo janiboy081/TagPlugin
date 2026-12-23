@@ -4,7 +4,17 @@ Ein Social-Roleplay-Spiel für Roblox, in dem man Haustiere sammelt, aufzieht un
 
 ## In Roblox Studio öffnen
 
-**Schnellster Weg:** `build/PawHaven.rbxl` in Roblox Studio öffnen und **Play** (F5) drücken. Stadt, Häuser, Pets und Oberfläche baut das Spiel beim Start selbst auf. Im Bearbeitungsmodus ist die Welt deshalb leer.
+**Schnellster Weg:** `build/PawHaven.rbxl` in Roblox Studio öffnen und **Play** (F5) drücken.
+
+### Die Map in Studio umbauen
+
+Die Map liegt im Explorer unter **Workspace → Map** und bleibt so, wie du sie speicherst. Häuser der Spieler, Tiere und Verkäufer erscheinen erst beim Spielen.
+
+- Unsichtbare Hilfsteile (`Zones`, `Border`) und der Boden sind gesperrt. Zum Verschieben im Explorer anklicken oder **Locked** ausschalten.
+- Teile mit Attributen wie `InteractType` (Läden, Futterstellen) dürfen verschoben, aber nicht gelöscht werden. Ein Bedürfnis-Ort gilt dort, wo sein Teil in `Zones` steht. Wegweiser und Stadtplan nehmen die Orte aus `src/shared/Config/WorldLayout.luau`, ebenso Grundstücke und Portale.
+- Meer, Teich und Höhlenfels sind Terrain und entstehen beim Start. Zum Ansehen in die Befehlszeile (**View → Command Bar**): `require(game.ServerScriptService.Server.World.Terrain).Build()`
+- Umgebaute Map ins Projekt übernehmen: `lune run tools/Map.luau import <Datei.rbxl>`. Ohne das enthält die nächste gebaute Platzdatei wieder die alte Map.
+- Änderungen in `src/server/World` wirken erst nach `lune run tools/Map.luau bake --overwrite`. Das **löscht alle Umbauten aus Studio**.
 
 **Zum Weiterentwickeln (Rojo):**
 1. [Rojo 7](https://rojo.space) und das Rojo-Plugin für Studio installieren.
